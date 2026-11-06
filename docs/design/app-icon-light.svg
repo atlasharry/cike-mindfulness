@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="far-cupped-petal-light" gradientUnits="userSpaceOnUse" x1="125" y1="358" x2="248" y2="111">
+      <stop offset="0" stop-color="#345F91" stop-opacity="1"/>
+      <stop offset="0.56" stop-color="#537DB9" stop-opacity="1"/>
+      <stop offset="1" stop-color="#8ABDD4" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="near-receiving-petal-light" gradientUnits="userSpaceOnUse" x1="211" y1="403" x2="382" y2="178">
+      <stop offset="0" stop-color="#345F91" stop-opacity="1"/>
+      <stop offset="0.48" stop-color="#65B8CA" stop-opacity="1"/>
+      <stop offset="1" stop-color="#9BD4D9" stop-opacity="1"/>
+    </linearGradient>
+    <linearGradient id="broad-turned-lip-light" gradientUnits="userSpaceOnUse" x1="210" y1="366" x2="391" y2="226">
+      <stop offset="0" stop-color="#A8D4DF" stop-opacity="0"/>
+      <stop offset="1" stop-color="#E8EFF5" stop-opacity="0.76"/>
+    </linearGradient>
+  </defs>
+  <g id="opaque-ground"><rect x="0" y="0" width="512" height="512" fill="#F4F6F8"/></g>
+  <g id="receiving-light">
+    <path id="far-cupped-petal" d="M 249 385 C 169 391 117 337 111 261 C 104 185 139 126 197 105 C 230 93 259 101 278 128 C 218 145 196 187 198 235 C 201 303 232 342 265 368 C 275 379 266 384 249 385 Z" fill="url(#far-cupped-petal-light)" fill-opacity="1"/>
+    <path id="near-receiving-petal" d="M 151 283 C 194 318 241 332 281 315 C 323 296 347 261 359 217 C 368 180 388 167 410 180 C 443 224 424 292 387 339 C 344 393 280 418 218 399 C 183 389 159 353 151 283 Z" fill="url(#near-receiving-petal-light)" fill-opacity="0.94"/>
+    <path id="broad-turned-lip" d="M 184 321 C 220 347 265 351 308 330 C 350 310 384 273 405 227 C 394 282 362 324 320 349 C 277 375 225 374 184 321 Z" fill="url(#broad-turned-lip-light)" fill-opacity="1"/>
+  </g>
+</svg>

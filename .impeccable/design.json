@@ -1,0 +1,625 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-06T18:48:52.451995+00:00",
+  "title": "Design System: 此刻正念",
+  "extensions": {
+    "colorMeta": {
+      "ground": {
+        "role": "neutral",
+        "displayName": "ground",
+        "source": "App/UI/Theme.swift:7–12"
+      },
+      "ground-dark": {
+        "role": "neutral",
+        "displayName": "ground dark",
+        "source": "App/UI/Theme.swift:7–12"
+      },
+      "raised": {
+        "role": "neutral",
+        "displayName": "raised",
+        "source": "App/UI/Theme.swift:7–12"
+      },
+      "raised-dark": {
+        "role": "neutral",
+        "displayName": "raised dark",
+        "source": "App/UI/Theme.swift:7–12"
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "ink",
+        "source": "App/UI/Theme.swift:7–12"
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "ink dark",
+        "source": "App/UI/Theme.swift:7–12"
+      },
+      "secondary": {
+        "role": "neutral",
+        "displayName": "secondary",
+        "source": "App/UI/Theme.swift:7–12"
+      },
+      "secondary-dark": {
+        "role": "neutral",
+        "displayName": "secondary dark",
+        "source": "App/UI/Theme.swift:7–12"
+      },
+      "accent": {
+        "role": "primary",
+        "displayName": "accent",
+        "source": "App/Assets.xcassets/AccentColor.colorset/Contents.json"
+      },
+      "accent-dark": {
+        "role": "primary",
+        "displayName": "accent dark",
+        "source": "App/Assets.xcassets/AccentColor.colorset/Contents.json"
+      },
+      "on-accent": {
+        "role": "primary",
+        "displayName": "on accent",
+        "source": "App/UI/Theme.swift:7–12"
+      },
+      "on-accent-dark": {
+        "role": "primary",
+        "displayName": "on accent dark",
+        "source": "App/UI/Theme.swift:7–12"
+      },
+      "membrane-pearl": {
+        "role": "artwork",
+        "displayName": "membrane pearl",
+        "source": "App/UI/PresenceField.swift:178–183"
+      },
+      "membrane-ice": {
+        "role": "artwork",
+        "displayName": "membrane ice",
+        "source": "App/UI/PresenceField.swift:178–183"
+      },
+      "membrane-blue": {
+        "role": "artwork",
+        "displayName": "membrane blue",
+        "source": "App/UI/PresenceField.swift:178–183"
+      },
+      "membrane-deep": {
+        "role": "artwork",
+        "displayName": "membrane deep",
+        "source": "App/UI/PresenceField.swift:178–183"
+      },
+      "membrane-aqua": {
+        "role": "artwork",
+        "displayName": "membrane aqua",
+        "source": "App/UI/PresenceField.swift:178–183"
+      },
+      "membrane-apricot": {
+        "role": "artwork",
+        "displayName": "membrane apricot",
+        "source": "App/UI/PresenceField.swift:178–183"
+      }
+    },
+    "nativeTypography": {
+      "invitation-anchor": {
+        "swiftUI": ".title2.weight(.regular)",
+        "dynamicType": true,
+        "source": "App/UI/Theme.swift:71–75",
+        "additionalLineSpacingPt": 7
+      },
+      "invitation-support": {
+        "swiftUI": ".body",
+        "dynamicType": true,
+        "source": "App/UI/Theme.swift:76–80",
+        "additionalLineSpacingPt": 6
+      },
+      "onboarding-statement": {
+        "swiftUI": ".title.weight(.regular)",
+        "dynamicType": true,
+        "source": "App/UI/RootView.swift:192–196",
+        "additionalLineSpacingPt": 7
+      },
+      "primary-action": {
+        "swiftUI": ".headline",
+        "dynamicType": true,
+        "source": "App/UI/Theme.swift:33–40"
+      },
+      "reading-heading": {
+        "swiftUI": ".headline",
+        "dynamicType": true,
+        "source": "App/UI/Theme.swift:53–54"
+      },
+      "reading-body": {
+        "swiftUI": ".body",
+        "dynamicType": true,
+        "source": "App/UI/Theme.swift:55–57",
+        "additionalLineSpacingPt": 6
+      },
+      "library-title": {
+        "swiftUI": ".body.weight(.medium)",
+        "dynamicType": true,
+        "source": "App/UI/LibraryView.swift:83"
+      },
+      "library-subtitle": {
+        "swiftUI": ".subheadline",
+        "dynamicType": true,
+        "source": "App/UI/LibraryView.swift:84–86",
+        "additionalLineSpacingPt": 3
+      },
+      "family-label": {
+        "swiftUI": ".caption",
+        "dynamicType": true,
+        "source": "App/UI/RootView.swift:164"
+      },
+      "practice-guidance-action": {
+        "swiftUI": ".subheadline",
+        "dynamicType": true,
+        "source": "App/UI/PracticeView.swift:147–153"
+      },
+      "practice-exit-action": {
+        "swiftUI": ".body.weight(.medium)",
+        "dynamicType": true,
+        "source": "App/UI/PracticeView.swift:158–164"
+      }
+    },
+    "shadows": [
+      {
+        "name": "membrane-contact",
+        "value": "GraphicsContext translation(scale * 0.004, scale * 0.009), blur(radius: scale * 0.012)",
+        "purpose": "Shared artwork contact shade only, not a UI elevation token.",
+        "source": "App/UI/PresenceField.swift:190–193"
+      }
+    ],
+    "motion": [
+      {
+        "name": "family-selection",
+        "value": "SwiftUI .easeInOut(duration: 0.26)",
+        "purpose": "Invitation/family-field opacity; nil for Reduce Motion.",
+        "source": "App/UI/RootView.swift:75–76,96–97,160"
+      },
+      {
+        "name": "practice-bookmark",
+        "value": "SwiftUI .easeInOut(duration: 0.18), nonRepeating symbol replace",
+        "purpose": "Bookmark state replacement; identity/nil for Reduce Motion.",
+        "source": "App/UI/PracticeView.swift:83–84"
+      },
+      {
+        "name": "library-favorites",
+        "value": "SwiftUI .easeInOut(duration: 0.2)",
+        "purpose": "Filtered list; nil for Reduce Motion, symbol replacement has identity fallback.",
+        "source": "App/UI/LibraryView.swift:35,76"
+      },
+      {
+        "name": "text-visibility",
+        "value": "SwiftUI .easeOut(duration: 0.2)",
+        "purpose": "Deliberate text opacity change; nil for Reduce Motion.",
+        "source": "App/UI/PracticeView.swift:206–213"
+      },
+      {
+        "name": "text-light-response",
+        "value": "3.8s; pow(sin(pi * x), 2) * exp(-x * 1.3), x = age / 3.8",
+        "purpose": "One bounded response to text visibility; gated by visibility, active scene, animated mode and Reduce Motion.",
+        "source": "App/UI/PresenceField.swift:22–24,74–97"
+      },
+      {
+        "name": "invitation-frame-interval",
+        "value": "1.0 / 20 seconds",
+        "purpose": "Minimum scheduling interval, not measured FPS.",
+        "source": "App/UI/PresenceField.swift:27–28"
+      },
+      {
+        "name": "immersion-frame-interval",
+        "value": "1.0 / 30 seconds",
+        "purpose": "Minimum scheduling interval; miniature presentation is static.",
+        "source": "App/UI/PresenceField.swift:27–28"
+      },
+      {
+        "name": "native-presentation",
+        "value": "SwiftUI fullScreenCover / sheet",
+        "purpose": "Ordinary system presentation and dismissal; no custom zoom.",
+        "source": "App/UI/RootView.swift:20–49"
+      }
+    ],
+    "nativeLayout": {
+      "units": "SwiftUI points for UI literals; renderer ratios unitless.",
+      "source": "App/UI/RootView.swift:86–91,142–170; App/UI/PracticeView.swift:43–50,117–164",
+      "contentWidthCapPt": 620,
+      "accessibilityBranch": "dynamicTypeSize.isAccessibilitySize",
+      "accessibilityBehavior": "Home/practice remove artwork; Home uses adaptive grid minimum 136pt, gap 8pt. Practice footer selects HStack or VStack by actual horizontal fit, independent of AX category; only AX adds opaque ground beneath actions and a short fade above. No CSS breakpoints or font shrinking.",
+      "systemOwned": "Navigation, sheet, capsule and List/Form geometry; no inferred numeric corner/blur/padding constants.",
+      "practiceFooter": {
+        "source": "App/UI/PracticeView.swift:117–164",
+        "selection": "ViewThatFits(in: .horizontal)",
+        "preferred": "HStack spacing 16pt; intrinsic-width button labels; Spacer minimum 16pt",
+        "fallback": "VStack spacing 4pt",
+        "padding": "28pt horizontal, 8pt vertical",
+        "minimumActionFramePt": [
+          44,
+          44
+        ],
+        "fontShrinking": false,
+        "background": "Standard-size ground gradient unchanged. AX-only opaque palette.ground behind controls; existing gradient extends 20pt above."
+      }
+    },
+    "renderer": {
+      "paletteSource": "App/Shaders/PresenceLight.metal:22–26",
+      "paletteType": "Metal float3 operands; mixed and alpha-composited, not independent UI swatches.",
+      "palette": {
+        "blue": {
+          "light": [
+            0.18,
+            0.4,
+            0.67
+          ],
+          "dark": [
+            0.24,
+            0.46,
+            0.75
+          ]
+        },
+        "aqua": {
+          "light": [
+            0.3,
+            0.68,
+            0.74
+          ],
+          "dark": [
+            0.35,
+            0.74,
+            0.8
+          ]
+        },
+        "frost": {
+          "light": [
+            0.8,
+            0.9,
+            0.96
+          ],
+          "dark": [
+            0.62,
+            0.82,
+            0.92
+          ]
+        },
+        "warm": {
+          "light": [
+            0.92,
+            0.75,
+            0.59
+          ],
+          "dark": [
+            0.76,
+            0.54,
+            0.4
+          ]
+        },
+        "ink": {
+          "both": [
+            0.16,
+            0.29,
+            0.45
+          ]
+        }
+      },
+      "output": "Premultiplied half4; alpha clamped 0...0.82.",
+      "source": "App/Shaders/PresenceLight.metal:113–119",
+      "oscillatorRadiansPerSecond": [
+        0.041,
+        0.067,
+        0.089,
+        0.113,
+        0.139,
+        0.173,
+        0.197,
+        0.229
+      ],
+      "oscillatorSource": "App/UI/PresenceField.swift:139–152"
+    },
+    "provenance": {
+      "scope": "Frozen App UI, renderer, motion service and accent; integrated WidgetKit/ActivityKit surfaces and Receiving light icon source/catalog/assets.",
+      "versionDateLocal": "2026-11-07",
+      "timezone": "Asia/Shanghai",
+      "gitHead": "271e7af55d6c2cf6554913bbec63db22363734ba",
+      "snapshot": "Working-tree source, not commit-only state.",
+      "sources": [
+        {
+          "path": "App/UI/Theme.swift",
+          "sha256": "b1997a7c6bd00cf1520cce8013988b35899e00997e3e7140ee87b9892540acd7"
+        },
+        {
+          "path": "App/UI/RootView.swift",
+          "sha256": "4964ef38fcdbb849757d5e65a9c80fd3cfdafe3ac4bd9520fddd09949e7fc2b0"
+        },
+        {
+          "path": "App/UI/PracticeView.swift",
+          "sha256": "e0385b1744bbcdb93695f4aded8f5476c552840bae33db168951e98a68c7c142"
+        },
+        {
+          "path": "App/UI/LibraryView.swift",
+          "sha256": "0af822b085874e3edee474b4987b321fa72e590f76f45515c98dfb879f39397d"
+        },
+        {
+          "path": "App/UI/SettingsView.swift",
+          "sha256": "62ceced33f392298afe48ef3dfcc6434688e4ce4c117fc793928a60b89e6d0d7"
+        },
+        {
+          "path": "App/UI/GuidesView.swift",
+          "sha256": "e816925f6f8771d2496bab0fbc3d44a192cec1773f760c084d621b5e3a34acbe"
+        },
+        {
+          "path": "App/UI/PresenceField.swift",
+          "sha256": "658604c2f1d9df35ee009627cd9f17666cea375612fe34307f5b230a06d366b2"
+        },
+        {
+          "path": "App/UI/ContourField.swift",
+          "sha256": "c358f2883bfc0016f724ff5eb00bf0953e05211d98ccfbc3fb139e21b8118a94"
+        },
+        {
+          "path": "App/Services/MotionDriver.swift",
+          "sha256": "5d545073cec4a732c5b0dd2e8a541740bdbc5e01dc071e3cb284777814bd1248"
+        },
+        {
+          "path": "App/State/PracticeSession.swift",
+          "sha256": "c050a0063be31a12944a79699414315d63df0f4744a128d8e1f0b0edefb5c209"
+        },
+        {
+          "path": "App/Shaders/PresenceLight.metal",
+          "sha256": "66c88f30abd60316df97fc132f8a011342e10d405381378efa78066de0c6b04f"
+        },
+        {
+          "path": "App/Assets.xcassets/AccentColor.colorset/Contents.json",
+          "sha256": "7b3f6fdc561d79d85d4b50578dc7c3c03688a79b39b591528519a8def9f9d42d"
+        },
+        {
+          "path": "Widgets/NowMindfulWidgets.swift",
+          "sha256": "f764d2ec22fc8e426cb7d65edb378940c79083cd3da04863de1183a28a8f9f3a"
+        },
+        {
+          "path": "scripts/render-icon.swift",
+          "sha256": "66de4f542f283d0f4190c8d6ba63d9476ba93fb4d86d4037b8a5a9e34ee4727e"
+        },
+        {
+          "path": "App/Assets.xcassets/AppIcon.appiconset/Contents.json",
+          "sha256": "a399cea1cba1de1fea65b943fbdf0fa9a2e070af9bb39bdf6369f06097c8edb7"
+        },
+        {
+          "path": "App/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+          "sha256": "b63a2e797eae990a1e9ad7ca91dbf5eb4d470e1d41ddef756e98cdffd1c68cd0"
+        },
+        {
+          "path": "App/Assets.xcassets/AppIcon.appiconset/AppIconDark.png",
+          "sha256": "75a248f54f00dffeca76a5d8967796b4548e3baaa33c543ab61691d75d688ea8"
+        },
+        {
+          "path": "docs/design/app-icon-light.svg",
+          "sha256": "66138a907f195aa507ffe6088664630b5fd306f5aab35453f8771aa23fbee9bd"
+        },
+        {
+          "path": "docs/design/app-icon-dark.svg",
+          "sha256": "70686a97958452006e467a0e7382e3020d3ff67a2d87e8a292f34eec6032e697"
+        }
+      ],
+      "designMarkdownSha256": "e784c489db0b14d77df3317d13a4b1bddc4587d3930233fddfb3f2aa281b74a7",
+      "verificationStatus": "Documentation/source consistency checked. Existing report records three native widget/activity passes; no new execution or blanket visual/performance acceptance. Installed icon OS proof pending.",
+      "pendingEvidence": [
+        "Installed SpringBoard light/dark icon appearance, system mask and icon cache",
+        "Always On/reduced-luminance hardware appearance"
+      ],
+      "evidenceReports": [
+        {
+          "path": "docs/reports/system-design-v2.md",
+          "sha256": "44e6411917c1d6b0ab48db08fa96fec11c5a324305ed8a3fbc85f97f9511a80f"
+        },
+        {
+          "path": "docs/reports/icon-v2.md",
+          "sha256": "e88be6479be7b02dafdcdd12b8de6d8b963c52c2ead6d2b8eaf2ad12c8bc1d50"
+        },
+        {
+          "path": "artifacts/icon-v2/selected/README.md",
+          "sha256": "75edf1411290548f0a20aff146231b330bae8847a753832ee7f78ec47bdc1489"
+        }
+      ]
+    },
+    "nativePreview": {
+      "platform": "iOS / SwiftUI",
+      "status": "No HTML/CSS replicas supplied. Native components use source descriptions; web previews intentionally unavailable rather than misleading.",
+      "tonalRamps": "Omitted: no implemented tonal ramps; no synthesized normative palette."
+    },
+    "motionPolicy": {
+      "source": "App/UI/PracticeView.swift:176–187",
+      "systemReduceMotion": "Disabled reason 系统已开启减少动态效果; no ineffective local resume command.",
+      "appMotionOff": "Disabled reason 光影流动已在设置中关闭.",
+      "otherwise": "Local session pause/resume remains available; existing timeline visibility/scene/Reduce Motion gates apply."
+    },
+    "systemSurfaces": {
+      "source": "Widgets/NowMindfulWidgets.swift:48–199",
+      "accessoryWidget": {
+        "families": [
+          "accessoryRectangular",
+          "accessoryInline"
+        ],
+        "backing": "containerBackground(.clear, for: .widget)",
+        "foreground": "Native host rendering, no forced App tint/backing.",
+        "symbol": "Actual practice family SF Symbol",
+        "rectangularTypography": {
+          "identity": ".caption.weight(.medium)",
+          "invitation": ".headline.weight(.medium)",
+          "invitationLineLimit": 2
+        },
+        "stackGapPt": 4,
+        "inline": "Native Label",
+        "motion": "Static"
+      },
+      "lockCard": {
+        "backing": "activityBackgroundTint(nil)",
+        "foreground": "primary / secondary semantic roles",
+        "systemAction": "activitySystemActionForegroundColor(.primary)",
+        "symbol": "circle.lefthalf.filled",
+        "addedReducedLuminanceOpacity": false,
+        "paddingPt": 16,
+        "horizontalGapPt": 14,
+        "symbolFrameWidthPt": 32,
+        "textStackGapPt": 5
+      },
+      "dynamicIsland": {
+        "backing": "Native system dark host",
+        "mainInk": "white",
+        "supportInk": "white.opacity(0.8)",
+        "keyline": "white.opacity(0.65)",
+        "localSymbolColor": "Color(red: 0.655, green: 0.788, blue: 0.933)",
+        "symbol": "circle.lefthalf.filled",
+        "expandedStackGapPt": 8,
+        "paletteScope": "Host-local material/ink values, not global App primitives."
+      },
+      "footer": {
+        "layout": "ViewThatFits(in: .horizontal), HStack spacing 8pt / leading VStack spacing 4pt",
+        "typography": ".caption",
+        "time": "Text(endsAt, style: .time); absolute end time, never countdown",
+        "endTimeGapPt": 2,
+        "staleCopy": "随时回来坐一会儿"
+      },
+      "verification": {
+        "report": "docs/reports/system-design-v2.md",
+        "recordedPassedRuns": [
+          "artifacts/system-design-v2/light/TestResults.xcresult",
+          "artifacts/system-design-v2/dark-request/TestResults.xcresult",
+          "artifacts/system-design-v2/large-dark-fixed/TestResults.xcresult"
+        ],
+        "meaning": "Three native request/recover/end cycles recorded as passed; two prior large-type harness failures preserved in report.",
+        "limits": [
+          "Not a new test run in this documentation refresh",
+          "Observed black host backing is not a universal material color",
+          "Always On hardware appearance not established",
+          "No newly forced minimal island or newly placed inline-widget proof in these runs"
+        ]
+      }
+    },
+    "appIcon": {
+      "name": "接住光 / Receiving light",
+      "status": "Integrated in production source/catalog; actual installed SpringBoard light/dark proof pending.",
+      "canonicalSource": "scripts/render-icon.swift:6–9,32–87",
+      "geometry": "Three original face arrays: unequal far/near cupped petals and a broad turned lip; no stock logo or authored corner mask.",
+      "generatedVectors": [
+        "docs/design/app-icon-light.svg",
+        "docs/design/app-icon-dark.svg"
+      ],
+      "catalog": "App/Assets.xcassets/AppIcon.appiconset/Contents.json",
+      "regular": {
+        "file": "App/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+        "pixelSize": [
+          1024,
+          1024
+        ],
+        "hasAlpha": false
+      },
+      "dark": {
+        "file": "App/Assets.xcassets/AppIcon.appiconset/AppIconDark.png",
+        "pixelSize": [
+          1024,
+          1024
+        ],
+        "hasAlpha": true,
+        "appearance": {
+          "appearance": "luminosity",
+          "value": "dark"
+        },
+        "background": "Transparent surrounding area; system supplies background. Opaque dark export is proof only."
+      },
+      "customTintedSlot": false,
+      "localPaletteSource": "scripts/render-icon.swift:19,32–44; local gradient stops are not global App UI tokens.",
+      "formatEvidence": [
+        "artifacts/icon-v2/selected/README.md",
+        "docs/reports/icon-v2.md"
+      ],
+      "verification": "Production PNG dimensions/alpha metadata and catalog read in this pass; report records isolated actool/assetutil evidence and size proofs. No simulator or installation performed; OS mask, icon cache and installed appearance remain pending."
+    }
+  },
+  "components": [
+    {
+      "name": "Primary action",
+      "kind": "button",
+      "refersTo": "button-primary-light",
+      "description": "Native borderedProminent / large / capsule. Headline; HStack gap 10pt, extra horizontal padding 8pt, internal minimum height 32pt before system style. Final hit-target and corners are system-owned."
+    },
+    {
+      "name": "Family selection",
+      "kind": "chip",
+      "description": "Button with SF Symbol and caption; selected accent fill 0.08 light / 0.13 dark, continuous 15pt corner, minimum content height 62pt. Selected accessibility trait."
+    },
+    {
+      "name": "App navigation",
+      "kind": "nav",
+      "description": "Native TabView, three NavigationStacks, ordinary fullScreenCover and sheets. No custom transition geometry."
+    },
+    {
+      "name": "Practice footer",
+      "kind": "custom",
+      "description": "Two plain-text actions in safeAreaInset; minimum 44 by 44pt. ViewThatFits tries intrinsic-width HStack then VStack without font shrinking. Standard ground fade unchanged; AX-only opaque control backing with short fade above. No completion state."
+    },
+    {
+      "name": "InvitationText",
+      "kind": "custom",
+      "description": "Stable leading title2 regular anchor/body support; natural wrapping, 18pt gap, additional line spacing 7pt / 6pt."
+    },
+    {
+      "name": "Library row",
+      "kind": "custom",
+      "refersTo": "library-row-light",
+      "description": "Inset-grouped native List, body medium title/subheadline subtitle, optional bookmark and chevron. Raised fill; minimum content frame 60pt; no artwork thumbnails."
+    },
+    {
+      "name": "Settings controls",
+      "kind": "input",
+      "description": "Native Form, Picker, Toggle, confirmationDialog and destructive roles. No custom text input, focus ring, hover or radius system."
+    },
+    {
+      "name": "PresenceField",
+      "kind": "custom",
+      "description": "Decorative Metal colorEffect plus depth-sorted Canvas for hands/feet/breath; shader flow for sound/sight/emotion. No hit testing; hidden from VoiceOver; phase-preserving paused clock."
+    },
+    {
+      "name": "System surfaces",
+      "kind": "custom",
+      "description": "Static WidgetKit accessory invitations and ActivityKit companionship. Native lock-card material/semantic ink, native dark island with quiet presence symbol; width-adaptive caption footer and absolute end clock-time. No App artwork animation."
+    },
+    {
+      "name": "Receiving light icon",
+      "kind": "custom",
+      "description": "Original cupped-face mark generated by canonical Swift geometry into PNG/SVG. Opaque regular 1024 asset and transparent dark 1024 foreground; no custom tinted slot or authored corner mask. Installed OS appearance proof remains pending."
+    }
+  ],
+  "narrative": {
+    "northStar": "光的间隙",
+    "overview": "The interface offers a place to notice, not a task to finish. Mineral-white or deep-blue surfaces hold a stable Chinese invitation while translucent petals or broad flowing light occupy the lower space. The artwork has its own depth; ordinary controls remain recognizably native and quiet.\n\nThis refresh merges the approved V2 direction with the frozen implementation snapshot dated **2026-11-07, Asia/Shanghai**. Scope includes App UI, its motion service and shader, the integrated WidgetKit/ActivityKit surfaces, and the original Receiving light icon assets and renderer. This is implementation documentation, not a blanket final visual approval. The system-surface report records three successful native cycles; actual installed SpringBoard light/dark icon appearance remains pending. Earlier icon reports describe a prepared candidate: current production files establish that integration has since occurred, not that OS appearance has been accepted.",
+    "keyCharacteristics": [
+      "Stable invitation, optional supporting guidance, immediate exit.",
+      "One adaptive interaction tint; richer color belongs to artwork.",
+      "Two original motion families within one continuous spatial-light identity.",
+      "Native navigation, sheets, menus, lists, forms and control feedback.",
+      "Semantic typography and a text-first accessibility layout."
+    ],
+    "rules": [
+      {
+        "name": "The Quiet Reading Zone Rule",
+        "body": "The animated field stays behind a fixed mask and ground-colored reading veil; it does not animate the contrast beneath the invitation. Hiding text removes its additional veil deliberately. Sources: `App/UI/PresenceField.swift:52–66`; `App/UI/PracticeView.swift:61–68`.",
+        "section": "colors"
+      },
+      {
+        "name": "The No Task Clock Rule",
+        "body": "Motion time exists only for decorative rendering. Practice has no countdown, sequence advancement, completion state or completion animation; guidance and scene changes do not advance it. Source: `App/State/PracticeSession.swift:4–24`.",
+        "section": "components"
+      }
+    ],
+    "dos": [
+      "**Do** keep Chinese invitation text stable, naturally wrapped and semantically scaled.",
+      "**Do** use the adaptive accent asset for native controls and PaperPalette for page surfaces.",
+      "**Do** preserve ordinary native full-screen presentation, sheets, menus, lists and forms.",
+      "**Do** let larger text displace decorative artwork and keep exits immediately available.",
+      "**Do** distinguish rendering implementation from visual approval and measured device performance.",
+      "**Do** retain source limitations in reading surfaces without presenting original prompts as book quotations."
+    ],
+    "donts": [
+      "**Don't** restore cream/green seed tokens, universal full-width action bars or isolated hero illustrations.",
+      "**Don't** add countdowns, progress, step counters, hidden automatic finishing or celebratory exits.",
+      "**Don't** make breathing follow art, require gestures or repeat the text/light response as a pulse.",
+      "**Don't** invent CSS fonts, fixed native control corners, unimplemented palette ramps or web hover states.",
+      "**Don't** promote icon gradient stops or system-host appearance samples into global App UI tokens.",
+      "**Don't** claim static source extraction proves smooth animation, contrast compliance or final aesthetic acceptance."
+    ]
+  }
+}

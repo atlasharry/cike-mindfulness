@@ -67,21 +67,22 @@ struct InvitationWidgetView: View {
     var body: some View {
         if family == .accessoryInline {
             Label(entry.practice.invitation, systemImage: entry.practice.family.symbol)
-                .accessibilityLabel("此刻正念，\(entry.practice.invitation)，打开练习")
+                .accessibilityLabel("此刻正念，\(entry.practice.invitation)")
+                .accessibilityHint("轻点，留在这里")
         } else {
             VStack(alignment: .leading, spacing: 4) {
                 Label("此刻正念", systemImage: entry.practice.family.symbol)
                     .font(.caption.weight(.medium))
                     .widgetAccentable()
                 Text(entry.practice.invitation)
-                    .font(.headline)
+                    .font(.headline.weight(.medium))
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("此刻正念，\(entry.practice.invitation)，轻点进入练习")
-            .accessibilityHint("轻点打开这一项练习")
+            .accessibilityLabel("此刻正念，\(entry.practice.invitation)")
+            .accessibilityHint("轻点，留在这里")
         }
     }
 }
@@ -95,9 +96,9 @@ struct MindfulnessLiveActivityWidget: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Image(systemName: "leaf")
+                    Image(systemName: "circle.lefthalf.filled")
                         .font(.title3)
-                        .foregroundStyle(.white)
+                        .foregroundStyle(Color(red: 0.655, green: 0.788, blue: 0.933))
                         .accessibilityHidden(true)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
@@ -108,35 +109,25 @@ struct MindfulnessLiveActivityWidget: Widget {
                 DynamicIslandExpandedRegion(.bottom) {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(context.isStale ? "这一段陪伴已结束" : context.state.invitation)
-                            .font(.headline)
+                            .font(.headline.weight(.medium))
                             .foregroundStyle(.white)
                             .lineLimit(2)
-                        HStack {
-                            Text(context.isStale ? "随时回来坐一会儿" : "轻点，留意这一刻")
-                            Spacer(minLength: 8)
-                            if !context.isStale {
-                                HStack(spacing: 2) {
-                                    Text("至")
-                                    Text(context.attributes.endsAt, style: .time)
-                                }
-                            }
-                        }
-                        .font(.caption)
-                        .foregroundStyle(.white.opacity(0.75))
+                        CompanionFooter(endsAt: context.attributes.endsAt, isStale: context.isStale)
+                            .foregroundStyle(.white.opacity(0.8))
                     }
                     .padding(.bottom, 4)
                 }
             } compactLeading: {
-                Image(systemName: "leaf")
-                    .foregroundStyle(.white)
+                Image(systemName: "circle.lefthalf.filled")
+                    .foregroundStyle(Color(red: 0.655, green: 0.788, blue: 0.933))
                     .accessibilityLabel("此刻正念陪伴")
             } compactTrailing: {
                 Text("此刻")
                     .font(.caption2)
                     .foregroundStyle(.white)
             } minimal: {
-                Image(systemName: "leaf")
-                    .foregroundStyle(.white)
+                Image(systemName: "circle.lefthalf.filled")
+                    .foregroundStyle(Color(red: 0.655, green: 0.788, blue: 0.933))
                     .accessibilityLabel("此刻正念陪伴")
             }
             .widgetURL(AppRoute.practice(context.state.practiceID).url)
@@ -146,51 +137,66 @@ struct MindfulnessLiveActivityWidget: Widget {
 }
 
 struct CompanionLockScreenView: View {
-    @Environment(\.colorScheme) private var colorScheme
-    @Environment(\.isLuminanceReduced) private var isLuminanceReduced
     let context: ActivityViewContext<MindfulnessAttributes>
-
-    private var ground: Color {
-        colorScheme == .dark ? Color(red: 0.082, green: 0.114, blue: 0.098)
-            : Color(red: 0.961, green: 0.953, blue: 0.922)
-    }
-
-    private var ink: Color {
-        colorScheme == .dark ? Color(red: 0.941, green: 0.941, blue: 0.898)
-            : Color(red: 0.145, green: 0.180, blue: 0.157)
-    }
 
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
-            Image(systemName: "leaf")
+            Image(systemName: "circle.lefthalf.filled")
                 .font(.title2.weight(.light))
                 .frame(width: 32)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
                 Text("此刻正念")
                     .font(.caption)
+                    .foregroundStyle(.secondary)
                 Text(context.isStale ? "这一段陪伴已结束" : context.state.invitation)
-                    .font(.headline)
+                    .font(.headline.weight(.medium))
                     .lineLimit(2)
-                if context.isStale {
-                    Text("随时回来坐一会儿")
-                        .font(.caption)
-                } else {
-                    HStack(spacing: 3) {
-                        Text("陪伴至")
-                        Text(context.attributes.endsAt, style: .time)
-                        Text("· 轻点练习")
-                    }
-                    .font(.caption)
-                }
+                CompanionFooter(endsAt: context.attributes.endsAt, isStale: context.isStale)
+                    .foregroundStyle(.secondary)
             }
             Spacer(minLength: 0)
         }
         .padding(16)
-        .foregroundStyle(ink)
-        .opacity(isLuminanceReduced ? 0.85 : 1)
-        .activityBackgroundTint(ground)
+        .foregroundStyle(.primary)
+        // Let the native host provide its contrast-aware background material.
+        .activityBackgroundTint(nil)
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// Absolute companion end time is lifecycle context, never a practice countdown.
+private struct CompanionFooter: View {
+    let endsAt: Date
+    let isStale: Bool
+
+    var body: some View {
+        Group {
+            if isStale {
+                Text("随时回来坐一会儿")
+            } else {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        Text("轻点，留在这里")
+                        Spacer(minLength: 8)
+                        endTime
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("轻点，留在这里")
+                        endTime
+                    }
+                }
+            }
+        }
+        .font(.caption)
+    }
+
+    private var endTime: some View {
+        HStack(spacing: 2) {
+            Text("陪伴至")
+            Text(endsAt, style: .time)
+        }
+        .fixedSize(horizontal: true, vertical: false)
     }
 }
 

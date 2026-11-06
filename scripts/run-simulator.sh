@@ -20,6 +20,10 @@ else: print(subprocess.check_output(['xcrun','simctl','create',name,'com.apple.C
 PY
 )"
 fi
+if [[ "$device_id" == "81825882-00A2-4735-AD69-4844784DF11D" ]]; then
+  printf 'Refusing to alter the dedicated eight-hour soak simulator.\n' >&2
+  exit 2
+fi
 if ! xcrun simctl list devices booted -j | python3 -c 'import json,sys; uid=sys.argv[1]; ds=json.load(sys.stdin)["devices"]; sys.exit(0 if any(d["udid"]==uid for v in ds.values() for d in v) else 1)' "$device_id"; then
   xcrun simctl boot "$device_id"
 fi

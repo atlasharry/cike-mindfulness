@@ -85,16 +85,28 @@ static float lens(float2 p, float2 centre, float2 axes) {
         float aquaVolume = 1.0f - smoothstep(0.25f, 1.30f, rAqua);
         float warmVolume = 1.0f - smoothstep(0.25f, 1.30f, rWarm);
         float total = blueVolume + aquaVolume + warmVolume;
-        color = (blue * blueVolume + aqua * aquaVolume + warm * warmVolume) / max(total, 0.001f);
+        float backWeight = blueVolume + warmVolume;
+        // A small aqueous transmission floor prevents a normalized empty rear layer
+        // from cutting a false boundary through the still-present foreground face.
+        float3 backColor = (blue * blueVolume + warm * warmVolume + aqua * 0.02f) / (backWeight + 0.02f);
+        float3 transmitted = (blue * blueVolume + aqua * aquaVolume + warm * warmVolume) / max(total, 0.001f);
+        // One near aqueous face passes in front of the two quieter rear volumes.
+        // Keep transmission in its interior, but give its overlap a definite sidedness.
+        float nearFace = 1.0f - smoothstep(0.74f, 0.95f, rAqua);
+        float3 nearColor = mix(aqua, frost, lens(q, float2(0.12f, 0.10f), float2(0.28f, 0.26f)) * 0.16f);
+        color = mix(transmitted, mix(backColor, nearColor, 0.82f), nearFace * 0.66f);
         float intersection = blueVolume * aquaVolume;
-        color = mix(color, ink, intersection * 0.25f);
-        float edge = bell(rBlue - 0.91f, 0.045f) * 0.40f
-                   + bell(rAqua - 0.84f, 0.05f) * 0.30f
-                   + bell(rWarm - 0.90f, 0.055f) * 0.24f;
-        float innerEdge = bell(rBlue - 0.83f, 0.07f) + bell(rAqua - 0.75f, 0.07f);
-        color = mix(color, ink, innerEdge * 0.12f);
-        color = mix(color, frost, edge * 0.75f);
-        alpha = min(0.75f, total * 0.55f) + edge * 0.08f;
+        // A spatial gate interrupts the edge before it can become a glowing ring.
+        // On one side is the broad transmitted face; on the other, finite contact shade.
+        float overlapGate = lens(q, float2(-0.05f, -0.03f), float2(0.40f, 0.31f))
+                          * smoothstep(0.12f, 0.53f, backWeight);
+        float seam = rAqua - 0.87f;
+        float nearLip = bell(seam, 0.019f) * overlapGate;
+        float contactShade = bell(seam - 0.045f, 0.048f) * overlapGate;
+        float transmission = bell(seam + 0.055f, 0.075f) * overlapGate;
+        color = mix(color, ink, contactShade * 0.29f + intersection * 0.10f);
+        color = mix(color, frost, nearLip * 0.67f + transmission * 0.13f);
+        alpha = min(0.75f, total * 0.55f) + nearLip * 0.07f;
         alpha += response * intersection * 0.12f;
     }
 

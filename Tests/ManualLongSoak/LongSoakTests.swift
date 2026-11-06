@@ -8,6 +8,13 @@ final class LongSoakTests: XCTestCase {
     let system = XCUIApplication(bundleIdentifier: "com.apple.springboard")
 
     func testStartEightHourSoak() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard environment["CIKE_ENABLE_EIGHT_HOUR_SOAK"] == "1",
+              let expectedDevice = environment["CIKE_SOAK_DEVICE"],
+              !expectedDevice.isEmpty,
+              environment["SIMULATOR_UDID"] == expectedDevice else {
+            throw XCTSkip("Manual eight-hour test requires explicit opt-in and an exact dedicated simulator UDID; no app was launched.")
+        }
         app.launchArguments = ["--ui-testing", "--reset-state", "--skip-onboarding", "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
         app.launch()
         let home = element("home.start")

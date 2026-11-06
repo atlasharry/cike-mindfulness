@@ -8,6 +8,7 @@ xcuserdata/
 .impeccable/review/
 .impeccable/questions/
 artifacts/
+交付/
 .tools/
 __pycache__/
 *.pyc

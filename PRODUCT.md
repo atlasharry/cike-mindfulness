@@ -1,27 +1,50 @@
 # 此刻正念
 <!-- impeccable:product-schema 1 -->
+
 ## Platform
+
 ios
+
 ## Stack
-Native SwiftUI, WidgetKit, ActivityKit, Foundation, bounded Canvas/Metal artwork. iOS17+, Xcode27.2. No third-party runtime dependency.
+
+原生 SwiftUI，使用 WidgetKit、ActivityKit、Foundation，以及有绘制边界的 Canvas / Metal 光影。没有第三方运行时依赖。
+
+最低部署目标为 iOS 17。当前构建与原生运行验证使用 Xcode 27.2、iOS 27.2 的 iPhone 16 Pro 模拟器；较旧系统运行、真实 iPhone 安装及硬件表现仍待验证。具体证据见[验证记录](docs/verification.md)。
+
 ## Users
-Chinese-speaking people who know mindfulness but lose sight of it in busy everyday work. Initial device: iPhone16Pro/iOS27.2. Ordinary Apple ID; physical installation deferred.
+
+主要面向了解正念、却容易在忙碌工作中忘记留意当下的中文用户。常见场景是敲完一段字、等待页面、消息响过或两项任务之间；可以坐在工位上使用，无需耳机、闭眼或专门安排一段训练时间。
+
 ## Product Purpose
-A visible, quiet invitation to notice this moment. Seeing the lockscreen is already useful; opening the app offers a place to stay without a task to finish.
+
+让人看见一句可立即尝试的邀请，感觉手的接触、脚下的支撑或身边已有的声音。看见锁屏提示后就能自行尝试；打开应用则有一个可以停留、也能随时离开的地方。
+
+已有[产品参考研究](docs/research/design-v2.md)提示，可以借鉴注意方式的视觉区分、连续的环境感与少量说明。本产品据此选择中文日常感官入口、不计时的稳定提示和独立锁屏入口，将设计重心放在“此刻能做什么”。这是本项目的取舍，不声称全市场独有，也不以竞品宣传证明效果。面向使用者的说明见[产品设计说明](docs/产品设计说明.md)。
+
 ## Capabilities and Constraints
-- Name: 此刻正念.
-- Persistent rectangular/inline lockscreen widgets and optional user-started8h Live Activity; no permanent-island promise.
-- No ordinary notification permission, hourlyalerts, audio, badge, tracking, account or network dependency.
--18original untimed practices in sixfamilies, one stable actionable anchor and support; optional unnumbered guidance and sources.
-- No countdown, progress, stepnumbers, goal duration, auto-advance/auto-end, completion state, achievement or streaks.
-- Leave in one action. Background only pauses artwork; foreground restores content and permitted motion automatically.
-- Favorites and recentlyopened history are local and practical, with legacytimedrecords preserved but never scored or shown as durations.
-- User rejected warmcream/green article+centeredart+CTA prototype ascrude. Fullv2 structure/visualcraft follows docs/specs/v2-contracts.md and docs/research/design-v2.md.
-- User expressly wants both dimensionalpetals and continuousflowinglight, withpurposefulmotion across interactions.
-- Goalactive2026-11-06 22:16–2026-11-07 08:16 Asia/Shanghai. Continue autonomous development, realnativeQA and improvementthroughwindow.
+
+- 提供十八个原创练习，分为双手、脚下、声音、目光、自然呼吸和心绪六类，每类三个，保留稳定 ID 与来源关系。
+- 进入后同时显示具体动作 `anchorText` 和接纳、回返或替代提示 `supportText`；两者保持稳定。用户可主动打开无编号的补充引导，也可收起文字或让画面静止。
+- 没有练习时长目标、倒计时、步骤计数、进度、自动换句、自动结束、完成状态、成就或连续打卡。“到这里就好”和顶部关闭均直接离开。
+- 进入后台只暂停装饰绘制；回到前台保留原文，并按动态效果设置恢复画面，不要求恢复一项任务。
+- 矩形和单行锁屏小组件由用户手动添加，按一天四个时段提供提示，实际刷新由 WidgetKit 安排；不会随每次点亮屏幕保证换句。
+- 用户可另行开启最长约 8 小时的本地实时活动（Live Activity），随时结束，不自动续期。系统决定锁屏及灵动岛的显示与保留；不承诺永久悬浮。打开练习不会自动开启或延长陪伴。
+- 不申请普通通知权限，不安排小时提醒，不播放声音，不使用角标、远程推送、账户、广告或分析追踪。练习、来源摘要、小组件与本地陪伴无需网络；只有主动打开来源链接才访问外部网页。
+- 收藏、偏好及最近 100 条打开记录保存在本机。记录只方便找回入口，不测量注意、练习时长或完成情况；旧计时记录保留原始数据用于兼容，界面不展示为成绩。系统备份是否包含这些数据由用户的系统设置决定。
+- 当前行为以 [v2 实施契约](docs/specs/v2-contracts.md)为准；历史计时原型不再作为产品目标。
+
 ## Evidence
-Originalcontent references verified publicauthor/publisher materials for《一平方米的静心》《正念的奇迹》《和繁重的工作一起修行》and documentedresearch. Fullbooks notread; no fabricatedquotes/pages/clinicalclaims.
+
+中文提示为本项目原创，参考《一平方米的静心》《正念的奇迹》《和繁重的工作一起修行》的公开作者／出版社介绍，以及已记录的研究和公共指导。三本书均未通读，不提供未经核对的引文、页码或作者认可声明。
+
+十分钟实验、十五课训练与综述中的不同干预不能直接证明本产品有效；取消计时也不是已证实的效果优势。不承诺减压、改善注意或治疗效果。完整出处和核对限制见[来源与证据边界](docs/research.md)。
+
 ## Principles
-Notice rather than achieve. Let the screen recede. Motion explains interaction and provides space, never a breathing mandate orprogress. Private/offline. Honest provenance and runtimeevidence.
+
+让注意有具体落点，让用户决定停多久、读多少和何时离开。光影采用有纵深的半透明花瓣与连续流光，承接空间和用户操作；画面不充当呼吸节拍、进度或情绪改善指示。文字稳定，屏幕允许退到生活背景中。内容可离线使用，来源与验证状态如实说明。
+
 ## Accessibility
-DynamicType,VoiceOver,44pttargets,deep/light themes,ReduceMotion. Decorativeartnever blocks instruction or exit. Naturalbreath, no holds/forcedpace. Hardwarehaptics/AlwaysOn/performanceverifiedlateronphone.
+
+使用系统语义字体、Dynamic Type、VoiceOver 标签、至少 44 pt 的操作区域及深浅色外观。装饰不遮挡提示或退出操作，不进入辅助功能阅读顺序。系统“减少动态效果”优先，应用同时提供全局与本次打开的静止控制。
+
+呼吸保持自然，不要求屏息、深吸或配合画面；不舒服时可更换感官落点或停止。触觉默认关闭，开启后只在打开练习时轻轻回应。真实设备上的触觉、常亮锁屏、流畅度与功耗仍需实机确认，模拟器证据不替代硬件验证。

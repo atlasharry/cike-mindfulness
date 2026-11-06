@@ -6,6 +6,7 @@ struct PracticeView: View {
     @State private var session: PracticeSession
     @State private var detail: PracticeDetail?
     @State private var isLeaving = false
+    @State private var fieldReaction = 0
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
@@ -34,7 +35,7 @@ struct PracticeView: View {
                                 .accessibilitySortPriority(2)
                         } else {
                             Button {
-                                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { session.textVisible = true }
+                                setTextVisible(true)
                             } label: { Label("显示文字", systemImage: "text.alignleft").frame(minHeight: 44) }
                                 .buttonStyle(.borderless)
                                 .accessibilityIdentifier("session.showText")
@@ -55,7 +56,8 @@ struct PracticeView: View {
                 ZStack {
                     palette.ground
                     if !typeSize.isAccessibilitySize {
-                        PresenceField(family: practice.family, presentation: .immersion, animated: artworkMoves)
+                        PresenceField(family: practice.family, presentation: .immersion,
+                                      animated: artworkMoves, reaction: fieldReaction)
                             .overlay(alignment: .top) {
                                 LinearGradient(stops: [
                                     .init(color: palette.ground.opacity(0.98), location: 0),
@@ -113,43 +115,77 @@ struct PracticeView: View {
     }
 
     private var bottomActions: some View {
-        VStack(spacing: 5) {
-            Button { detail = .guidance } label: {
-                Text("多一点引导")
-                    .font(.subheadline)
-                    .frame(minWidth: 44, minHeight: 44)
-                    .contentShape(Rectangle())
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 16) {
+                guidanceButton.fixedSize(horizontal: true, vertical: false)
+                Spacer(minLength: 16)
+                exitButton.fixedSize(horizontal: true, vertical: false)
             }
-                .accessibilityIdentifier("session.guidance")
-            Button(action: close) {
-                Text("到这里就好")
-                    .font(.body.weight(.medium))
-                    .frame(minWidth: 160, minHeight: 48)
-                    .contentShape(Rectangle())
+            VStack(spacing: 4) {
+                guidanceButton
+                exitButton
             }
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
-                .accessibilityIdentifier("session.end")
         }
-        .padding(.top, 12).padding(.bottom, 12)
+        .buttonStyle(.plain)
+        .padding(.horizontal, 28)
+        .padding(.vertical, 8)
         .frame(maxWidth: .infinity)
+        .background {
+            if typeSize.isAccessibilitySize {
+                // Reading can scroll beneath this fixed region. Keep the
+                // actual actions opaque; the outer gradient fades above them.
+                palette.ground.ignoresSafeArea(edges: .bottom)
+            }
+        }
         .background {
             LinearGradient(colors: [palette.ground.opacity(0), palette.ground.opacity(0.97), palette.ground],
                            startPoint: .top, endPoint: .bottom)
-                .padding(.top, -36).ignoresSafeArea(edges: .bottom)
+                .padding(.top, -20).ignoresSafeArea(edges: .bottom)
         }
+    }
+
+    private var guidanceButton: some View {
+        Button { detail = .guidance } label: {
+            Text("多一点引导")
+                .font(.subheadline)
+                .foregroundStyle(palette.secondary)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityIdentifier("session.guidance")
+    }
+
+    private var exitButton: some View {
+        Button(action: close) {
+            Text("到这里就好")
+                .font(.body.weight(.medium))
+                .foregroundStyle(palette.accent)
+                .frame(minWidth: 44, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .accessibilityIdentifier("session.end")
     }
 
     private var moreMenu: some View {
         Menu {
             Button {
-                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { session.textVisible.toggle() }
+                setTextVisible(!session.textVisible)
             } label: {
                 Label(session.textVisible ? "收起文字" : "显示文字", systemImage: session.textVisible ? "text.badge.minus" : "text.alignleft")
             }.accessibilityIdentifier("session.toggleText")
-            Button { session.motionAllowedByUser.toggle() } label: {
-                Label(session.motionAllowedByUser ? "让画面停一会儿" : "让画面继续", systemImage: session.motionAllowedByUser ? "pause" : "sparkles")
-            }.accessibilityIdentifier("session.toggleMotion")
+            if reduceMotion {
+                Button("系统已开启减少动态效果") { }
+                    .disabled(true)
+                    .accessibilityIdentifier("session.motionUnavailable")
+            } else if !model.preferences.motionEnabled {
+                Button("光影流动已在设置中关闭") { }
+                    .disabled(true)
+                    .accessibilityIdentifier("session.motionUnavailable")
+            } else {
+                Button { session.motionAllowedByUser.toggle() } label: {
+                    Label(session.motionAllowedByUser ? "让画面停一会儿" : "让画面继续", systemImage: session.motionAllowedByUser ? "pause" : "sparkles")
+                }.accessibilityIdentifier("session.toggleMotion")
+            }
             Button { detail = .sources } label: {
                 Label("练习说明与出处", systemImage: "book")
             }.accessibilityIdentifier("session.sourcesButton")
@@ -165,6 +201,16 @@ struct PracticeView: View {
         isLeaving = true
         session.dismiss()
         dismiss()
+    }
+
+    private func setTextVisible(_ visible: Bool) {
+        guard session.textVisible != visible else { return }
+        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+            session.textVisible = visible
+        }
+        // One spatial response belongs to withdrawing/restoring the reading
+        // layer. The field itself gates it under Reduce Motion and motion-off.
+        fieldReaction += 1
     }
 }
 
@@ -188,10 +234,8 @@ struct PracticeGuidanceView: View {
                         Text(step.text).font(.body).lineSpacing(7)
                             .fixedSize(horizontal: false, vertical: true)
                     }
-                    Text(practice.closing).font(.body).lineSpacing(7)
-                        .foregroundStyle(PaperPalette(scheme).secondary)
                 }
-                Button("回到这一刻") { dismiss() }
+                Button("收起引导") { dismiss() }
                     .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("session.guidance.return")

@@ -27,7 +27,7 @@ struct PresenceField: View {
         MotionTimeline(animated: animated && presentation != .miniature,
                        frameInterval: presentation == .invitation ? 1.0 / 20 : 1.0 / 30) { elapsed in
             GeometryReader { geometry in
-                let layout = FieldLayout(size: geometry.size, presentation: presentation)
+                let layout = FieldLayout(size: geometry.size, presentation: presentation, family: family)
                 let phase = FieldPhase(time: elapsed)
                 let response = responseAmount
                 ZStack {
@@ -115,6 +115,7 @@ private extension PracticeFamily {
 private struct FieldLayout {
     let size: CGSize
     let presentation: FieldPresentation
+    let family: PracticeFamily
     var scale: Double {
         switch presentation {
         case .invitation: max(1, min(size.width * 1.16, size.height * 1.3))
@@ -124,7 +125,7 @@ private struct FieldLayout {
     }
     var center: CGPoint {
         switch presentation {
-        case .invitation: CGPoint(x: size.width * 0.67, y: size.height * 0.76)
+        case .invitation: CGPoint(x: size.width * 0.67, y: size.height * (family == .feet ? 0.62 : 0.76))
         case .immersion: CGPoint(x: size.width * 0.57, y: size.height * 0.69)
         case .miniature: CGPoint(x: size.width * 0.52, y: size.height * 0.58)
         }
@@ -161,9 +162,11 @@ private struct Membrane {
     var depth: Double
     var tint: Int
     var seed: Double
+    var presence: Double = 1
+    var edgeStrength: Double = 1
 }
 
-/// Ten or twelve individually curved, projected membranes. The far lip, transmitted body,
+/// A bounded group of individually curved, projected membranes. The far lip, transmitted body,
 /// folded near edge, contact shadow and grazing highlight are separate parts of one shell.
 /// The shape is never an ellipse, radial repeat or a pointed/tapered ribbon.
 private struct MembraneField {
@@ -207,24 +210,34 @@ private struct MembraneField {
                         tilt: 0.22 + i * 0.085, curl: 0.18 + i * 0.026,
                         depth: 4 - i + Double(side) * 0.16,
                         tint: side == 0 && index < 2 ? 2 : (index % 2),
-                        seed: i * 1.37 + Double(side) * 2.4))
+                        seed: i * 1.37 + Double(side) * 2.4,
+                        presence: 1 - i * 0.065,
+                        edgeStrength: [1.0, 0.62, 0.43, 0.22, 0.15][index]))
                 }
             }
         } else if family == .feet {
-            // Low overlapping shelves. Alternating long faces cross the centre instead
-            // of making a second upright fan; the silhouette rests on a broad base.
-            for index in 0..<10 {
-                let i = Double(index)
-                let side = index.isMultiple(of: 2) ? -1.0 : 1.0
-                let row = Double(index / 2)
-                shells.append(Membrane(
-                    x: side * (0.22 - row * 0.016), y: 0.21 - row * 0.050,
-                    length: 0.64 - row * 0.040, width: 0.19 - row * 0.008,
-                    angle: side < 0 ? -0.12 - row * 0.045 : -3.06 + row * 0.045,
-                    tilt: 0.59 + row * 0.040, curl: 0.10 + row * 0.014,
-                    depth: 5 - row + (side > 0 ? 0.3 : 0), tint: index == 6 ? 2 : (index % 3 == 1 ? 0 : 1),
-                    seed: i * 1.19))
-            }
+            // Six deliberately unequal supports. One broad near bowl carries the
+            // composition; recessed faces have quieter lips instead of parallel stripes.
+            shells = [
+                Membrane(x: -0.06, y: -0.10, length: 0.40, width: 0.19,
+                         angle: -2.75, tilt: 0.76, curl: 0.10, depth: 0,
+                         tint: 0, seed: 4.7, presence: 0.52, edgeStrength: 0.18),
+                Membrane(x: 0.05, y: -0.12, length: 0.40, width: 0.21,
+                         angle: -0.62, tilt: 0.60, curl: 0.17, depth: 0.5,
+                         tint: 1, seed: 1.4, presence: 0.64, edgeStrength: 0.28),
+                Membrane(x: -0.22, y: 0.015, length: 0.53, width: 0.16,
+                         angle: -0.28, tilt: 0.72, curl: 0.13, depth: 1.2,
+                         tint: 2, seed: 3.1, presence: 0.42, edgeStrength: 0.16),
+                Membrane(x: 0.17, y: 0.04, length: 0.38, width: 0.27,
+                         angle: -1.00, tilt: 0.43, curl: 0.24, depth: 2.6,
+                         tint: 1, seed: 6.3, presence: 0.83, edgeStrength: 0.56),
+                Membrane(x: -0.06, y: 0.10, length: 0.43, width: 0.21,
+                         angle: -2.80, tilt: 0.40, curl: 0.20, depth: 2.9,
+                         tint: 1, seed: 2.2, presence: 0.86, edgeStrength: 0.60),
+                Membrane(x: -0.32, y: 0.09, length: 0.70, width: 0.31,
+                         angle: -0.17, tilt: 0.67, curl: 0.24, depth: 4,
+                         tint: 0, seed: 5.6, presence: 1, edgeStrength: 1)
+            ]
         } else {
             // An offset glass bloom: two unequal arcs around an open, displaced centre.
             // Variable roots, angles and widths prevent the familiar stamped rosette.
@@ -259,6 +272,8 @@ private struct MembraneField {
     }
 
     private func draw(_ shell: Membrane, in context: GraphicsContext, shadowOnly: Bool = false) {
+        var context = context
+        context.opacity *= shell.presence
         let color = shell.tint == 2 ? apricot : shell.tint == 1 ? aqua : blue
         let light = shell.tint == 2 ? Color(red: 0.97, green: 0.87, blue: 0.73) : ice
         let edge = shell.tint == 2 ? Color(red: 0.55, green: 0.41, blue: 0.35) : deep
@@ -308,6 +323,7 @@ private struct MembraneField {
         ]), center: q(0.78, -0.32), startRadius: 0, endRadius: layout.scale * shell.length * 0.86))
 
         // Curved inner reflection. This is an open, broad caustic, not an outline or vein.
+        inside.opacity *= shell.edgeStrength
         var reflection = Path()
         reflection.move(to: q(0.08, 0.28))
         reflection.addCurve(to: q(0.96, 0.02), control1: q(0.41, 0.50), control2: q(0.85, 0.54))
@@ -329,7 +345,9 @@ private struct MembraneField {
         fold.addCurve(to: q(0.73, 0.60), control1: q(0.97, 0.29), control2: q(0.91, 0.55))
         fold.addCurve(to: q(0.08, 0.35), control1: q(0.49, 0.78), control2: q(0.23, 0.67))
         fold.closeSubpath()
-        context.fill(fold, with: .linearGradient(Gradient(stops: [
+        var edgeContext = context
+        edgeContext.opacity *= shell.edgeStrength
+        edgeContext.fill(fold, with: .linearGradient(Gradient(stops: [
             .init(color: edge.opacity(dark ? 0.42 : 0.29), location: 0),
             .init(color: color.opacity(dark ? 0.52 : 0.47), location: 0.38),
             .init(color: light.opacity(dark ? 0.55 : 0.72), location: 0.79),
@@ -340,7 +358,7 @@ private struct MembraneField {
         rim.move(to: q(0.08, -0.47))
         rim.addCurve(to: q(0.58, -0.77), control1: q(0.22, -0.80), control2: q(0.38, -0.84))
         rim.addCurve(to: q(1.03, -0.14), control1: q(0.92, -0.79), control2: q(1.08, -0.47))
-        context.stroke(rim, with: .linearGradient(Gradient(stops: [
+        edgeContext.stroke(rim, with: .linearGradient(Gradient(stops: [
             .init(color: pearl.opacity(0), location: 0),
             .init(color: pearl.opacity(dark ? 0.78 : 0.93), location: 0.46),
             .init(color: light.opacity(dark ? 0.24 : 0.39), location: 0.86),

@@ -13,7 +13,7 @@ settings:
     TARGETED_DEVICE_FAMILY: "1"
     CODE_SIGN_STYLE: Automatic
     MARKETING_VERSION: "1.0.0"
-    CURRENT_PROJECT_VERSION: "1"
+    CURRENT_PROJECT_VERSION: "2"
     ENABLE_USER_SCRIPT_SANDBOXING: YES
     CLANG_ENABLE_MODULES: YES
     SWIFT_EMIT_LOC_STRINGS: YES
@@ -46,6 +46,8 @@ targets:
       properties:
         CFBundleDisplayName: 此刻正念
         CFBundleName: NowMindful
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: zh-Hans
         CFBundleLocalizations:
           - zh-Hans
@@ -85,6 +87,8 @@ targets:
       path: Config/Widget-Info.plist
       properties:
         CFBundleDisplayName: 此刻正念
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleDevelopmentRegion: zh-Hans
         CFBundleLocalizations:
           - zh-Hans
@@ -110,6 +114,30 @@ targets:
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.local.cikemindfulness.systemtests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: NowMindful
+    dependencies:
+      - target: NowMindful
+  ManualLongSoakTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Tests/ManualLongSoak
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.cikemindfulness.manualsoaktests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: NowMindful
+    dependencies:
+      - target: NowMindful
+  ManualPerformanceTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Tests/ManualPerformanceTests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.cikemindfulness.manualperformancetests
         GENERATE_INFOPLIST_FILE: YES
         TEST_TARGET_NAME: NowMindful
     dependencies:
@@ -142,3 +170,23 @@ schemes:
       config: Debug
       targets:
         - SystemSurfaceTests
+  NowMindfulManualLongSoak:
+    build:
+      targets:
+        NowMindful: all
+        NowMindfulWidgets: all
+        ManualLongSoakTests: [test]
+    test:
+      config: Debug
+      targets:
+        - ManualLongSoakTests
+  NowMindfulManualPerformance:
+    build:
+      targets:
+        NowMindful: all
+        NowMindfulWidgets: all
+        ManualPerformanceTests: [test]
+    test:
+      config: Debug
+      targets:
+        - ManualPerformanceTests

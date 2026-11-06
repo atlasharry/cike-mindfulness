@@ -10,6 +10,8 @@ final class UntimedMotionTests: XCTestCase {
 
     func testAPetalTwentySecondEvidence() throws { try recordField(family: "breath", prefix: "v2-petal") }
     func testBFlowTwentySecondEvidence() throws { try recordField(family: "emotion", prefix: "v2-flow") }
+    func testEFeetTwentySecondEvidence() throws { try recordField(family: "feet", prefix: "v2-feet") }
+    func testFHandsTwentySecondEvidence() throws { try recordField(family: "hands", prefix: "v2-hands") }
 
     func testCMotionFreezeContinueAndAutomaticForegroundResume() throws {
         try enter(family: "breath")

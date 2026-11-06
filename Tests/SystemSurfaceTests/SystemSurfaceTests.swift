@@ -24,10 +24,10 @@ final class SystemSurfaceTests: XCTestCase {
         }
         app.open(URL(string: "cikemindfulness://companion")!)
         let end = appElement("companion.end")
-        if end.waitForExistence(timeout: 5) {
-            revealInApp(end)
-            if end.isHittable { end.tap() }
-        }
+        // Native List rows are lazy at accessibility sizes; look for the
+        // active row before deciding there is nothing to clean up.
+        revealAnyCompanionControl()
+        if end.waitForExistence(timeout: 5), revealInApp(end) { end.tap() }
         app.terminate()
         XCUIDevice.shared.press(.home)
         app = nil
@@ -38,8 +38,8 @@ final class SystemSurfaceTests: XCTestCase {
         app.open(URL(string: "cikemindfulness://companion")!)
         endRecoveredActivityIfPresent()
         let start = appElement("companion.start")
+        XCTAssertTrue(revealInApp(start), "The native start control must be reachable by scrolling.")
         XCTAssertTrue(start.waitForExistence(timeout: 10))
-        revealInApp(start)
         guard start.isEnabled else {
             capture("activity-unavailable-in-this-simulator")
             attachText("Live Activity capability", app.debugDescription)
@@ -47,8 +47,8 @@ final class SystemSurfaceTests: XCTestCase {
         }
         start.tap()
         let end = appElement("companion.end")
+        XCTAssertTrue(revealInApp(end), "The native active companion control must be reachable by scrolling.")
         XCTAssertTrue(end.waitForExistence(timeout: 15), "ActivityKit request must produce an active native companion, not merely a button animation.")
-        revealInApp(end)
         XCTAssertTrue(appElement("companion.status").label.contains("陪伴已开启"))
         XCTAssertFalse(appElement("companion.error").exists)
         capture("activity-01-request-succeeded-app")
@@ -69,9 +69,9 @@ final class SystemSurfaceTests: XCTestCase {
         settle()
         capture("activity-03-island-long-press-result")
         attachText("Island long-press accessibility tree", springboard.debugDescription)
-        let expandedExposed = hasSystemText("轻点，留意这一刻", timeout: 3)
+        let expandedExposed = hasSystemText("轻点，留在这里", timeout: 3)
         attachText("Expanded observation", expandedExposed
-                   ? "The system accessibility tree exposed expanded-only text 轻点，留意这一刻 after long-press. Inspect the capture for geometry and truncation."
+                   ? "The system accessibility tree exposed expanded-only text 轻点，留在这里 after long-press. Inspect the capture for geometry and truncation."
                    : "Expanded-only text was not exposed after the public long-press gesture. This capture records the attempt; expanded presentation is not asserted to have passed.")
 
         XCUIDevice.shared.press(.home)
@@ -93,9 +93,10 @@ final class SystemSurfaceTests: XCTestCase {
                    : "Notification Center was requested, but the Live Activity lock-screen card was not identified by accessible text. Inspect the capture; lock-screen card visibility is unconfirmed by automation.")
 
         app.activate()
+        XCTAssertTrue(revealInApp(end), "The active companion must remain reachable after foreground return.")
         XCTAssertTrue(end.waitForExistence(timeout: 10), "The same activity must remain active after leaving and returning to the app.")
-        revealInApp(end)
         end.tap()
+        XCTAssertTrue(revealInApp(start), "Ending companionship must restore a reachable start control.")
         XCTAssertTrue(start.waitForExistence(timeout: 15), "Ending the real activity must restore the inactive start affordance.")
         XCTAssertFalse(end.exists)
         capture("activity-05-ended-app")
@@ -252,21 +253,33 @@ final class SystemSurfaceTests: XCTestCase {
     private func endRecoveredActivityIfPresent() {
         let start = appElement("companion.start")
         let end = appElement("companion.end")
+        revealAnyCompanionControl()
         let ready = NSPredicate { _, _ in start.exists || end.exists }
         XCTAssertEqual(XCTWaiter.wait(for: [XCTNSPredicateExpectation(predicate: ready, object: nil)], timeout: 10), .completed)
         if end.exists {
-            revealInApp(end)
+            XCTAssertTrue(revealInApp(end))
             end.tap()
+            XCTAssertTrue(revealInApp(start))
             XCTAssertTrue(start.waitForExistence(timeout: 10))
         }
     }
 
-    private func revealInApp(_ element: XCUIElement) {
-        for _ in 0..<6 {
-            if element.isHittable { return }
+    private func revealAnyCompanionControl() {
+        let start = appElement("companion.start")
+        let end = appElement("companion.end")
+        for _ in 0..<10 {
+            if start.exists || end.exists { return }
             app.swipeUp()
         }
-        XCTAssertTrue(element.isHittable)
+    }
+
+    @discardableResult
+    private func revealInApp(_ element: XCUIElement) -> Bool {
+        for _ in 0..<10 {
+            if element.exists && element.isHittable { return true }
+            app.swipeUp()
+        }
+        return element.exists && element.isHittable
     }
 
     private func revealNotificationCenter() {
