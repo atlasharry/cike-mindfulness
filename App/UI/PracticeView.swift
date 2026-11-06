@@ -4,11 +4,12 @@ struct PracticeView: View {
     @Bindable var model: AppModel
     let practice: Practice
     @State private var session: PracticeSession
-    @State private var showSources = false
+    @State private var detail: PracticeDetail?
+    @State private var isLeaving = false
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     init(model: AppModel, practice: Practice) {
         self.model = model
@@ -16,114 +17,193 @@ struct PracticeView: View {
         _session = State(initialValue: PracticeSession(practice: practice))
     }
     private var palette: PaperPalette { PaperPalette(scheme) }
+    private var isFavorite: Bool { model.preferences.favoriteIDs.contains(practice.id) }
+    private var artworkMoves: Bool {
+        model.preferences.motionEnabled && session.motionAllowedByUser && detail == nil && !isLeaving
+    }
+
     var body: some View {
         NavigationStack {
-            ScrollViewReader { reader in
+            GeometryReader { geometry in
                 ScrollView {
                     VStack(alignment: .leading, spacing: 24) {
-                        if !typeSize.isAccessibilitySize {
-                            ContourField(family: practice.family, animated: !session.paused && !session.finished)
-                                .frame(height: 270).padding(.top, 8)
-                        }
-                        if session.finished {
-                            Text("这一刻，已经在这里。")
-                                .font(.system(.largeTitle, design: .serif)).fontWeight(.medium)
-                                .accessibilityIdentifier("session.completed")
-                            Text(practice.closing).font(.title3).lineSpacing(7).foregroundStyle(palette.secondary)
-                            Text("可以带着这份觉察，继续手边的事。")
-                                .font(.body).foregroundStyle(palette.secondary)
+                        if session.textVisible {
+                            InvitationText(anchor: practice.anchorText, support: practice.supportText,
+                                           anchorID: "session.anchor", supportID: "session.support")
+                                .transition(.opacity)
+                                .accessibilitySortPriority(2)
                         } else {
-                            if typeSize.isAccessibilitySize {
-                                instruction
-                                progressMetadata
-                            } else {
-                                progressMetadata
-                                instruction
-                            }
-                            Text(session.backgroundPause ? "刚才离开了页面。准备好时，再轻点继续。" : session.paused ? "停一会儿也可以。" : "无需跟随画面的节奏，按自己的方式感受。")
-                                .font(.subheadline).foregroundStyle(palette.secondary).lineSpacing(5)
+                            Button {
+                                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { session.textVisible = true }
+                            } label: { Label("显示文字", systemImage: "text.alignleft").frame(minHeight: 44) }
+                                .buttonStyle(.borderless)
+                                .accessibilityIdentifier("session.showText")
                         }
+                        Spacer(minLength: typeSize.isAccessibilitySize ? 16 : 180)
                     }
-                    .id("session.readingStart")
-                    .frame(maxWidth: 600, alignment: .leading)
-                    .padding(.horizontal, 28).padding(.top, typeSize.isAccessibilitySize ? 16 : 0).padding(.bottom, 32)
-                }
-                .onChange(of: session.stepIndex) { _, _ in
-                    if typeSize.isAccessibilitySize { reader.scrollTo("session.readingStart", anchor: .top) }
-                }
-                .onChange(of: session.finished) { _, finished in
-                    if finished && typeSize.isAccessibilitySize { reader.scrollTo("session.readingStart", anchor: .top) }
+                    .padding(.horizontal, 28)
+                    .padding(.top, typeSize.isAccessibilitySize ? 24 : 42)
+                    .padding(.bottom, 28)
+                    .frame(maxWidth: 620, alignment: .leading)
+                    .frame(minHeight: geometry.size.height, alignment: .topLeading)
+                    .frame(maxWidth: .infinity)
                 }
             }
-            .background(palette.ground).foregroundStyle(palette.ink)
-            .navigationTitle(practice.title).navigationBarTitleDisplayMode(.inline)
-            .accessibilityIdentifier("session.title")
+            .foregroundStyle(palette.ink)
+            .safeAreaInset(edge: .bottom, spacing: 0) { bottomActions }
+            .background {
+                ZStack {
+                    palette.ground
+                    if !typeSize.isAccessibilitySize {
+                        PresenceField(family: practice.family, presentation: .immersion, animated: artworkMoves)
+                            .overlay(alignment: .top) {
+                                LinearGradient(stops: [
+                                    .init(color: palette.ground.opacity(0.98), location: 0),
+                                    .init(color: palette.ground.opacity(0.90), location: 0.27),
+                                    .init(color: palette.ground.opacity(0), location: 0.54)
+                                ], startPoint: .top, endPoint: .bottom)
+                                .opacity(session.textVisible ? 1 : 0)
+                            }
+                    }
+                }
+            }
+            .navigationTitle(practice.title)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarBackground(palette.ground.opacity(0.94), for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
-                    Button { close() } label: { Image(systemName: "xmark").frame(width: 44, height: 44) }
+                    Button(action: close) { Image(systemName: "xmark").frame(minWidth: 44, minHeight: 44) }
                         .accessibilityLabel("关闭练习").accessibilityIdentifier("session.close")
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button { model.toggleFavorite(practice.id) } label: {
-                        Image(systemName: model.preferences.favoriteIDs.contains(practice.id) ? "bookmark.fill" : "bookmark").frame(width: 44, height: 44)
-                    }.accessibilityLabel(model.preferences.favoriteIDs.contains(practice.id) ? "取消收藏" : "收藏练习")
-                        .accessibilityValue(model.preferences.favoriteIDs.contains(practice.id) ? "已收藏" : "未收藏")
-                        .accessibilityIdentifier("session.favorite")
-                    Button {
-                        session.pause()
-                        showSources = true
-                    } label: { Image(systemName: "info.circle").frame(width: 44, height: 44) }
-                        .accessibilityLabel("练习说明与出处").accessibilityIdentifier("session.evidence")
+                        Image(systemName: isFavorite ? "bookmark.fill" : "bookmark")
+                            .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace, options: .nonRepeating))
+                            .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: isFavorite)
+                            .frame(minWidth: 44, minHeight: 44)
+                    }
+                    .accessibilityLabel(isFavorite ? "取消收藏" : "收藏练习")
+                    .accessibilityValue(isFavorite ? "已收藏" : "未收藏")
+                    .accessibilityIdentifier("session.favorite")
+                    moreMenu
                 }
             }
-            .safeAreaInset(edge: .bottom) {
-                VStack(spacing: 8) {
-                    if session.finished {
-                        PrimaryButton(title: typeSize.isAccessibilitySize ? "完成" : "回到生活里", symbol: "checkmark") { close() }
-                            .accessibilityIdentifier("session.done")
-                    } else {
-                        PrimaryButton(title: typeSize.isAccessibilitySize ? (session.paused ? "继续" : "暂停") : (session.paused ? "继续这一刻" : "暂停一下"), symbol: session.paused ? "play" : "pause") {
-                            if session.paused { session.resume() } else { session.pause() }
-                            model.haptic()
-                        }.accessibilityIdentifier("session.pause")
-                        if !typeSize.isAccessibilitySize {
-                            Button("到这里就好") { close() }.font(.subheadline).frame(minHeight: 44)
-                                .accessibilityIdentifier("session.end")
+            .sheet(item: $detail) { destination in
+                NavigationStack {
+                    Group {
+                        switch destination {
+                        case .guidance: PracticeGuidanceView(practice: practice, catalog: model.catalog)
+                        case .sources: PracticeSourcesView(practice: practice, catalog: model.catalog)
                         }
                     }
-                }.padding(.horizontal, 24).padding(.top, 12).padding(.bottom, 8).background(palette.ground)
-            }
-            .sheet(isPresented: $showSources) {
-                NavigationStack {
-                    PracticeSourcesView(practice: practice, catalog: model.catalog)
-                        .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { showSources = false }.accessibilityIdentifier("sheet.done") } }
+                    .toolbar {
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("关闭") { detail = nil }.frame(minHeight: 44)
+                                .accessibilityIdentifier("session.detail.close")
+                        }
+                    }
                 }
+                .tint(Color("AccentColor"))
+                .preferredColorScheme(model.colorScheme)
+                .presentationDragIndicator(.visible)
             }
-            .onAppear { session.begin(); model.haptic() }
-            .onDisappear { session.stop(model: model) }
-            .onChange(of: scenePhase) { _, phase in if phase != .active { session.pause(background: true) } }
-            .onChange(of: session.finished) { _, finished in if finished { session.stop(model: model); model.haptic() } }
-            .onChange(of: session.stepIndex) { _, _ in model.haptic() }
-        }.tint(palette.moss)
+            .onAppear { session.didPresent(model: model) }
+        }
+        .tint(Color("AccentColor"))
     }
-    private var instruction: some View {
-        Text(session.stepText)
-            .font(.system(.title, design: .serif)).fontWeight(.medium)
-            .lineSpacing(8).fixedSize(horizontal: false, vertical: true)
-            .accessibilityIdentifier("session.instruction")
-    }
-    private var progressMetadata: some View {
-        Group {
-            HStack {
-                Text(session.paused ? "已暂停" : "\(session.stepIndex + 1) / \(max(1, practice.steps.count))")
-                Spacer()
-                Text("\(max(0, practice.durationSeconds - Int(session.elapsed))) 秒")
-            }.font(.subheadline).monospacedDigit().foregroundStyle(palette.secondary)
-            ProgressView(value: session.elapsed, total: Double(max(1, practice.durationSeconds)))
-                .tint(palette.moss).accessibilityLabel("已练习秒数")
-                .accessibilityValue("\(Int(session.elapsed))")
-                .accessibilityIdentifier("session.progress")
+
+    private var bottomActions: some View {
+        VStack(spacing: 5) {
+            Button { detail = .guidance } label: {
+                Text("多一点引导")
+                    .font(.subheadline)
+                    .frame(minWidth: 44, minHeight: 44)
+                    .contentShape(Rectangle())
+            }
+                .accessibilityIdentifier("session.guidance")
+            Button(action: close) {
+                Text("到这里就好")
+                    .font(.body.weight(.medium))
+                    .frame(minWidth: 160, minHeight: 48)
+                    .contentShape(Rectangle())
+            }
+                .buttonStyle(.bordered)
+                .buttonBorderShape(.capsule)
+                .accessibilityIdentifier("session.end")
+        }
+        .padding(.top, 12).padding(.bottom, 12)
+        .frame(maxWidth: .infinity)
+        .background {
+            LinearGradient(colors: [palette.ground.opacity(0), palette.ground.opacity(0.97), palette.ground],
+                           startPoint: .top, endPoint: .bottom)
+                .padding(.top, -36).ignoresSafeArea(edges: .bottom)
         }
     }
-    private func close() { session.stop(model: model); dismiss() }
+
+    private var moreMenu: some View {
+        Menu {
+            Button {
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) { session.textVisible.toggle() }
+            } label: {
+                Label(session.textVisible ? "收起文字" : "显示文字", systemImage: session.textVisible ? "text.badge.minus" : "text.alignleft")
+            }.accessibilityIdentifier("session.toggleText")
+            Button { session.motionAllowedByUser.toggle() } label: {
+                Label(session.motionAllowedByUser ? "让画面停一会儿" : "让画面继续", systemImage: session.motionAllowedByUser ? "pause" : "sparkles")
+            }.accessibilityIdentifier("session.toggleMotion")
+            Button { detail = .sources } label: {
+                Label("练习说明与出处", systemImage: "book")
+            }.accessibilityIdentifier("session.sourcesButton")
+        } label: {
+            Image(systemName: "ellipsis").frame(minWidth: 44, minHeight: 44)
+        }
+        .accessibilityLabel("更多选项")
+        .accessibilityIdentifier("session.more")
+    }
+
+    private func close() {
+        guard !isLeaving else { return }
+        isLeaving = true
+        session.dismiss()
+        dismiss()
+    }
+}
+
+private enum PracticeDetail: String, Identifiable {
+    case guidance, sources
+    var id: String { rawValue }
+}
+
+struct PracticeGuidanceView: View {
+    let practice: Practice
+    let catalog: PracticeCatalog
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                Text("选一句用得上的，就可以停在这里。")
+                    .font(.subheadline).foregroundStyle(PaperPalette(scheme).secondary)
+                VStack(alignment: .leading, spacing: 24) {
+                    ForEach(Array(practice.steps.enumerated()), id: \.offset) { _, step in
+                        Text(step.text).font(.body).lineSpacing(7)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Text(practice.closing).font(.body).lineSpacing(7)
+                        .foregroundStyle(PaperPalette(scheme).secondary)
+                }
+                Button("回到这一刻") { dismiss() }
+                    .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("session.guidance.return")
+                Divider()
+                NavigationLink { PracticeSourcesView(practice: practice, catalog: catalog) } label: {
+                    Label("练习说明与出处", systemImage: "book").frame(minHeight: 44)
+                }
+            }
+            .padding(28).frame(maxWidth: 620, alignment: .leading).frame(maxWidth: .infinity)
+        }
+        .background(PaperPalette(scheme).ground).foregroundStyle(PaperPalette(scheme).ink)
+        .navigationTitle("可以这样试试").navigationBarTitleDisplayMode(.inline)
+        .accessibilityIdentifier("session.guidance.content")
+    }
 }

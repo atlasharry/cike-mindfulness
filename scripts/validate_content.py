@@ -9,16 +9,25 @@ import json
 from pathlib import Path
 import re
 import sys
+import unicodedata
 from urllib.parse import urlsplit
 
 
 FAMILIES = ("hands", "feet", "sound", "sight", "breath", "emotion")
 PRACTICE_FIELDS = {
-    "id", "family", "title", "subtitle", "invitation", "durationSeconds",
+    "id", "family", "title", "subtitle", "invitation", "anchorText", "supportText",
     "steps", "purpose", "context", "sourceIDs", "evidenceNote", "closing",
 }
 SOURCE_FIELDS = {"id", "kind", "title", "author", "year", "url", "summary", "limitation"}
 ID_PATTERN = re.compile(r"[a-z][a-z0-9]*(?:-[a-z0-9]+)*\Z", re.ASCII)
+PRACTICE_IDS = {
+    "hands-contact", "hands-weight", "hands-move", "feet-ground", "feet-pressure", "feet-shift",
+    "sound-near", "sound-layers", "sound-return", "sight-color", "sight-edge", "sight-room",
+    "breath-arrival", "breath-place", "breath-return", "emotion-name", "emotion-room", "emotion-next",
+}
+MARKUP_PATTERN = re.compile(r"[*_`#<>\[\]\\]|^\s*[-+>]\s")
+NUMBERING_PATTERN = re.compile(r"^\s*(?:第[一二三四五六七八九十\d]+步|[一二三四五六七八九十\d]+[.、．)）])")
+TIME_PATTERN = re.compile(r"(?:[零〇一二两三四五六七八九十百\d]+\s*(?:秒|分钟|小时)|倒计时|计时|进度)")
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -68,6 +77,15 @@ def validate_content(practices: object, sources: object) -> list[str]:
             return False
         return True
 
+    def prose(value: object, path: str, *, first_screen: bool = False) -> None:
+        if not text(value, path):
+            return
+        # Paragraph wrapping belongs to the native layout, not control characters
+        # or markup in the catalog. Do not reject normal Chinese punctuation.
+        controls = any(unicodedata.category(c) in ("Cc", "Cf", "Zl", "Zp") for c in value)
+        if controls or MARKUP_PATTERN.search(value) or NUMBERING_PATTERN.search(value) or TIME_PATTERN.search(value):
+            problem(path, "must be plain untimed text" if first_screen else "must be unnumbered prose without timing or markup")
+
     if not isinstance(practices, list):
         problem("practices", "root must be an array")
     if not isinstance(sources, list):
@@ -109,8 +127,11 @@ def validate_content(practices: object, sources: object) -> list[str]:
         path = f"practices[{index}]"
         if not record(practice, PRACTICE_FIELDS, path):
             continue
-        for field in PRACTICE_FIELDS - {"id", "durationSeconds", "steps", "sourceIDs"}:
+        for field in PRACTICE_FIELDS - {"id", "steps", "sourceIDs", "anchorText", "supportText", "closing"}:
             text(practice.get(field), f"{path}.{field}")
+        for field in ("anchorText", "supportText"):
+            prose(practice.get(field), f"{path}.{field}", first_screen=True)
+        prose(practice.get("closing"), f"{path}.closing")
         value = practice.get("id")
         family = practice.get("family")
         if identifier(value, f"{path}.id"):
@@ -126,29 +147,15 @@ def validate_content(practices: object, sources: object) -> list[str]:
         invitation = practice.get("invitation")
         if isinstance(invitation, str) and len(invitation) > 16:
             problem(f"{path}.invitation", "must be at most 16 Unicode code points")
-        duration = practice.get("durationSeconds")
-        if type(duration) is not int or not 20 <= duration <= 60:
-            problem(f"{path}.durationSeconds", "must be an integer between 20 and 60")
         steps = practice.get("steps")
         if not isinstance(steps, list) or not 3 <= len(steps) <= 4:
-            problem(f"{path}.steps", "must be an array of 3 or 4 timed steps")
+            problem(f"{path}.steps", "must be an array of 3 or 4 guidance paragraphs")
         else:
-            total = 0
-            valid_durations = True
             for step_index, step in enumerate(steps):
                 step_path = f"{path}.steps[{step_index}]"
-                if not record(step, {"text", "durationSeconds"}, step_path):
-                    valid_durations = False
+                if not record(step, {"text"}, step_path):
                     continue
-                text(step.get("text"), f"{step_path}.text")
-                seconds = step.get("durationSeconds")
-                if type(seconds) is not int or seconds <= 0:
-                    problem(f"{step_path}.durationSeconds", "must be a positive integer")
-                    valid_durations = False
-                else:
-                    total += seconds
-            if valid_durations and total != duration:
-                problem(f"{path}.steps", f"duration sum {total} differs from total {duration}")
+                prose(step.get("text"), f"{step_path}.text")
         references = practice.get("sourceIDs")
         if not isinstance(references, list) or not references:
             problem(f"{path}.sourceIDs", "must be a nonempty source ID array")
@@ -162,6 +169,8 @@ def validate_content(practices: object, sources: object) -> list[str]:
                 if reference in seen_references:
                     problem(f"{path}.sourceIDs", f"duplicate source ID {reference}")
                 seen_references.add(reference)
+    if practice_ids != PRACTICE_IDS:
+        problem("practices", f"stable practice IDs differ; missing={sorted(PRACTICE_IDS - practice_ids)}, extra={sorted(practice_ids - PRACTICE_IDS)}")
     for family in FAMILIES:
         if family_counts[family] != 3:
             problem("practices", f"family {family} must contain exactly 3 practices; found {family_counts[family]}")
@@ -182,7 +191,7 @@ def main(argv: list[str] | None = None) -> int:
     if errors:
         print("Content validation failed:\n" + "\n".join(errors), file=sys.stderr)
         return 1
-    print(f"Content valid: {len(practices)} practices, 3 per family, {len(sources)} sources; durations and references checked.")
+    print(f"Content valid: {len(practices)} untimed practices, 3 per family, {len(sources)} sources; anchor/support, guidance and references checked.")
     return 0
 
 

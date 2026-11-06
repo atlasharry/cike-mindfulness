@@ -1,30 +1,94 @@
 import Foundation
 
+public enum PracticeRecordKind: String, Codable, Hashable, Sendable {
+    case legacyTimed, opened
+}
+
 public struct PracticeRecord: Codable, Identifiable, Hashable, Sendable {
     public let id: UUID
     public let practiceID: String
     public let date: Date
-    public let durationSeconds: Int
-    public let completed: Bool
+    public let kind: PracticeRecordKind
+    /// Historical measurements only. An opened visit makes no time/completion claim.
+    public let durationSeconds: Int?
+    public let completed: Bool?
+
     public init(id: UUID = UUID(), practiceID: String, date: Date, durationSeconds: Int, completed: Bool) {
         self.id = id
         self.practiceID = practiceID
         self.date = date
+        kind = .legacyTimed
         self.durationSeconds = durationSeconds
         self.completed = completed
     }
+
+    public static func opened(id: UUID = UUID(), practiceID: String, at date: Date) -> PracticeRecord {
+        PracticeRecord(id: id, practiceID: practiceID, date: date)
+    }
+
+    private init(id: UUID, practiceID: String, date: Date) {
+        self.id = id
+        self.practiceID = practiceID
+        self.date = date
+        kind = .opened
+        durationSeconds = nil
+        completed = nil
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case id, practiceID, date, kind, durationSeconds, completed
+    }
+
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        id = try values.decode(UUID.self, forKey: .id)
+        practiceID = try values.decode(String.self, forKey: .practiceID)
+        date = try values.decode(Date.self, forKey: .date)
+        kind = try values.decodeIfPresent(PracticeRecordKind.self, forKey: .kind) ?? .legacyTimed
+        durationSeconds = kind == .legacyTimed ? try values.decodeIfPresent(Int.self, forKey: .durationSeconds) : nil
+        completed = kind == .legacyTimed ? try values.decodeIfPresent(Bool.self, forKey: .completed) : nil
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var values = encoder.container(keyedBy: CodingKeys.self)
+        try values.encode(id, forKey: .id)
+        try values.encode(practiceID, forKey: .practiceID)
+        try values.encode(date, forKey: .date)
+        try values.encode(kind, forKey: .kind)
+        if kind == .legacyTimed {
+            try values.encodeIfPresent(durationSeconds, forKey: .durationSeconds)
+            try values.encodeIfPresent(completed, forKey: .completed)
+        }
+    }
 }
+
 public enum AppAppearance: String, Codable, CaseIterable, Sendable { case system, light, dark }
 public struct UserPreferences: Codable, Sendable {
     public var hasCompletedOnboarding: Bool
     public var hapticsEnabled: Bool
     public var appearance: AppAppearance
     public var favoriteIDs: Set<String>
-    public init(hasCompletedOnboarding: Bool = false, hapticsEnabled: Bool = false, appearance: AppAppearance = .system, favoriteIDs: Set<String> = []) {
+    public var motionEnabled: Bool
+
+    public init(hasCompletedOnboarding: Bool = false, hapticsEnabled: Bool = false, appearance: AppAppearance = .system, favoriteIDs: Set<String> = [], motionEnabled: Bool = true) {
         self.hasCompletedOnboarding = hasCompletedOnboarding
         self.hapticsEnabled = hapticsEnabled
         self.appearance = appearance
         self.favoriteIDs = favoriteIDs
+        self.motionEnabled = motionEnabled
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case hasCompletedOnboarding, hapticsEnabled, appearance, favoriteIDs, motionEnabled
+    }
+
+    public init(from decoder: Decoder) throws {
+        let values = try decoder.container(keyedBy: CodingKeys.self)
+        hasCompletedOnboarding = try values.decode(Bool.self, forKey: .hasCompletedOnboarding)
+        hapticsEnabled = try values.decode(Bool.self, forKey: .hapticsEnabled)
+        appearance = try values.decode(AppAppearance.self, forKey: .appearance)
+        favoriteIDs = try values.decode(Set<String>.self, forKey: .favoriteIDs)
+        motionEnabled = try values.decodeIfPresent(Bool.self, forKey: .motionEnabled) ?? true
     }
 }
 @MainActor public final class LocalStore {

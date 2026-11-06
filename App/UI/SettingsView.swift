@@ -5,6 +5,7 @@ struct SettingsView: View {
     @State private var clearConfirmation = false
     @State private var resetConfirmation = false
     @Environment(\.colorScheme) private var scheme
+    private var palette: PaperPalette { PaperPalette(scheme) }
     var body: some View {
         Form {
             Section {
@@ -13,29 +14,55 @@ struct SettingsView: View {
                     Text("浅色").tag(AppAppearance.light)
                     Text("深色").tag(AppAppearance.dark)
                 }.accessibilityIdentifier("settings.appearance")
-                Toggle("轻触反馈", isOn: $model.preferences.hapticsEnabled).accessibilityIdentifier("settings.haptics")
-            } header: { Text("按自己的方式") } footer: { Text("轻触反馈仅出现在练习开始、换步和结束时。没有音效，也没有呼吸节拍。").foregroundStyle(PaperPalette(scheme).secondary) }
-            Section("安静地看见") {
-                Button { model.sheet = .widgetGuide } label: { Label("锁屏小组件", systemImage: "lock.rectangle") }.accessibilityIdentifier("settings.widgetGuide")
-                Button { model.sheet = .companion } label: { Label("8 小时陪伴", systemImage: "circle.dotted") }.accessibilityIdentifier("settings.companion")
-            }
-            Section("了解此刻") {
-                Button { model.sheet = .evidence } label: { Label("练习依据与边界", systemImage: "books.vertical") }.accessibilityIdentifier("settings.evidence")
-                Button { model.sheet = .privacy } label: { Label("隐私与本地数据", systemImage: "hand.raised") }.accessibilityIdentifier("settings.privacy")
-                Button { model.sheet = .history } label: { Label("练习记录", systemImage: "clock") }.accessibilityIdentifier("settings.history")
+                Toggle("光影流动", isOn: $model.preferences.motionEnabled)
+                    .accessibilityIdentifier("settings.motion")
+            } header: { Text("画面") } footer: {
+                Text("关闭后，光影会静静停留。系统的「减少动态效果」也会让画面保持静止。")
             }
             Section {
-                Button("清空练习记录", role: .destructive) { clearConfirmation = true }.accessibilityIdentifier("settings.clearHistory")
-                Button("还原所有设置与数据", role: .destructive) { resetConfirmation = true }.accessibilityIdentifier("settings.reset")
-            } footer: { Text("此刻正念\n没有连续打卡，没有需要追赶的进度。").foregroundStyle(PaperPalette(scheme).secondary) }
-        }.scrollContentBackground(.hidden).background(PaperPalette(scheme).ground)
-            .navigationTitle("设置")
-            .confirmationDialog("清空这台设备上的练习记录？收藏和设置会保留。", isPresented: $clearConfirmation, titleVisibility: .visible) {
-                Button("清空记录", role: .destructive) { model.clearHistory() }
+                Toggle("轻触反馈", isOn: $model.preferences.hapticsEnabled)
+                    .accessibilityIdentifier("settings.haptics")
+            } header: { Text("触感") } footer: { Text("打开练习时，轻轻回应一下。") }
+            Section {
+                Button { model.sheet = .companion } label: {
+                    settingsLink("锁屏上的一句话", symbol: "lock.rectangle")
+                }.accessibilityIdentifier("settings.companion")
+            } header: { Text("日常陪伴") } footer: { Text("小组件与安静陪伴，都在这里设置。") }
+            Section("了解此刻") {
+                Button { model.sheet = .evidence } label: { settingsLink("练习依据与边界", symbol: "books.vertical") }
+                    .accessibilityIdentifier("settings.evidence")
+                Button { model.sheet = .privacy } label: { settingsLink("隐私与本地数据", symbol: "hand.raised") }
+                    .accessibilityIdentifier("settings.privacy")
+                Button { model.sheet = .history } label: { settingsLink("最近打开", symbol: "clock.arrow.circlepath") }
+                    .accessibilityIdentifier("settings.history")
             }
-            .confirmationDialog("删除本地记录与收藏，并还原设置？当前陪伴也将结束。", isPresented: $resetConfirmation, titleVisibility: .visible) {
-                Button("还原全部", role: .destructive) { model.reset() }
-            }
+            Section {
+                Button("清空最近打开", role: .destructive) { clearConfirmation = true }
+                    .frame(minHeight: 44).accessibilityIdentifier("settings.clearHistory")
+                Button("还原所有设置与数据", role: .destructive) { resetConfirmation = true }
+                    .frame(minHeight: 44).accessibilityIdentifier("settings.reset")
+            } footer: { Text("收藏和最近打开只保存在这台设备上。") }
+        }
+        .foregroundStyle(palette.ink)
+        .scrollContentBackground(.hidden).background(palette.ground)
+        .navigationTitle("设置")
+        .confirmationDialog("清空这台设备上的最近打开记录？收藏和设置会保留。", isPresented: $clearConfirmation, titleVisibility: .visible) {
+            Button("清空记录", role: .destructive) { model.clearHistory() }
+            Button("取消", role: .cancel) { }
+        }
+        .confirmationDialog("删除本地记录与收藏，并还原设置？当前陪伴也将结束。", isPresented: $resetConfirmation, titleVisibility: .visible) {
+            Button("还原全部", role: .destructive) { model.reset() }
+            Button("取消", role: .cancel) { }
+        }
+    }
+
+    private func settingsLink(_ title: String, symbol: String) -> some View {
+        HStack {
+            Label(title, systemImage: symbol).foregroundStyle(palette.ink)
+            Spacer(minLength: 12)
+            Image(systemName: "chevron.right").font(.caption.weight(.medium))
+                .foregroundStyle(palette.secondary).accessibilityHidden(true)
+        }.frame(minHeight: 44)
     }
 }
 
@@ -45,12 +72,25 @@ struct HistoryView: View {
     var body: some View {
         List {
             if model.records.isEmpty {
-                ContentUnavailableView("留一点位置给此刻", systemImage: "leaf", description: Text("每一次回来，都会在这里留下一笔。不必积攒，也不用补上。").foregroundStyle(PaperPalette(scheme).secondary))
+                ContentUnavailableView("用过的练习，会留在这里", systemImage: "clock.arrow.circlepath")
+                    .listRowBackground(Color.clear)
             } else {
-                Section { ForEach(model.records) { RecordRow(record: $0, catalog: model.catalog) } }
-                footer: { Text("仅保留这台设备上最近 100 次记录。提前结束同样会留下记录。").foregroundStyle(PaperPalette(scheme).secondary) }
+                Section {
+                    ForEach(model.records) { record in
+                        Button {
+                            if let practice = model.catalog.routablePractice(id: record.practiceID) { model.start(practice) }
+                        } label: { RecordRow(record: record, catalog: model.catalog) }
+                        .disabled(model.catalog.routablePractice(id: record.practiceID) == nil)
+                        .accessibilityIdentifier("history.open.\(record.id.uuidString)")
+                    }
+                } footer: {
+                    Text("这里只记下打开过的练习，方便再找回来。最近的 100 条保存在这台设备上。")
+                }
             }
-        }.navigationTitle("练习记录").navigationBarTitleDisplayMode(.inline)
+        }
+        .scrollContentBackground(.hidden).background(PaperPalette(scheme).ground)
+        .navigationTitle("最近打开").navigationBarTitleDisplayMode(.inline)
+        .accessibilityIdentifier("history.content")
     }
 }
 
@@ -59,17 +99,18 @@ struct RecordRow: View {
     let record: PracticeRecord
     let catalog: PracticeCatalog
     var body: some View {
-        HStack(alignment: .top, spacing: 16) {
-            Image(systemName: catalog.practice(id: record.practiceID)?.family.symbol ?? "leaf").frame(width: 24).foregroundStyle(PaperPalette(scheme).secondary)
-            VStack(alignment: .leading, spacing: 5) {
-                Text(catalog.practice(id: record.practiceID)?.title ?? "一刻练习").font(.body)
-                Text(record.date, format: .dateTime.month().day().hour().minute()).font(.caption).foregroundStyle(PaperPalette(scheme).secondary)
+        HStack(alignment: .center, spacing: 16) {
+            Image(systemName: catalog.practice(id: record.practiceID)?.family.symbol ?? "circle")
+                .frame(width: 24).foregroundStyle(PaperPalette(scheme).accent).accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(catalog.practice(id: record.practiceID)?.title ?? "一刻练习")
+                    .font(.body).foregroundStyle(PaperPalette(scheme).ink)
+                Text(record.date, format: .dateTime.month().day().hour().minute())
+                    .font(.subheadline).foregroundStyle(PaperPalette(scheme).secondary)
             }
-            Spacer()
-            VStack(alignment: .trailing, spacing: 5) {
-                Text("\(record.durationSeconds) 秒").font(.subheadline)
-                Text(record.completed ? "完整停留" : "停留片刻").font(.caption).foregroundStyle(PaperPalette(scheme).secondary)
-            }
-        }.padding(.vertical, 8).accessibilityElement(children: .combine)
+            Spacer(minLength: 0)
+            Image(systemName: "chevron.right").font(.caption.weight(.medium))
+                .foregroundStyle(PaperPalette(scheme).secondary).accessibilityHidden(true)
+        }.padding(.vertical, 8).frame(minHeight: 44).accessibilityElement(children: .combine)
     }
 }

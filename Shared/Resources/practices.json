@@ -3,21 +3,19 @@
     "id": "hands-contact",
     "family": "hands",
     "title": "手心的接触",
-    "subtitle": "从一个接触点，回到这里",
+    "subtitle": "手边的一处温度或压力",
     "invitation": "感受手与桌面的接触",
-    "durationSeconds": 30,
+    "anchorText": "把手放在方便的位置，留意一处接触的感觉。",
+    "supportText": "温、凉、模糊都可以。走神了，再回到这里。",
     "steps": [
       {
-        "text": "把一只手放在桌面或腿上，找到一个接触点。",
-        "durationSeconds": 8
+        "text": "把一只手放在桌面或腿上，找到一个接触点。"
       },
       {
-        "text": "留意那里是温、凉、软，还是有一点压力。感觉模糊也可以。",
-        "durationSeconds": 12
+        "text": "留意那里是温、凉、软，还是有一点压力。感觉模糊也可以。"
       },
       {
-        "text": "想到别处时，轻轻回到接触。不必把念头赶走。",
-        "durationSeconds": 10
+        "text": "想到别处时，轻轻回到接触。不必把念头赶走。"
       }
     ],
     "purpose": "借手边已有的触感，认出注意此刻停在哪里。",
@@ -33,21 +31,19 @@
     "id": "hands-weight",
     "family": "hands",
     "title": "把手交给支撑",
-    "subtitle": "暂时不用做什么",
+    "subtitle": "敲完一段字，让手歇在支撑上",
     "invitation": "留意双手被托住的感觉",
-    "durationSeconds": 40,
+    "anchorText": "让手停在腿上或扶手上，感觉它怎样被托住。",
+    "supportText": "不必刻意放松。想到别处时，再感觉一下支撑。",
     "steps": [
       {
-        "text": "让双手停在腿上或扶手上，姿势以方便为准。",
-        "durationSeconds": 10
+        "text": "让双手停在腿上或扶手上，姿势以方便为准。"
       },
       {
-        "text": "感觉手的重量，以及下面托着它的表面。无需刻意放松。",
-        "durationSeconds": 15
+        "text": "感觉手的重量，以及下面托着它的表面。无需刻意放松。"
       },
       {
-        "text": "若仍有紧绷，知道它在。走神了，就再感觉一下支撑。",
-        "durationSeconds": 15
+        "text": "若仍有紧绷，知道它在。走神了，就再感觉一下支撑。"
       }
     ],
     "purpose": "练习看见已有的身体感受，而不急着调整它。",
@@ -57,27 +53,25 @@
       "who-stress"
     ],
     "evidenceNote": "从日常动作中的觉察改编；支撑感不等于必然放松。",
-    "closing": "有没有松下来，都可以结束这次停留。"
+    "closing": "手仍有紧绷，也可以按方便的姿势放着。"
   },
   {
     "id": "hands-move",
     "family": "hands",
     "title": "一次小小的移动",
-    "subtitle": "把习惯动作看清一点",
+    "subtitle": "等页面加载时，留意一个小动作",
     "invitation": "留意手指的一次移动",
-    "durationSeconds": 20,
+    "anchorText": "若方便，轻轻动一根手指，留意它怎样停下。",
+    "supportText": "不动也可以。走神后，从手的接触回来。",
     "steps": [
       {
-        "text": "选一只方便活动的手，让它停在舒服的位置。",
-        "durationSeconds": 5
+        "text": "选一只方便活动的手，让它停在舒服的位置。"
       },
       {
-        "text": "轻轻移动一根手指，感觉动作开始、经过和停下。",
-        "durationSeconds": 8
+        "text": "若方便，轻轻移动一根手指，感觉动作怎样开始、经过和停下；不动也可以。"
       },
       {
-        "text": "手停下后，再感觉一次接触。分心了，从这里回来。",
-        "durationSeconds": 7
+        "text": "手停下后，再感觉一次接触。分心了，从这里回来。"
       }
     ],
     "purpose": "把一个很小的动作，当作重新留意当下的入口。",
@@ -87,31 +81,29 @@
       "hanh-work"
     ],
     "evidenceNote": "这是原创动作提示，并非摘录书中的完整练习。",
-    "closing": "这一小下已经足够，不必做得更慢、更好。"
+    "closing": "手可以停在方便的位置，接着做手边的事。"
   },
   {
     "id": "feet-ground",
     "family": "feet",
     "title": "脚下有支撑",
-    "subtitle": "坐在这里，也与地面相接",
+    "subtitle": "感觉地面或座椅的承托",
     "invitation": "感受脚下的一点支撑",
-    "durationSeconds": 30,
+    "anchorText": "坐稳，感觉脚下或座椅托住身体的一处接触。",
+    "supportText": "不用更用力。念头来了，愿意时再回来。",
     "steps": [
       {
-        "text": "坐稳，留意脚与地面、脚踏或鞋底接触的地方。",
-        "durationSeconds": 8
+        "text": "坐稳，留意脚与地面、脚踏或鞋底接触的地方。"
       },
       {
-        "text": "选择一个接触点，感觉压力或温度。无需踩得更用力。",
-        "durationSeconds": 12
+        "text": "选择一个接触点，感觉压力或温度。无需踩得更用力。"
       },
       {
-        "text": "念头来了，容它经过；愿意时，再回到脚下。",
-        "durationSeconds": 10
+        "text": "念头来了，容它经过；愿意时，再回到脚下。"
       }
     ],
     "purpose": "用一个稳定的接触点，练习把注意带回身边。",
-    "context": "可坐着完成。脚部触感不便时，改感觉座椅的支撑。",
+    "context": "坐着即可。脚部感觉不清或不便时，可选座椅、手或前臂的接触。",
     "sourceIDs": [
       "who-stress",
       "hanh-work"
@@ -123,21 +115,19 @@
     "id": "feet-pressure",
     "family": "feet",
     "title": "左右各有不同",
-    "subtitle": "不必把身体摆成标准答案",
+    "subtitle": "左右的接触，不用一样",
     "invitation": "留意两边不同的触感",
-    "durationSeconds": 35,
+    "anchorText": "感觉左右两边的接触，选较清楚的一处停留。",
+    "supportText": "脚或手都可以，不用调成一样。走神后再回来。",
     "steps": [
       {
-        "text": "保持现在的坐姿，感觉左脚附近的一个接触点。",
-        "durationSeconds": 10
+        "text": "保持现在的坐姿，感觉左脚附近的一个接触点。"
       },
       {
-        "text": "再感觉右边。两边的压力可能不同，不用调成一样。",
-        "durationSeconds": 10
+        "text": "再感觉右边。两边的压力可能不同，不用调成一样。"
       },
       {
-        "text": "选较清楚的一边停留。若分心，温和地再认出它。",
-        "durationSeconds": 15
+        "text": "选较清楚的一边停留。若分心，温和地再认出它。"
       }
     ],
     "purpose": "留意差异，同时练习不急着把感受改对。",
@@ -147,31 +137,29 @@
       "miracle-mindfulness"
     ],
     "evidenceNote": "左右触感的比较是本产品的原创安排，不是疗效测验。",
-    "closing": "不一样也没关系。你已经留意到了。"
+    "closing": "两边不一样，也可以按原样放着。"
   },
   {
     "id": "feet-shift",
     "family": "feet",
     "title": "一点重量的变化",
-    "subtitle": "坐着完成一次微小调整",
+    "subtitle": "安全坐稳后，留意一点变化",
     "invitation": "感受一次轻微的变化",
-    "durationSeconds": 30,
+    "anchorText": "坐稳，轻轻挪动一点脚，再感觉它被托住。",
+    "supportText": "不方便就保持不动。走神后，从接触回来。",
     "steps": [
       {
-        "text": "坐稳，选一只脚，先感觉它被托住的地方。",
-        "durationSeconds": 8
+        "text": "坐稳，选一只脚，先感觉它被托住的地方。"
       },
       {
-        "text": "若方便，轻轻挪动一点，再停下；也可以保持不动。",
-        "durationSeconds": 10
+        "text": "若方便，轻轻挪动一点，再停下；也可以保持不动。"
       },
       {
-        "text": "留意此刻的接触。想到别处，就从这个感觉重新开始。",
-        "durationSeconds": 12
+        "text": "留意此刻的接触。想到别处，就从这个感觉重新开始。"
       }
     ],
     "purpose": "从小变化中，发现感受也在不断更新。",
-    "context": "仅在安全坐稳时做。挪动不便，可以改动一根手指。",
+    "context": "仅在安全坐稳时试。脚不便移动，可改动手指，或保持不动、留意支撑。",
     "sourceIDs": [
       "hanh-work",
       "who-stress"
@@ -183,21 +171,19 @@
     "id": "sound-near",
     "family": "sound",
     "title": "听见身边",
-    "subtitle": "让一个声音自己到来",
+    "subtitle": "不必安静，也能听见身边",
     "invitation": "听一听此刻已有的声音",
-    "durationSeconds": 30,
+    "anchorText": "听听身边已有的一个声音，留意它怎样变化。",
+    "supportText": "不必寻找安静。想到别处时，再回到听见。",
     "steps": [
       {
-        "text": "保持自然姿势，听听此刻有什么声音。无需寻找安静。",
-        "durationSeconds": 8
+        "text": "保持自然姿势，听听此刻有什么声音。无需寻找安静。"
       },
       {
-        "text": "选一个听得到的声音，留意它的强弱或远近。",
-        "durationSeconds": 12
+        "text": "选一个听得到的声音，留意它的强弱或远近。"
       },
       {
-        "text": "开始想它的来处时，知道自己在想，再回到听见。",
-        "durationSeconds": 10
+        "text": "开始想它的来处时，知道自己在想，再回到听见。"
       }
     ],
     "purpose": "借一个已有的声音，练习觉察与温和回返。",
@@ -206,28 +192,26 @@
       "salzberg-work",
       "who-stress"
     ],
-    "evidenceNote": "声音在此是注意的落点；没有证据表明这三十秒能改善听觉或效率。",
+    "evidenceNote": "声音在此是注意的落点；本提示没有改善听觉或工作效率的证据。",
     "closing": "声音继续着，你也可以继续手边的事。"
   },
   {
     "id": "sound-layers",
     "family": "sound",
     "title": "近处与远处",
-    "subtitle": "不必追上每一个声音",
+    "subtitle": "留意声音的远近，不必听全",
     "invitation": "留意声音的远近层次",
-    "durationSeconds": 35,
+    "anchorText": "听听近处和远处，留意此刻听得到的声音。",
+    "supportText": "没有也不用寻找。分心时，任选一个声音回来。",
     "steps": [
       {
-        "text": "先听一个较近的声音，不必判断它好不好听。",
-        "durationSeconds": 10
+        "text": "先听一个较近的声音，不必判断它好不好听。"
       },
       {
-        "text": "再听听远一点的声音；没有也可以，留意已有的。",
-        "durationSeconds": 10
+        "text": "再听听远一点的声音；没有也可以，留意已有的。"
       },
       {
-        "text": "让两者在同一刻出现。分心时，任选一个声音回来。",
-        "durationSeconds": 15
+        "text": "让两者在同一刻出现。分心时，任选一个声音回来。"
       }
     ],
     "purpose": "体验注意可以移动，也可以在一个地方停留。",
@@ -237,31 +221,29 @@
       "miracle-mindfulness"
     ],
     "evidenceNote": "把感官觉察改成近远聆听是原创设计，未测试特定效果。",
-    "closing": "不必听全。刚才听见的那一点，就算数。"
+    "closing": "声音仍在周围，不必一一听清。"
   },
   {
     "id": "sound-return",
     "family": "sound",
     "title": "声响之后",
-    "subtitle": "每次回来，都是练习的一部分",
+    "subtitle": "消息响过之后，听听周围",
     "invitation": "从声响回到正在做的事",
-    "durationSeconds": 20,
+    "anchorText": "听见一个声响，留意它持续着还是已经消退。",
+    "supportText": "念头出现也正常。愿意时，再听一下周围。",
     "steps": [
       {
-        "text": "听见一个声响时，暂时留意它。无需等特别的声音。",
-        "durationSeconds": 5
+        "text": "听见一个声响时，暂时留意它。无需等特别的声音。"
       },
       {
-        "text": "感觉它是持续着，还是已经消退。念头出现也正常。",
-        "durationSeconds": 8
+        "text": "感觉它是持续着，还是已经消退。念头出现也正常。"
       },
       {
-        "text": "再听一下周围，然后看看手边的任务，选择接下来的一步。",
-        "durationSeconds": 7
+        "text": "再听一下周围，然后看看手边的任务，选择接下来的一步。"
       }
     ],
     "purpose": "把普通声响变成认出当下、重新选择行动的提醒。",
-    "context": "适合消息响过之后。无需开启声音或制造提示音。",
+    "context": "适合消息响过之后。无需开声音或制造提示音；听觉不便时可改看一件物品。",
     "sourceIDs": [
       "salzberg-work",
       "hanh-work"
@@ -273,21 +255,19 @@
     "id": "sight-color",
     "family": "sight",
     "title": "一块颜色",
-    "subtitle": "看见眼前已经有的东西",
+    "subtitle": "从屏幕旁的一件物品开始",
     "invitation": "看看眼前的一块颜色",
-    "durationSeconds": 30,
+    "anchorText": "看看屏幕旁一件物品，留意其中的一块颜色。",
+    "supportText": "自然眨眼。开始编故事时，再回到眼前的颜色。",
     "steps": [
       {
-        "text": "从屏幕旁选一件看着舒服的物品，眼睛自然睁着。",
-        "durationSeconds": 8
+        "text": "从屏幕旁选一件看着舒服的物品，眼睛自然睁着。"
       },
       {
-        "text": "留意它的一块颜色：深浅、明暗，或一点反光。",
-        "durationSeconds": 12
+        "text": "留意它的一块颜色：深浅、明暗，或一点反光。"
       },
       {
-        "text": "开始给它编故事时，轻轻回到眼前的颜色。可以自然眨眼。",
-        "durationSeconds": 10
+        "text": "开始给它编故事时，轻轻回到眼前的颜色。可以自然眨眼。"
       }
     ],
     "purpose": "让视觉从概念和任务，暂时回到直接的看见。",
@@ -303,25 +283,23 @@
     "id": "sight-edge",
     "family": "sight",
     "title": "沿着一条边",
-    "subtitle": "让目光有个短暂的落点",
+    "subtitle": "两项任务之间，看一个细节",
     "invitation": "看看一件物品的边缘",
-    "durationSeconds": 20,
+    "anchorText": "看看一件物品的一小段边缘，留意它的形状。",
+    "supportText": "不必盯住或看出更多。走神了，再看见它。",
     "steps": [
       {
-        "text": "选一个普通物件，看看它的一小段边缘。",
-        "durationSeconds": 5
+        "text": "选一个普通物件，看看它的一小段边缘。"
       },
       {
-        "text": "留意那里是直、弯，还是被光影遮住。无需看出更多。",
-        "durationSeconds": 8
+        "text": "留意那里是直、弯，还是被光影遮住。无需看出更多。"
       },
       {
-        "text": "自然眨眼。若刚才分心，重新看见这条边就可以。",
-        "durationSeconds": 7
+        "text": "自然眨眼。若刚才分心，重新看见这条边就可以。"
       }
     ],
     "purpose": "从熟悉物件里，练习重新看见一个具体细节。",
-    "context": "适合两项任务之间。无需移动身体或盯住一个点。",
+    "context": "适合两项任务之间。不必盯住一个点；看不清或眼睛不适时，可改感觉手的接触。",
     "sourceIDs": [
       "miracle-mindfulness",
       "hanh-work"
@@ -333,55 +311,50 @@
     "id": "sight-room",
     "family": "sight",
     "title": "看见所在的地方",
-    "subtitle": "此刻不只有屏幕",
+    "subtitle": "目光离开屏幕，看看所在之处",
     "invitation": "留意身边的一小片空间",
-    "durationSeconds": 40,
+    "anchorText": "舒服地看看周围，认出自己此刻坐在这里。",
+    "supportText": "不必喜欢眼前的一切。分心时，再看见一件物品。",
     "steps": [
       {
-        "text": "目光从屏幕移开，在舒服的范围内看向周围。",
-        "durationSeconds": 10
+        "text": "目光从屏幕移开，在舒服的范围内看向周围。"
       },
       {
-        "text": "留意一件近处的物品，再看一件稍远的物品。无需转头。",
-        "durationSeconds": 10
+        "text": "留意一件近处的物品，再看一件稍远的物品。无需转头。"
       },
       {
-        "text": "知道自己坐在这里。不必喜欢眼前的一切。",
-        "durationSeconds": 10
+        "text": "知道自己坐在这里。不必喜欢眼前的一切。"
       },
       {
-        "text": "念头把你带走时，再选一件物品，看见它，然后回来。",
-        "durationSeconds": 10
+        "text": "念头把你带走时，再选一件物品，看见它，然后回来。"
       }
     ],
     "purpose": "通过身边的物品，重新认出自己所在的环境。",
-    "context": "适合长时间看屏幕后。保持视线舒适，不朝强光看。",
+    "context": "适合看屏幕后。不朝强光看；目光不便移动时，可改留意手或座椅的接触。",
     "sourceIDs": [
       "who-stress",
       "hanh-work"
     ],
-    "evidenceNote": "感官定位是相关指导方向；这段四十秒流程是本产品改编。",
+    "evidenceNote": "感官定位是相关指导方向；本提示为原创改编，未单独评估效果。",
     "closing": "你在这个地方，做着今天的事。"
   },
   {
     "id": "breath-arrival",
     "family": "breath",
     "title": "让呼吸自己来",
-    "subtitle": "只留意，不安排",
+    "subtitle": "让呼吸照常，不安排节奏",
     "invitation": "感觉呼吸自然地来去",
-    "durationSeconds": 30,
+    "anchorText": "让呼吸照常，留意它自然发生的一点感觉。",
+    "supportText": "走神了，再轻轻回来。不必配合画面；不舒服时改感觉手的接触。",
     "steps": [
       {
-        "text": "保持原来的呼吸，不需要吸得更深或更慢。",
-        "durationSeconds": 8
+        "text": "保持原来的呼吸，不需要吸得更深或更慢。"
       },
       {
-        "text": "留意一次自然呼吸带来的感觉，在哪里清楚就在哪里停留。",
-        "durationSeconds": 12
+        "text": "留意一次自然呼吸带来的感觉，在哪里清楚就在哪里停留。"
       },
       {
-        "text": "走神时，轻轻回到正在发生的呼吸。感觉不清也可以。",
-        "durationSeconds": 10
+        "text": "走神时，轻轻回到正在发生的呼吸。感觉不清也可以。"
       }
     ],
     "purpose": "把自然呼吸当作可选择的注意落点。",
@@ -391,32 +364,29 @@
       "norris-attention",
       "nccih-safety"
     ],
-    "evidenceNote": "相关实验使用十分钟引导，并非三十秒；不能据此承诺本练习改善注意。",
-    "closing": "呼吸不必改变。这次留意已经结束。"
+    "evidenceNote": "相关实验使用十分钟引导；不能据此承诺本产品的原创提示改善注意。",
+    "closing": "让呼吸照常，接着过你的这一天。"
   },
   {
     "id": "breath-place",
     "family": "breath",
     "title": "找一个清楚的地方",
-    "subtitle": "从你此刻能感觉到的开始",
+    "subtitle": "鼻端、胸口或腹部，任选一处",
     "invitation": "留意一处呼吸的感觉",
-    "durationSeconds": 45,
+    "anchorText": "自然呼吸，选鼻端、胸口或腹部较清楚的一处感觉。",
+    "supportText": "不必跟满每一口，也不用配合画面。走神后再回来；不舒服就换成手的接触。",
     "steps": [
       {
-        "text": "自然呼吸，看看鼻端、胸口或腹部，哪里有可觉察的感觉。",
-        "durationSeconds": 10
+        "text": "自然呼吸，看看鼻端、胸口或腹部，哪里有可觉察的感觉。"
       },
       {
-        "text": "选一处较清楚的地方，留意感觉怎样出现、怎样变化。",
-        "durationSeconds": 15
+        "text": "选一处较清楚的地方，留意感觉怎样出现、怎样变化。"
       },
       {
-        "text": "不需要跟满每一口。分心了，回来一次就好。",
-        "durationSeconds": 10
+        "text": "不需要跟满每一口。分心了，回来一次就好。"
       },
       {
-        "text": "若不舒服，就改感觉手与腿的接触，或直接结束。",
-        "durationSeconds": 10
+        "text": "不必配合画面调整呼吸。若不舒服，就改感觉手与腿的接触，或停下。"
       }
     ],
     "purpose": "练习选择一个合适的落点，也保留更换的自由。",
@@ -433,21 +403,19 @@
     "id": "breath-return",
     "family": "breath",
     "title": "回来这一口",
-    "subtitle": "念头无需清空",
+    "subtitle": "认出念头，再感觉自然呼吸",
     "invitation": "轻轻回到此刻的呼吸",
-    "durationSeconds": 20,
+    "anchorText": "认出自己正在想，再留意自然呼吸的一点感觉。",
+    "supportText": "念头又来了，也没有做错。不必配合画面；不舒服时改感觉手的接触。",
     "steps": [
       {
-        "text": "先知道自己此刻在想什么，简单认出：我在想。",
-        "durationSeconds": 5
+        "text": "先知道自己此刻在想什么，简单认出：我在想。"
       },
       {
-        "text": "再留意呼吸自然发生的一点感觉，不改变它。",
-        "durationSeconds": 8
+        "text": "再留意呼吸自然发生的一点感觉，不改变它。"
       },
       {
-        "text": "念头又来了，也没有做错。愿意时，再回来一次。",
-        "durationSeconds": 7
+        "text": "念头又来了，也没有做错。愿意时，再回来一次。"
       }
     ],
     "purpose": "把发现分心视为觉察的一部分，减少对表现的评判。",
@@ -457,32 +425,29 @@
       "lindsay-acceptance",
       "nccih-safety"
     ],
-    "evidenceNote": "接纳的相关研究采用十五课训练；此处二十秒提示没有同等效果证据。",
-    "closing": "回来一次就已经是练习。接下来由你选择。"
+    "evidenceNote": "接纳的相关研究采用十五课训练；本产品的原创提示没有同等效果证据。",
+    "closing": "念头可以还在。接下来做什么，由你选择。"
   },
   {
     "id": "emotion-name",
     "family": "emotion",
     "title": "给心绪一个名字",
-    "subtitle": "不必立刻把它处理好",
+    "subtitle": "用一个词认出心绪，说不清也行",
     "invitation": "认出此刻的一点心绪",
-    "durationSeconds": 40,
+    "anchorText": "用一个词认出此刻的心绪，再感觉手的一处接触。",
+    "supportText": "说不清也可以，不急着让它消失。不舒服时，看看周围或停下。",
     "steps": [
       {
-        "text": "停一小会儿，留意此刻的心绪。没有明显感觉也可以。",
-        "durationSeconds": 10
+        "text": "停一小会儿，留意此刻的心绪。没有明显感觉也可以。"
       },
       {
-        "text": "试着用一个贴近的词：着急、疲倦、期待，或说不清。",
-        "durationSeconds": 10
+        "text": "试着用一个贴近的词：着急、疲倦、期待，或说不清。"
       },
       {
-        "text": "让这个词暂时在这里，不急着解释，也不要求它消失。",
-        "durationSeconds": 10
+        "text": "让这个词暂时在这里，不急着解释，也不要求它消失。"
       },
       {
-        "text": "再感觉手与桌面的接触；若分心，温和地回到这个触点。",
-        "durationSeconds": 10
+        "text": "再感觉手与桌面或腿的接触。若不舒服，可看看周围或停下，不必继续命名。"
       }
     ],
     "purpose": "练习认出心绪，同时保留与外界接触的落点。",
@@ -492,67 +457,61 @@
       "lindsay-acceptance",
       "schumer-brief"
     ],
-    "evidenceNote": "相关接纳研究与短期干预综述不能验证这段四十秒提示的情绪效果。",
+    "evidenceNote": "相关接纳研究与短期干预综述不能验证本提示对心绪的效果。",
     "closing": "心绪可以还在。你不用现在就把一切解决。"
   },
   {
     "id": "emotion-room",
     "family": "emotion",
     "title": "留一点余地",
-    "subtitle": "让感受先按原样存在",
+    "subtitle": "不碰最难受的部分，留一点余地",
     "invitation": "给此刻的感受一点余地",
-    "durationSeconds": 45,
+    "anchorText": "留意此刻能承受的一点感受，也感觉脚下的支撑。",
+    "supportText": "不必碰最难受的部分。让它先在这里；不舒服时，看看周围或停下。",
     "steps": [
       {
-        "text": "留意一个此刻能承受的感受，不用触碰最难受的部分。",
-        "durationSeconds": 10
+        "text": "留意一个此刻能承受的感受，不用触碰最难受的部分。"
       },
       {
-        "text": "在心里轻轻说：原来此刻是这样。认出它，不必赞同它。",
-        "durationSeconds": 15
+        "text": "在心里轻轻说：原来此刻是这样。认出它，不必赞同它。"
       },
       {
-        "text": "感觉脚下或座椅的支撑，让注意也接触周围。",
-        "durationSeconds": 10
+        "text": "感觉脚下或座椅的支撑，让注意也接触周围。"
       },
       {
-        "text": "若思绪又绕进去，再看看身边一件物品。可以随时停下。",
-        "durationSeconds": 10
+        "text": "若思绪又绕进去，再看看身边一件物品。可以随时停下。"
       }
     ],
     "purpose": "试着允许感受存在，并在需要时把注意带回环境。",
-    "context": "不需要回忆困难经历。若越做越不适，结束练习，做一件熟悉的事。",
+    "context": "不需要回忆困难经历。若越来越不适，可以停下，看看周围或做一件熟悉的事。",
     "sourceIDs": [
       "who-stress",
       "lindsay-acceptance",
       "nccih-safety"
     ],
-    "evidenceNote": "接纳不等于忍受伤害。相关研究采用系统训练，未验证此处四十五秒流程。",
+    "evidenceNote": "接纳不等于忍受伤害。相关研究采用系统训练，未验证本产品的原创提示。",
     "closing": "不必变得平静，也可以到这里为止。"
   },
   {
     "id": "emotion-next",
     "family": "emotion",
     "title": "带着心绪往前",
-    "subtitle": "留意之后，选一个小动作",
+    "subtitle": "心绪还在，也能选择休息或行动",
     "invitation": "带着此刻的心绪走一步",
-    "durationSeconds": 60,
+    "anchorText": "认出心绪，感觉一处支撑，再选一个做得到的小动作。",
+    "supportText": "心绪可以还在，也可以选择休息。走神后再回来；不舒服时停下。",
     "steps": [
       {
-        "text": "看看自己此刻的状态，用一个词认出它，或承认说不清。",
-        "durationSeconds": 15
+        "text": "看看自己此刻的状态，用一个词认出它，或承认说不清。"
       },
       {
-        "text": "让感受先在这里；同时感觉手、脚或座椅的一处接触。",
-        "durationSeconds": 15
+        "text": "让感受先在这里；同时感觉手、脚或座椅的一处接触。"
       },
       {
-        "text": "看看眼前的事，选一个现在做得到的小动作。也可以选休息。",
-        "durationSeconds": 15
+        "text": "看看眼前的事，选一个现在做得到的小动作。也可以选休息。"
       },
       {
-        "text": "若又被念头带走，回到接触点。准备好时，再做那个小动作。",
-        "durationSeconds": 15
+        "text": "若又被念头带走，回到接触点。准备好时，再做那个小动作。"
       }
     ],
     "purpose": "在觉察心绪后，保留选择下一步行动的空间。",
@@ -562,7 +521,7 @@
       "hanh-work",
       "schumer-brief"
     ],
-    "evidenceNote": "这是受日常觉察与行动选择启发的原创流程；六十秒练习未被单独验证。",
+    "evidenceNote": "这是受日常觉察与行动选择启发的原创提示；未被单独验证。",
     "closing": "不用等心绪消失，下一步也可以很小。"
   }
 ]

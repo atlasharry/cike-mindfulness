@@ -9,14 +9,16 @@ usage() {
 Usage: scripts/test-simulator.sh [SIMULATOR_UDID] [xcodebuild test options...]
 
 Runs native XCUITests on one installed iPhone simulator. If no UDID is given,
-prefers an already booted iPhone, then an available iPhone 16 Pro, then another
-available iPhone. Does not download runtimes, create devices, or use signing.
+prefers the designated QA simulator, then an already booted iPhone, then an
+available iPhone 16 Pro. The dedicated long-soak simulator is always excluded. Does not download runtimes,
+create devices, or use signing.
 
 Examples:
   scripts/test-simulator.sh
-  scripts/test-simulator.sh UUID -only-testing:NowMindfulUITests/NowMindfulUITests/testColdLaunchPracticeURLReachesRequestedPractice
+  scripts/test-simulator.sh UUID -only-testing:NowMindfulUITests/NowMindfulUITests/testHColdPracticeURLAndTrueWarmRoutesCoordinateOpenSheets
 
-Artifacts: artifacts/uitests/<timestamp>/TestResults.xcresult and test.log.
+Artifacts: artifacts/untimed-v2-ui/<timestamp>/TestResults.xcresult, test.log,
+and before/after SHA-256 source manifests.
 Screenshot attachments are preserved inside the xcresult bundle. To export:
   xcrun xcresulttool export attachments --path PATH/TestResults.xcresult --output-path PATH/attachments
 EOF
@@ -32,14 +34,20 @@ if [[ -z "$simulator_udid" ]]; then
 import json, sys
 data = json.load(sys.stdin)
 phones = [device for devices in data["devices"].values() for device in devices
-          if device.get("isAvailable") and "iPhone" in device["name"]]
-phones.sort(key=lambda device: (device["state"] != "Booted", device["name"] != "iPhone 16 Pro", device["name"]))
+          if device.get("isAvailable") and "iPhone" in device["name"]
+          and device["udid"] != "81825882-00A2-4735-AD69-4844784DF11D"]
+phones.sort(key=lambda device: (device["udid"] != "17BB6E55-DB12-4182-BD8C-BD1E43A3AE08", device["state"] != "Booted", device["name"] != "iPhone 16 Pro", device["name"]))
 if phones: print(phones[0]["udid"])
 ')"
 fi
 
 if [[ -z "$simulator_udid" ]]; then
   printf 'No available iPhone simulator. Install an iOS runtime and create a device in Xcode, then rerun.\n' >&2
+  exit 2
+fi
+
+if [[ "$simulator_udid" == "81825882-00A2-4735-AD69-4844784DF11D" ]]; then
+  printf 'Refusing to alter the dedicated eight-hour soak simulator.\n' >&2
   exit 2
 fi
 
@@ -57,9 +65,25 @@ sys.exit(1)
 if [[ "$device_state" != "Booted" ]]; then xcrun simctl boot "$simulator_udid"; fi
 xcrun simctl bootstatus "$simulator_udid" -b
 
-run_directory="$project_root/artifacts/uitests/$(date +%Y%m%d-%H%M%S)-$$"
+run_directory="$project_root/artifacts/untimed-v2-ui/$(date +%Y%m%d-%H%M%S)-$$"
 mkdir -p "$run_directory"
 printf 'Running native UI tests on %s\nArtifacts: %s\n' "$simulator_udid" "$run_directory"
+
+source_manifest() {
+  python3 - "$1" <<'PYMANIFEST'
+import datetime, hashlib, json, pathlib, subprocess, sys
+root = pathlib.Path.cwd()
+paths = sorted(p for base in ("App", "Shared", "Widgets", "Tests", "scripts")
+               for p in (root / base).rglob("*") if p.is_file() and ".DS_Store" not in p.name)
+paths += [root / "project.yml", root / "NowMindful.xcodeproj/project.pbxproj"]
+data = {"utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
+        "git_head": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
+        "sha256": {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest() for p in paths}}
+pathlib.Path(sys.argv[1]).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n")
+PYMANIFEST
+}
+source_manifest "$run_directory/source-before.json"
+trap 'source_manifest "$run_directory/source-after.json"' EXIT
 
 xcodebuild -project NowMindful.xcodeproj -scheme NowMindful \
   -configuration Debug -sdk iphonesimulator \

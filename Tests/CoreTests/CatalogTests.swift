@@ -7,7 +7,7 @@ struct CatalogFixture {
         ["id": "test-source", "kind": "guidance", "title": "测试来源", "author": "作者", "year": "2020", "url": "https://example.com/guide", "summary": "来源概述", "limitation": "未验证微练习效果"]
     }
     static func practice(_ id: String = "hands-contact") -> [String: Any] {
-        ["id": id, "family": "hands", "title": "感受接触", "subtitle": "此刻的感觉", "invitation": "感受手掌的接触", "durationSeconds": 30, "steps": [["text": "注意手掌接触", "durationSeconds": 10], ["text": "走神后轻轻返回", "durationSeconds": 10], ["text": "带着觉察继续", "durationSeconds": 10]], "purpose": "注意身体感觉", "context": "坐着或站着", "sourceIDs": ["test-source"], "evidenceNote": "原创日常改编", "closing": "继续刚才的事"]
+        ["id": id, "family": "hands", "title": "感受接触", "subtitle": "此刻的感觉", "invitation": "感受手掌的接触", "anchorText": "留意手掌的一处接触。", "supportText": "走神后，再轻轻回来。", "steps": [["text": "注意手掌接触"], ["text": "走神后轻轻返回"], ["text": "带着觉察继续"]], "purpose": "注意身体感觉", "context": "坐着或站着", "sourceIDs": ["test-source"], "evidenceNote": "原创日常改编", "closing": "继续刚才的事"]
     }
     static func make(practices: [[String: Any]]? = nil, sources: [[String: Any]]? = nil) throws -> PracticeCatalog {
         try PracticeCatalog(practicesData: JSONSerialization.data(withJSONObject: practices ?? [practice()]), sourcesData: JSONSerialization.data(withJSONObject: sources ?? [source]))
@@ -27,16 +27,29 @@ final class CatalogTests: XCTestCase {
         XCTAssertThrowsError(try CatalogFixture.make(practices: [CatalogFixture.practice(), CatalogFixture.practice()]))
         XCTAssertThrowsError(try CatalogFixture.make(sources: [CatalogFixture.source, CatalogFixture.source]))
     }
-    func testMissingReferencesAndInvalidDurationsAreRejected() throws {
+    func testMissingReferencesAndEmptyAnchorsAreRejected() throws {
         var practice = CatalogFixture.practice()
         practice["sourceIDs"] = ["missing"]
         XCTAssertThrowsError(try CatalogFixture.make(practices: [practice]))
+        for field in ["anchorText", "supportText"] {
+            practice = CatalogFixture.practice()
+            practice.removeValue(forKey: field)
+            XCTAssertThrowsError(try CatalogFixture.make(practices: [practice]))
+            practice[field] = " \n "
+            XCTAssertThrowsError(try CatalogFixture.make(practices: [practice]))
+        }
         practice = CatalogFixture.practice()
-        practice["durationSeconds"] = 31
+        practice["steps"] = [["text": "内容"], ["text": "  "], ["text": "内容"]]
         XCTAssertThrowsError(try CatalogFixture.make(practices: [practice]))
-        practice = CatalogFixture.practice()
-        practice["steps"] = [["text": "内容", "durationSeconds": -1], ["text": "内容", "durationSeconds": 10], ["text": "内容", "durationSeconds": 21]]
-        XCTAssertThrowsError(try CatalogFixture.make(practices: [practice]))
+    }
+    func testCatalogNeedsNoDurationAndEncodesOnlyGuidanceText() throws {
+        let practice = try XCTUnwrap(CatalogFixture.make().practices.first)
+        let encoded = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(practice)) as? [String: Any])
+        XCTAssertNil(encoded["durationSeconds"])
+        XCTAssertEqual(encoded["anchorText"] as? String, "留意手掌的一处接触。")
+        XCTAssertEqual(encoded["supportText"] as? String, "走神后，再轻轻回来。")
+        let steps = try XCTUnwrap(encoded["steps"] as? [[String: Any]])
+        XCTAssertTrue(steps.allSatisfy { Set($0.keys) == ["text"] })
     }
     func testMalformedEmptyAndUnsafeCatalogsAreRejected() throws {
         XCTAssertThrowsError(try CatalogFixture.make(practices: []))
@@ -54,11 +67,19 @@ final class CatalogTests: XCTestCase {
     }
     func testBundledCatalogHasEighteenPracticesAndLinkedEvidence() throws {
         let catalog = try PracticeCatalog.load()
-        XCTAssertEqual(catalog.practices.count, 18)
+        let stableIDs: Set<String> = [
+            "hands-contact", "hands-weight", "hands-move", "feet-ground", "feet-pressure", "feet-shift",
+            "sound-near", "sound-layers", "sound-return", "sight-color", "sight-edge", "sight-room",
+            "breath-arrival", "breath-place", "breath-return", "emotion-name", "emotion-room", "emotion-next"
+        ]
+        XCTAssertEqual(Set(catalog.practices.map(\.id)), stableIDs)
         for family in PracticeFamily.allCases {
             XCTAssertEqual(catalog.practices(in: family).count, 3)
         }
         for practice in catalog.practices {
+            XCTAssertFalse(practice.anchorText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            XCTAssertFalse(practice.supportText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            XCTAssertFalse(practice.sourceIDs.isEmpty)
             XCTAssertEqual(catalog.sources(for: practice).count, practice.sourceIDs.count)
             XCTAssertEqual(AppRoute(url: AppRoute.practice(practice.id).url), .practice(practice.id))
         }
@@ -71,7 +92,10 @@ final class CatalogTests: XCTestCase {
         let catalog = PracticeCatalog.fallback
         let practice = catalog.suggested(at: Date(timeIntervalSince1970: 0))
         XCTAssertEqual(catalog.practice(id: practice.id), practice)
-        XCTAssertEqual(practice.steps.reduce(0) { $0 + $1.durationSeconds }, practice.durationSeconds)
+        let encoded = try XCTUnwrap(JSONSerialization.jsonObject(with: JSONEncoder().encode(practice)) as? [String: Any])
+        XCTAssertNotNil(encoded["anchorText"])
+        XCTAssertNotNil(encoded["supportText"])
+        XCTAssertNil(encoded["durationSeconds"])
         XCTAssertFalse(practice.invitation.isEmpty)
     }
 }

@@ -1,6 +1,5 @@
-"""Exercise malformed catalogs as well as the production JSON contract."""
+"""Exercise the untimed catalog contract and guard its evidence boundaries."""
 
-import copy
 import importlib.util
 from pathlib import Path
 import tempfile
@@ -10,6 +9,11 @@ ROOT = Path(__file__).resolve().parents[2]
 SPEC = importlib.util.spec_from_file_location("validate_content", ROOT / "scripts/validate_content.py")
 VALIDATOR = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(VALIDATOR)
+EXPECTED_IDS = {
+    "hands-contact", "hands-weight", "hands-move", "feet-ground", "feet-pressure", "feet-shift",
+    "sound-near", "sound-layers", "sound-return", "sight-color", "sight-edge", "sight-room",
+    "breath-arrival", "breath-place", "breath-return", "emotion-name", "emotion-room", "emotion-next",
+}
 
 
 class ContentValidationTests(unittest.TestCase):
@@ -23,6 +27,29 @@ class ContentValidationTests(unittest.TestCase):
     def test_production_content_passes(self):
         self.assertEqual(self.errors(), "")
 
+    def test_stable_catalog_entries_survive_upgrade(self):
+        self.assertEqual({p["id"] for p in self.practices}, EXPECTED_IDS)
+
+    def test_first_screen_is_explicit_not_inferred_from_guidance(self):
+        for p in self.practices:
+            with self.subTest(practice=p["id"]):
+                self.assertTrue(p.get("anchorText"))
+                self.assertTrue(p.get("supportText"))
+                self.assertNotEqual(p.get("anchorText"), p["steps"][0]["text"])
+                self.assertNotIn("durationSeconds", p)
+                self.assertTrue(all(set(s) == {"text"} for s in p["steps"]))
+
+    def test_breath_and_emotion_alternatives_are_on_first_screen(self):
+        for p in self.practices:
+            if p["family"] == "breath":
+                support = p.get("supportText", "")
+                self.assertRegex(support, r"不[必用]配合画面")
+                self.assertIn("手的接触", support)
+                self.assertIn("不舒服", support)
+            if p["family"] == "emotion":
+                self.assertIn("不舒服", p.get("supportText", ""))
+                self.assertIn("停下", p.get("supportText", ""))
+
     def test_roots_must_be_arrays(self):
         self.assertIn("root must be an array", "\n".join(VALIDATOR.validate_content({}, self.sources)))
 
@@ -30,6 +57,26 @@ class ContentValidationTests(unittest.TestCase):
         del self.practices[0]["evidenceNote"]
         self.practices[0]["claim"] = "unexpected"
         self.assertIn("schema mismatch", self.errors())
+
+    def test_both_first_screen_fields_required(self):
+        for field in ("anchorText", "supportText"):
+            self.practices[0][field] = " "
+            self.assertIn(f".{field}: must be a nonempty string", self.errors())
+
+    def test_first_screen_is_plain_untimed_text(self):
+        for copy in ("看一眼\n这里", "**看看这里**", "看\t这里", "看\u2028这里", "第1步：看这里", "停留30秒", "停留三十秒"):
+            with self.subTest(copy=copy):
+                self.practices[0]["anchorText"] = copy
+                self.assertIn("plain untimed text", self.errors())
+
+    def test_old_catalog_duration_fields_are_rejected(self):
+        self.practices[0]["durationSeconds"] = 30
+        self.practices[0]["steps"][0]["durationSeconds"] = 10
+        self.assertIn("schema mismatch", self.errors())
+
+    def test_unknown_but_valid_looking_practice_id_rejected(self):
+        self.practices[0]["id"] = "hands-unknown"
+        self.assertIn("stable practice IDs", self.errors())
 
     def test_same_total_with_wrong_family_distribution_rejected(self):
         self.practices[0]["family"] = "feet"
@@ -46,30 +93,28 @@ class ContentValidationTests(unittest.TestCase):
         self.practices[0]["id"] = "hands-接触"
         self.assertIn("ASCII identifier", self.errors())
 
-    def test_unknown_or_duplicate_references_rejected(self):
+    def test_unknown_duplicate_or_empty_references_rejected(self):
         self.practices[0]["sourceIDs"] = ["missing-source", "missing-source"]
+        self.practices[1]["sourceIDs"] = []
         self.assertIn("unknown source ID", self.errors())
         self.assertIn("duplicate source ID", self.errors())
+        self.assertIn("nonempty source ID array", self.errors())
 
-    def test_duration_sum_must_match(self):
-        self.practices[0]["steps"][0]["durationSeconds"] += 1
-        self.assertIn("duration sum", self.errors())
+    def test_source_summary_cannot_replace_its_limitations(self):
+        self.sources[0]["limitation"] = " "
+        self.assertIn(".limitation: must be a nonempty string", self.errors())
 
-    def test_bool_is_not_an_integer_duration(self):
-        self.practices[0]["steps"][0]["durationSeconds"] = True
-        self.assertIn("positive integer", self.errors())
-
-    def test_negative_or_out_of_range_durations_rejected(self):
-        self.practices[0]["durationSeconds"] = 61
-        self.practices[0]["steps"][0]["durationSeconds"] = -1
-        self.assertIn("between 20 and 60", self.errors())
-        self.assertIn("positive integer", self.errors())
-
-    def test_step_count_and_blank_step_rejected(self):
+    def test_guidance_count_blank_and_numbered_paragraphs_rejected(self):
         self.practices[0]["steps"] = self.practices[0]["steps"][:2]
         self.practices[1]["steps"][0]["text"] = " "
-        self.assertIn("3 or 4 timed steps", self.errors())
+        self.practices[2]["steps"][0]["text"] = "1. 把手放好。"
+        self.assertIn("3 or 4 guidance paragraphs", self.errors())
         self.assertIn("nonempty string", self.errors())
+        self.assertIn("unnumbered prose", self.errors())
+
+    def test_optional_final_paragraph_cannot_reintroduce_timing(self):
+        self.practices[0]["closing"] = "再停留30秒。"
+        self.assertIn(".closing: must be unnumbered prose", self.errors())
 
     def test_invitation_length_rejected(self):
         self.practices[0]["invitation"] = "看" * 17
@@ -88,12 +133,29 @@ class ContentValidationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "duplicate JSON key"):
                 VALIDATOR.read_resource(path)
 
+    def test_non_finite_json_values_rejected(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "nonfinite.json"
+            path.write_text('{"value":NaN}', encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "invalid JSON numeric constant"):
+                VALIDATOR.read_resource(path)
+
     def test_malformed_nested_objects_report_errors_without_crashing(self):
         self.practices[0]["family"] = []
         self.practices[1]["steps"][0] = None
         self.sources[0] = None
         self.assertIn("unknown practice family", self.errors())
         self.assertIn("must be an object", self.errors())
+
+    def test_research_dose_and_book_reading_limits_are_preserved(self):
+        sources = {s["id"]: s for s in self.sources}
+        self.assertIn("十分钟", sources["norris-attention"]["summary"])
+        self.assertIn("十五课", sources["lindsay-acceptance"]["summary"])
+        self.assertIn("单次至两周", sources["schumer-brief"]["limitation"])
+        for s in self.sources:
+            if s["kind"] == "book":
+                self.assertIn("未通读全书", s["limitation"])
+        self.assertIn("校正发表偏倚", sources["schumer-brief"]["summary"])
 
 
 if __name__ == "__main__":

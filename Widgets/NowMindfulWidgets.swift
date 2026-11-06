@@ -55,7 +55,7 @@ struct MindfulInvitationWidget: Widget {
                 .widgetURL(AppRoute.practice(entry.practice.id).url)
         }
         .configurationDisplayName("此刻的邀请")
-        .description("在锁屏上留一句小小的邀请。每天四个时段安排内容，由系统刷新。")
+        .description("在锁屏上，留一句回到当下的提醒。")
         .supportedFamilies([.accessoryRectangular, .accessoryInline])
     }
 }
@@ -80,7 +80,7 @@ struct InvitationWidgetView: View {
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("此刻正念，\(entry.practice.invitation)，\(entry.practice.durationSeconds)秒练习")
+            .accessibilityLabel("此刻正念，\(entry.practice.invitation)，轻点进入练习")
             .accessibilityHint("轻点打开这一项练习")
         }
     }

@@ -26,6 +26,7 @@ struct MotionDriver {
 /// Rendering remains static when hidden, explicitly paused, inactive, or Reduce Motion is on.
 struct MotionTimeline<Content: View>: View {
     var animated = true
+    var frameInterval: TimeInterval = 1.0 / 30
     @ViewBuilder let content: (TimeInterval) -> Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.scenePhase) private var scenePhase
@@ -35,7 +36,7 @@ struct MotionTimeline<Content: View>: View {
     private var permitted: Bool { animated && !reduceMotion && scenePhase == .active }
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: !clock.isRunning)) { _ in
+        TimelineView(.animation(minimumInterval: max(1.0 / 60, frameInterval), paused: !clock.isRunning)) { _ in
             // TimelineView schedules frames; wall-clock Date is never the animation clock.
             content(clock.time())
         }

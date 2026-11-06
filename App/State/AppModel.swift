@@ -27,6 +27,7 @@ final class AppModel {
     }
     var routeMessage: String?
     var now = Date()
+    private var selectedPracticeID: String?
 
     init(catalog: PracticeCatalog, store: LocalStore, companion: CompanionService) {
         self.catalog = catalog
@@ -37,7 +38,14 @@ final class AppModel {
         presentation = PresentationCoordinator(initial: store.preferences.hasCompletedOnboarding ? nil : .onboarding)
     }
 
-    var suggestion: Practice { catalog.suggested(at: now) }
+    var suggestion: Practice {
+        selectedPracticeID.flatMap { catalog.practice(id: $0) } ?? catalog.suggested(at: now)
+    }
+    func selectFamily(_ family: PracticeFamily) {
+        // Catalog order is stable; returning to a family never reshuffles its invitation.
+        guard let practice = catalog.practices(in: family).first else { return }
+        selectedPracticeID = practice.id
+    }
     var colorScheme: ColorScheme? {
         switch preferences.appearance { case .system: nil; case .light: .light; case .dark: .dark }
     }
@@ -54,9 +62,8 @@ final class AppModel {
         else { preferences.favoriteIDs.insert(id) }
     }
     func start(_ practice: Practice) { presentation.present(.practice(practice.id)) }
-    func save(_ practice: Practice, elapsed: Int, completed: Bool) {
-        guard elapsed > 0 else { return }
-        store.append(PracticeRecord(id: UUID(), practiceID: practice.id, date: Date(), durationSeconds: elapsed, completed: completed))
+    func recordOpened(sessionID: UUID, practiceID: String, at date: Date) {
+        store.append(.opened(id: sessionID, practiceID: practiceID, at: date))
         records = Array(store.records.reversed())
     }
     func clearHistory() { store.clearHistory(); records = Array(store.records.reversed()) }
@@ -65,6 +72,7 @@ final class AppModel {
         preferences = store.preferences
         records = Array(store.records.reversed())
         selectedTab = 0
+        selectedPracticeID = nil
         presentation.present(.onboarding)
         Task { await companion.end() }
     }
@@ -110,73 +118,5 @@ final class AppModel {
     func haptic() {
         guard preferences.hapticsEnabled else { return }
         UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.45)
-    }
-}
-
-@MainActor @Observable
-final class PracticeSession {
-    let practice: Practice
-    private var clock: PracticeClock
-    private var timer: Task<Void, Never>?
-    private(set) var elapsed: TimeInterval = 0
-    private(set) var paused = false
-    private(set) var finished = false
-    private(set) var saved = false
-    var backgroundPause = false
-    var stepIndex: Int {
-        var end = 0
-        for (index, step) in practice.steps.enumerated() {
-            end += step.durationSeconds
-            if elapsed < Double(end) { return index }
-        }
-        return max(0, practice.steps.count - 1)
-    }
-    var stepText: String { practice.steps.isEmpty ? practice.invitation : practice.steps[stepIndex].text }
-    init(practice: Practice) {
-        self.practice = practice
-        clock = PracticeClock(duration: Double(practice.durationSeconds))
-    }
-    func begin() {
-        guard timer == nil, !finished else { return }
-        clock.resume(at: ProcessInfo.processInfo.systemUptime)
-        timer = Task { [weak self] in
-            while !Task.isCancelled {
-                do { try await Task.sleep(for: .milliseconds(200)) } catch { return }
-                guard let self else { return }
-                self.tick()
-                if self.finished { return }
-            }
-        }
-    }
-    private func tick() {
-        let uptime = ProcessInfo.processInfo.systemUptime
-        elapsed = clock.elapsed(at: uptime)
-        if clock.isComplete(at: uptime) {
-            finished = true
-            clock.pause(at: uptime)
-        }
-    }
-    func pause(background: Bool = false) {
-        guard !finished else { return }
-        clock.pause(at: ProcessInfo.processInfo.systemUptime)
-        elapsed = clock.accumulated
-        paused = true
-        backgroundPause = background
-    }
-    func resume() {
-        guard !finished else { return }
-        backgroundPause = false
-        paused = false
-        clock.resume(at: ProcessInfo.processInfo.systemUptime)
-    }
-    func stop(model: AppModel) {
-        clock.pause(at: ProcessInfo.processInfo.systemUptime)
-        elapsed = clock.accumulated
-        if elapsed >= Double(practice.durationSeconds) { finished = true }
-        timer?.cancel()
-        timer = nil
-        guard !saved else { return }
-        saved = true
-        model.save(practice, elapsed: Int(elapsed), completed: finished)
     }
 }

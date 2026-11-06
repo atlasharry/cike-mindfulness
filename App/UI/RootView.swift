@@ -28,7 +28,7 @@ struct RootView: View {
                     case .history: HistoryView(model: model)
                     }
                 }
-                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { model.sheet = nil }.accessibilityIdentifier("sheet.done") } }
+                .toolbar { ToolbarItem(placement: .confirmationAction) { Button("关闭") { model.sheet = nil }.accessibilityIdentifier("sheet.done") } }
             }
             .tint(Color("AccentColor"))
             .preferredColorScheme(model.colorScheme)
@@ -57,120 +57,170 @@ struct NowView: View {
     @Bindable var model: AppModel
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var palette: PaperPalette { PaperPalette(scheme) }
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 0) {
-                if typeSize.isAccessibilitySize {
-                    invitation.padding(.top, 8)
-                    startButton.padding(.bottom, 24)
-                    subtitle
-                    practiceMetadata
-                    ContourField(family: model.suggestion.family)
-                        .frame(height: 120).padding(.vertical, 8)
-                    Text("不用多做什么，先回来一会儿。")
-                        .font(.body).foregroundStyle(palette.secondary)
-                } else {
-                    Text("不用多做什么，先回来一会儿。")
-                        .font(.body).foregroundStyle(palette.secondary).padding(.top, 8)
-                    ContourField(family: model.suggestion.family)
-                        .frame(height: 242).padding(.vertical, 8)
-                    practiceMetadata
-                    invitation
-                    subtitle
-                    startButton
-                }
-                HStack(alignment: .top, spacing: 12) {
-                    Image(systemName: "circle.dotted").font(.title3).padding(.top, 3)
-                    VStack(alignment: .leading, spacing: 5) {
-                        Text(model.companion.isActive ? "静静陪伴，已经开启" : "让这一句，留在锁屏")
-                            .font(.headline)
-                        Text(model.companion.isActive ? "点开查看或结束陪伴" : "开启一次安静的 8 小时陪伴")
-                            .font(.subheadline).foregroundStyle(palette.secondary)
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right").font(.footnote).padding(.top, 5)
-                }
-                .padding(.vertical, 24).contentShape(Rectangle())
-                .onTapGesture { model.sheet = .companion }
-                .accessibilityElement(children: .combine).accessibilityAddTraits(.isButton)
-                .accessibilityAction { model.sheet = .companion }
-                .accessibilityIdentifier("home.companion")
-                Divider()
-                Button { model.sheet = .widgetGuide } label: {
-                    HStack(spacing: 12) {
-                        Image(systemName: "lock.rectangle")
-                        Text("把提醒放到锁屏").font(.subheadline)
-                        Spacer()
-                        Image(systemName: "arrow.up.right").font(.footnote)
-                    }.frame(minHeight: 60)
-                }.accessibilityIdentifier("home.widgetGuide")
-                if !model.records.isEmpty {
-                    Divider().padding(.bottom, 24)
-                    HStack {
-                        Text("刚刚回来过").font(.headline)
-                        Spacer()
-                        Button("全部") { model.sheet = .history }.frame(minWidth: 44, minHeight: 44)
-                    }
-                    ForEach(Array(model.records.prefix(2))) { record in
-                        RecordRow(record: record, catalog: model.catalog).padding(.vertical, 8)
-                    }
-                }
-            }.padding(.horizontal, 24).padding(.bottom, 32)
-        }
-        .background(palette.ground).foregroundStyle(palette.ink)
-        .navigationTitle("此刻")
+    private var fieldAnimated: Bool {
+        model.preferences.motionEnabled && model.selectedTab == 0 && model.presentation.current == nil
     }
 
-    private var invitation: some View {
-        Text(model.suggestion.invitation)
-            .font(.system(.largeTitle, design: .serif)).fontWeight(.medium)
-            .fixedSize(horizontal: false, vertical: true).padding(.bottom, 10)
+    var body: some View {
+        GeometryReader { geometry in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    presenceEntry
+                        .padding(.bottom, typeSize.isAccessibilitySize ? 28 : 42)
+                    InvitationText(anchor: model.suggestion.anchorText,
+                                   support: model.suggestion.supportText,
+                                   anchorID: "home.anchor", supportID: "home.support")
+                        .id(model.suggestion.id)
+                        .transition(.opacity)
+                        .accessibilitySortPriority(2)
+                    PrimaryButton(title: "留在这里") { model.start(model.suggestion) }
+                        .padding(.top, 24)
+                        .accessibilityIdentifier("home.start")
+                        .accessibilitySortPriority(1)
+                    Spacer(minLength: typeSize.isAccessibilitySize ? 32 : 100)
+                    familySelection
+                        .padding(.top, 24)
+                }
+                .padding(.horizontal, 28)
+                .padding(.top, 12)
+                .padding(.bottom, 24)
+                .frame(maxWidth: 620, alignment: .leading)
+                .frame(minHeight: geometry.size.height, alignment: .topLeading)
+                .frame(maxWidth: .infinity)
+            }
+            .background {
+                if !typeSize.isAccessibilitySize {
+                    PresenceField(family: model.suggestion.family, presentation: .invitation, animated: fieldAnimated)
+                        .id(model.suggestion.family)
+                        .transition(.opacity)
+                        .overlay(alignment: .top) {
+                            LinearGradient(stops: [
+                                .init(color: palette.ground, location: 0),
+                                .init(color: palette.ground.opacity(0.96), location: 0.35),
+                                .init(color: palette.ground.opacity(0), location: 0.69)
+                            ], startPoint: .top, endPoint: .bottom)
+                        }
+                }
+            }
+        }
+        .background(palette.ground)
+        .foregroundStyle(palette.ink)
+        .navigationTitle("此刻正念")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(palette.ground, for: .navigationBar)
     }
-    private var subtitle: some View {
-        Text(model.suggestion.subtitle)
-            .font(.body).lineSpacing(4).foregroundStyle(palette.secondary)
-            .padding(.bottom, 24)
+
+    private var presenceEntry: some View {
+        Button { model.sheet = .companion } label: {
+            HStack(alignment: .center, spacing: 10) {
+                Image(systemName: "lock.rectangle")
+                    .font(.body)
+                    .accessibilityHidden(true)
+                Text("锁屏上的一句话").font(.subheadline)
+                Spacer(minLength: 4)
+                if model.companion.isActive {
+                    Text("陪伴中").font(.caption)
+                }
+                Image(systemName: "chevron.right").font(.caption.weight(.medium))
+                    .accessibilityHidden(true)
+            }
+            .foregroundStyle(palette.accent)
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(model.companion.isActive ? "陪伴已开启" : "查看小组件与陪伴")
+        .accessibilityIdentifier("home.companion")
     }
-    private var practiceMetadata: some View {
-        HStack(spacing: 8) {
-            Image(systemName: model.suggestion.family.symbol)
-            Text(model.suggestion.family.title)
-            Text("·")
-            Text("\(model.suggestion.durationSeconds) 秒")
-        }.font(.subheadline).foregroundStyle(palette.secondary).padding(.bottom, 12)
+
+    private var familySelection: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("换一个落点").font(.subheadline).foregroundStyle(palette.secondary)
+            if typeSize.isAccessibilitySize {
+                LazyVGrid(columns: [GridItem(.adaptive(minimum: 136), spacing: 8)], alignment: .leading, spacing: 8) {
+                    familyButtons
+                }
+            } else {
+                HStack(spacing: 2) { familyButtons }
+            }
+        }
+        .padding(.top, 12)
+        .background {
+            LinearGradient(colors: [palette.ground.opacity(0), palette.ground.opacity(0.94), palette.ground], startPoint: .top, endPoint: .bottom)
+                .padding(.horizontal, -28).padding(.top, -28).padding(.bottom, -24)
+        }
     }
-    private var startButton: some View {
-        PrimaryButton(title: "开始这一刻") { model.start(model.suggestion) }
-            .accessibilityIdentifier("home.start")
+
+    @ViewBuilder private var familyButtons: some View {
+        ForEach(PracticeFamily.allCases) { family in
+            let selected = model.suggestion.family == family
+            Button {
+                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.26)) { model.selectFamily(family) }
+            } label: {
+                VStack(spacing: 7) {
+                    Image(systemName: family.symbol).font(.body)
+                    Text(family.title).font(.caption)
+                }
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, minHeight: 62)
+                .foregroundStyle(selected ? palette.accent : palette.secondary)
+                .background(selected ? palette.accent.opacity(scheme == .dark ? 0.13 : 0.08) : .clear,
+                            in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                .contentShape(RoundedRectangle(cornerRadius: 15))
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(family.title)
+            .accessibilityAddTraits(selected ? .isSelected : [])
+            .accessibilityIdentifier("home.family.\(family.rawValue)")
+        }
     }
 }
 
 struct OnboardingView: View {
     @Bindable var model: AppModel
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.dynamicTypeSize) private var typeSize
+    private var palette: PaperPalette { PaperPalette(scheme) }
+
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) {
-                    ContourField(family: .sight).frame(height: 230)
-                    Text("从忙碌里，\n回来一小会儿。")
-                        .font(.system(.largeTitle, design: .serif)).fontWeight(.medium)
-                        .fixedSize(horizontal: false, vertical: true)
-                    Text("感受手心，听见声音，或只是看一眼窗外。留一点位置，给正在发生的生活。")
-                        .font(.body).lineSpacing(7).foregroundStyle(PaperPalette(scheme).secondary)
-                    Divider()
-                    Label("每次 20–60 秒，随时可以停下", systemImage: "leaf")
-                    Label("锁屏轻轻提醒，不发定时通知", systemImage: "lock.rectangle")
-                    Label("不必平静，也不必改变呼吸", systemImage: "wind")
-                    PrimaryButton(title: "就从此刻开始") { model.finishOnboarding() }
-                        .accessibilityIdentifier("onboarding.start")
-                    Text("锁屏小组件和陪伴，都可以稍后再设置。")
-                        .font(.footnote).foregroundStyle(PaperPalette(scheme).secondary)
-                }.padding(24)
-            }.background(PaperPalette(scheme).ground).foregroundStyle(PaperPalette(scheme).ink)
-                .toolbar { ToolbarItem(placement: .topBarTrailing) { Button("跳过介绍") { model.finishOnboarding() }.accessibilityIdentifier("onboarding.skip") } }
-                .navigationTitle("此刻正念").navigationBarTitleDisplayMode(.inline)
-        }.tint(PaperPalette(scheme).moss)
+            GeometryReader { geometry in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 24) {
+                        Text("先感觉一下，\n自己就在这里。")
+                            .font(.title.weight(.regular)).lineSpacing(7)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text("手的接触、身边的声音，或眼前的一点颜色。选一个方便的落点，就可以停留。")
+                            .font(.body).lineSpacing(6).foregroundStyle(palette.secondary)
+                        PrimaryButton(title: "就从此刻开始") { model.finishOnboarding() }
+                            .accessibilityIdentifier("onboarding.start")
+                        Spacer(minLength: typeSize.isAccessibilitySize ? 24 : 170)
+                        VStack(alignment: .leading, spacing: 14) {
+                            Text("按自己的方式，随时离开。")
+                            Text("锁屏也可以留一句安静的提醒。")
+                        }.font(.subheadline).foregroundStyle(palette.secondary)
+                    }
+                    .padding(.horizontal, 28).padding(.top, 44).padding(.bottom, 32)
+                    .frame(maxWidth: 620, alignment: .leading)
+                    .frame(minHeight: geometry.size.height, alignment: .topLeading)
+                    .frame(maxWidth: .infinity)
+                }
+                .background {
+                    if !typeSize.isAccessibilitySize {
+                        PresenceField(family: .hands, presentation: .invitation, animated: model.preferences.motionEnabled)
+                    }
+                }
+            }
+            .background(palette.ground).foregroundStyle(palette.ink)
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button("跳过介绍") { model.finishOnboarding() }
+                        .frame(minHeight: 44).accessibilityIdentifier("onboarding.skip")
+                }
+            }
+            .navigationTitle("此刻正念").navigationBarTitleDisplayMode(.inline)
+        }.tint(Color("AccentColor"))
     }
 }

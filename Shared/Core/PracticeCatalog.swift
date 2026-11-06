@@ -66,17 +66,29 @@ public struct PracticeCatalog: Sendable {
         }
         for practice in practices {
             try require(isStableIdentifier(practice.id), "练习 ID 无效：\(practice.id)")
-            try require(filled([practice.title, practice.subtitle, practice.invitation, practice.purpose, practice.context, practice.evidenceNote, practice.closing]), "练习字段为空：\(practice.id)")
+            try require(filled([practice.title, practice.subtitle, practice.invitation, practice.anchorText, practice.supportText, practice.purpose, practice.context, practice.evidenceNote, practice.closing]), "练习字段为空：\(practice.id)")
             try require(practice.invitation.count <= 16, "邀请语过长：\(practice.id)")
-            try require((20...60).contains(practice.durationSeconds), "练习时长无效：\(practice.id)")
-            try require((3...4).contains(practice.steps.count), "步骤数无效：\(practice.id)")
-            try require(practice.steps.allSatisfy { (1...60).contains($0.durationSeconds) && filled([$0.text]) }, "步骤无效：\(practice.id)")
-            try require(practice.steps.reduce(0) { $0 + $1.durationSeconds } == practice.durationSeconds, "步骤时长不一致：\(practice.id)")
+            try require((3...4).contains(practice.steps.count), "引导段落数无效：\(practice.id)")
+            try require(practice.steps.allSatisfy { filled([$0.text]) }, "引导内容为空：\(practice.id)")
             try require(!practice.sourceIDs.isEmpty && Set(practice.sourceIDs).count == practice.sourceIDs.count && practice.sourceIDs.allSatisfy(sourceIDs.contains), "来源引用无效：\(practice.id)")
         }
     }
     public static var fallback: PracticeCatalog {
-        PracticeCatalog(practices: [Practice(id: "sight-here", family: .sight, title: "看看此刻", subtitle: "从眼前开始", invitation: "看看眼前的一样东西", durationSeconds: 30, steps: [PracticeStep(text: "看看眼前一样东西，留意它的颜色。", durationSeconds: 10), PracticeStep(text: "留意它的形状。不必特别专注，走神后轻轻返回。", durationSeconds: 10), PracticeStep(text: "看看周围，然后继续刚才的事。随时可以结束。", durationSeconds: 10)], purpose: "从眼前的事物开始，练习注意和温和返回。", context: "适合此刻方便看看周围的时候。", sourceIDs: [], evidenceNote: "这是原创日常微练习，未单独验证效果。", closing: "带着这一点觉察，继续生活。")], sources: [])
+        PracticeCatalog(practices: [Practice(
+            id: "sight-here", family: .sight, title: "看看此刻", subtitle: "从眼前开始",
+            invitation: "看看眼前的一样东西",
+            anchorText: "看看眼前一样东西，留意其中的一点颜色。",
+            supportText: "不必特别专注，走神后再轻轻看见它。",
+            steps: [
+                PracticeStep(text: "看看眼前一样东西，留意它的颜色。"),
+                PracticeStep(text: "留意它的形状。不必特别专注，走神后轻轻返回。"),
+                PracticeStep(text: "不方便看时，也可以感觉手的一处接触。随时可以离开。")
+            ],
+            purpose: "从眼前的事物开始，练习注意和温和返回。",
+            context: "适合此刻方便看看周围的时候。", sourceIDs: [],
+            evidenceNote: "这是原创日常提示，未单独验证效果。",
+            closing: "带着这一点觉察，继续生活。"
+        )], sources: [])
     }
 }
 
