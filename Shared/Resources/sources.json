@@ -1,0 +1,82 @@
+[
+  {
+    "id": "salzberg-work",
+    "kind": "book",
+    "title": "一平方米的静心 · Real Happiness at Work",
+    "author": "Sharon Salzberg",
+    "year": "2013（作者页所列初版）",
+    "url": "https://www.sharonsalzberg.com/real-happiness-at-work",
+    "summary": "作者介绍把正念与善意带入工作，也介绍短小、可融入日常的练习。这里借鉴的是工作间隙也可觉察的方向。",
+    "limitation": "仅核对作者公开简介，未通读全书。应用文案为原创，不是书中练习的逐字翻译，也不以宣传语作为疗效证据。"
+  },
+  {
+    "id": "miracle-mindfulness",
+    "kind": "book",
+    "title": "正念的奇迹 · The Miracle of Mindfulness",
+    "author": "Thich Nhat Hanh（一行禅师）",
+    "year": "2025（所链接版本）",
+    "url": "https://www.beacon.org/The-Miracle-of-Mindfulness-P2248.aspx",
+    "summary": "出版社介绍从洗碗、接电话等日常活动进入觉察。本应用据此选择手边的感官与动作作为练习入口。",
+    "limitation": "仅核对出版社简介，未通读全书。此处时长、步骤和中文表达由本应用原创，不标注未经核对的页码。"
+  },
+  {
+    "id": "hanh-work",
+    "kind": "book",
+    "title": "和繁重的工作一起修行 · Work",
+    "author": "Thich Nhat Hanh（一行禅师）",
+    "year": "出版页未标注",
+    "url": "https://www.parallax.org/product/work/",
+    "summary": "出版社将本书介绍为把修行带入工作、家庭与日常选择的指导。这里借鉴的是日常生活本身可以成为练习场所。",
+    "limitation": "仅核对出版社简介，未通读全书。应用采用世俗、可选的感官提示，并不代表作者审定或书中完整方法。"
+  },
+  {
+    "id": "schumer-brief",
+    "kind": "research",
+    "title": "短期正念训练与负性情绪：系统综述与元分析",
+    "author": "Maya C. Schumer、Emily K. Lindsay、J. David Creswell",
+    "year": "2018",
+    "url": "https://doi.org/10.1037/ccp0000324",
+    "summary": "汇总六十五项随机试验，短期训练对负性情绪的平均效应较小；校正发表偏倚后估计进一步减弱。",
+    "limitation": "研究包含单次至两周的多种干预，不能证明本应用二十至六十秒的原创提示有效，也不能保证个人感受改变。"
+  },
+  {
+    "id": "norris-attention",
+    "kind": "research",
+    "title": "十分钟正念与新手的注意任务表现",
+    "author": "Catherine J. Norris、Daniel Creem、Reuben Hendler、Hedy Kober",
+    "year": "2018",
+    "url": "https://pmc.ncbi.nlm.nih.gov/articles/PMC6088366/",
+    "summary": "两项实验在没有冥想经验的大学生中比较十分钟引导与对照活动，发现部分注意任务指标的组间差异，结果也受到个体特征影响。",
+    "limitation": "实验时长是十分钟，测量的是特定实验任务。不能外推为三十秒改善专注、提升工作效率或适合所有人。"
+  },
+  {
+    "id": "lindsay-acceptance",
+    "kind": "research",
+    "title": "接纳与压力反应：正念成分拆解随机试验",
+    "author": "Emily K. Lindsay、Shinzen Young、Joshua M. Smyth、Kirk Warren Brown、J. David Creswell",
+    "year": "2018",
+    "url": "https://doi.org/10.1016/j.psyneuen.2017.09.015",
+    "summary": "一百五十三名有压力的成年人参加十五课手机训练，比较监测加接纳、仅监测及主动对照；联合训练在部分实验室生理压力指标上表现出差异。",
+    "limitation": "这不是单次微练习研究，生理指标的组间差异也不等于每个人主观上更平静。不能用于承诺本应用降低皮质醇。"
+  },
+  {
+    "id": "who-stress",
+    "kind": "guidance",
+    "title": "Doing What Matters in Times of Stress · 压力应对图解指南",
+    "author": "世界卫生组织（WHO）",
+    "year": "2020",
+    "url": "https://www.who.int/publications/i/item/9789240003927",
+    "summary": "面向公众的压力应对指南，提供感官落地、注意当下与应对困难感受等自助方向。",
+    "limitation": "指南建议日常练习，不能视为对本应用原创内容的认证。此处更短的步骤未经独立评估，也不能替代专业支持。"
+  },
+  {
+    "id": "nccih-safety",
+    "kind": "guidance",
+    "title": "冥想与正念：效果与安全性",
+    "author": "美国国立补充与整合健康中心（NCCIH）",
+    "year": "持续更新网页",
+    "url": "https://www.nccih.nih.gov/health/meditation-and-mindfulness-effectiveness-and-safety",
+    "summary": "公共健康资料概述研究与安全信息，提醒冥想并非人人都会感到舒适，也存在不良体验的报告。",
+    "limitation": "不能把一般安全概述当成本应用的安全性试验。若练习加重不适，可以停止。如果不适持续或很强烈，建议寻求合适的专业支持。"
+  }
+]
