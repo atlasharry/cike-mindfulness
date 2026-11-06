@@ -31,6 +31,8 @@ xcodebuild -downloadPlatform iOS -buildVersion 24B8117 -architectureVariant arm6
 
 这里固定的是支持iPhone16Pro的iOS27.2运行时。仅填写27.2可能选中同版本号的Duo专用运行时；启动脚本也会检查机型兼容性。
 
+工程包含原生 Metal 光影。如果新环境提示缺少 Metal Toolchain，可运行 `xcodebuild -downloadComponent metalToolchain` 后再构建；本机已安装并完成实际编译。
+
 ## 回来后安装到 iPhone
 详见 [iPhone 安装与验证](docs/iphone-install.md)。使用现有 Apple ID 的 Personal Team 即可尝试本机签名；免费签名七天后需重新构建安装。手机端尚未验证的行为不会用模拟器结果代替。
 
@@ -43,6 +45,8 @@ scripts/test-simulator.sh SIMULATOR_UDID
 
 核心脚本包含内容、旧记录迁移、路由、无计时会话和动画时钟检查。最后一条运行真实 XCUITest；日志、xcresult 和截图在 artifacts/，构建产品在 build/。最新检查记录见 [验证记录](docs/verification.md)。
 
+普通 `NowMindful` 测试方案只运行常规界面回归。系统界面探针放在 `NowMindfulSystemSurfaces`；八小时观察和长时间性能探针分别使用独立的手动方案与明确启用条件，不会随普通测试启动。
+
 ## 项目结构
 - App：SwiftUI页面、会话状态与ActivityKit服务。
 - Shared/Core：跨App/扩展共用的模型、内容校验、日历时段、路由与本地存储；可单独做Swift Package测试。
@@ -54,3 +58,5 @@ scripts/test-simulator.sh SIMULATOR_UDID
 
 ## 内容与来源
 书目与研究核查边界、原始链接及开源借鉴记录见 [研究与内容说明](docs/research.md)。文案和几何动效为本项目原创；没有复制书籍长段落、第三方音频或其他App的素材。
+
+使用场景和设计取舍见 [产品设计说明](docs/产品设计说明.md)。

@@ -23,6 +23,7 @@ Practice keeps id/family/title/subtitle/invitation/purpose/context/sourceIDs/evi
 Add REQUIRED String anchorText and supportText. Copy baseline is18pairs in docs/specs/practice-v2.md; editorial refinements may improve brevity without erasing acceptance/safe alternatives.
 Remove durationSeconds from Practice and PracticeStep; source catalog is bundled, not persisted user data, so no legacy-catalog schema migration needed.
 PracticeStep keeps text only. steps remains3–4paragraphs for optional guidance, not a sequence to complete.
+closing remains data-only: neither the practice nor optional guidance renders it, and it never drives an exit/completion state.
 All public models stay Codable/Hashable/Sendable as appropriate. Update fallback to complete anchor/support and no clinical claim.
 PracticeCatalog API remains load(bundle:), practice(id:), routablePractice(id:), practices(in:), sources(for:), suggested(at:calendar:), fallback. Revise validation from duration to anchor/support/source integrity. All18 IDs preserved.
 

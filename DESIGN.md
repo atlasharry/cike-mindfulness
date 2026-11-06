@@ -54,7 +54,7 @@ components:
 
 The interface offers a place to notice, not a task to finish. Mineral-white or deep-blue surfaces hold a stable Chinese invitation while translucent petals or broad flowing light occupy the lower space. The artwork has its own depth; ordinary controls remain recognizably native and quiet.
 
-This refresh merges the approved V2 direction with the frozen implementation snapshot dated **2026-11-07, Asia/Shanghai**. Scope includes App UI, its motion service and shader, the integrated WidgetKit/ActivityKit surfaces, and the original Receiving light icon assets and renderer. This is implementation documentation, not a blanket final visual approval. The system-surface report records three successful native cycles; actual installed SpringBoard light/dark icon appearance remains pending. Earlier icon reports describe a prepared candidate: current production files establish that integration has since occurred, not that OS appearance has been accepted.
+This refresh merges the approved V2 direction with the frozen implementation snapshot dated **2026-11-07, Asia/Shanghai**. Scope includes App UI, its motion service and shader, the integrated WidgetKit/ActivityKit surfaces, and the original Receiving light icon assets and renderer. This is implementation documentation, not a blanket final visual approval. The system-surface report records three successful native cycles. Installed iPhone Simulator SpringBoard Default/Dark icon verification now passes (1 test, 0 failures); normal Home captures confirm both appearances and the system mask. Physical-phone icon appearance remains deferred.
 
 **Key Characteristics:**
 - Stable invitation, optional supporting guidance, immediate exit.
@@ -63,7 +63,7 @@ This refresh merges the approved V2 direction with the frozen implementation sna
 - Native navigation, sheets, menus, lists, forms and control feedback.
 - Semantic typography and a text-first accessibility layout.
 
-Extraction base: Git HEAD `271e7af55d6c2cf6554913bbec63db22363734ba`, with current working-tree source included; HEAD alone does not identify this snapshot. Exact file hashes and extraction time are in `.impeccable/design.json`. Source line references describe this extraction snapshot and can drift after edits. The frozen `App/UI/PracticeView.swift` SHA-256 is `e0385b1744bbcdb93695f4aded8f5476c552840bae33db168951e98a68c7c142`.
+Extraction base: Git HEAD `271e7af55d6c2cf6554913bbec63db22363734ba`, with current working-tree source included; HEAD alone does not identify this snapshot. Exact file hashes and extraction time are in `.impeccable/design.json`. Source line references describe this extraction snapshot and can drift after edits. The earlier build2 PracticeView snapshot was `e0385b1744bbcdb93695f4aded8f5476c552840bae33db168951e98a68c7c142`. The final two-branch update is committed at `10f9a890dc6d20516fb55d545da4de5d49ad83c4`, candidate **1.0.0 (3)**: RootView SHA-256 `5f8eed08c708d9f5709e11d7ae102128f3d9720d7bfef8ef02089d369b105252`; PracticeView `0f2ba1ac3a861d8fa1285bc66ec5c2311fdc7cd83d2cc6f1c3cd1b4f87bb3762`. Other recorded production source hashes are unchanged. Original extraction and subsequent evidence checkpoints remain distinct in the sidecar.
 
 ## Colors
 
@@ -97,11 +97,11 @@ Use SwiftUI system semantic styles with locale-appropriate Chinese glyph fallbac
 | --- | --- | --- |
 | Invitation anchor | `.title2.weight(.regular)` | `.lineSpacing(7)`; `Theme.swift:71–75` |
 | Invitation support | `.body` | `.lineSpacing(6)`; `Theme.swift:76–80` |
-| Onboarding statement | `.title.weight(.regular)` | `.lineSpacing(7)`; `RootView.swift:192–196` |
+| Onboarding statement | `.title.weight(.regular)` | `.lineSpacing(7)`; `RootView.swift:209–213` |
 | Primary action | `.headline` | No custom leading; `Theme.swift:33–40` |
 | Reading heading/body | `.headline` / `.body` | Body `.lineSpacing(6)`; `Theme.swift:53–57` |
 | Library title/subtitle | `.body.weight(.medium)` / `.subheadline` | Subtitle `.lineSpacing(3)`; `LibraryView.swift:82–86` |
-| Family label / secondary controls | `.caption` / `.subheadline` | `RootView.swift:121–126,162–164` |
+| Family label / secondary controls | `.caption` / `.subheadline` | `RootView.swift:138–143,179–181` |
 | Practice footer | Guidance `.subheadline`; exit `.body.weight(.medium)` | `PracticeView.swift:147–164` |
 
 All abbreviated paths above are under `App/UI`. Line-spacing values are additional **SwiftUI points**, not absolute line heights or CSS multipliers. Invitations wrap naturally, fix vertical size and align leading. Library/settings rely on native navigation-title behavior; home/practice/details explicitly use inline titles. Numbered instructions remain appropriate in the system-widget setup guide; practice counters remain prohibited. Source: `App/UI/GuidesView.swift:104–117`.
@@ -110,11 +110,12 @@ All abbreviated paths above are under `App/UI`. Line-spacing values are addition
 
 Frontmatter spacing names describe repeated observed roles; implementation currently uses local literals, not a central spacing enum. Do not infer an exhaustive 4/8-point scale or web breakpoints.
 
-- Home, onboarding, practice and practice guidance use **28pt** horizontal insets and **620pt** maximum readable width. Home has **12pt** top / **24pt** bottom padding. Sources: `App/UI/RootView.swift:86–91,205–208`; `App/UI/PracticeView.swift:45–50,247`.
-- Home's lock-screen entry has **44pt** minimum height. Invitation-to-action gap is **24pt**. Family selection is a normal HStack with **2pt** spacing; accessibility sizes use an adaptive grid with **136pt** minimum columns and **8pt** gaps. Sources: `App/UI/RootView.swift:78–84,115–147`.
+- Home, onboarding, practice and practice guidance use **28pt** horizontal insets and **620pt** maximum readable width. Home has **12pt** top / **24pt** bottom padding. Sources: `App/UI/RootView.swift:103–108,222–225`; `App/UI/PracticeView.swift:45–50,247`.
+- Home's lock-screen entry has **44pt** minimum height. Invitation-to-action gap is **24pt**. Family selection is a normal HStack with **2pt** spacing; accessibility sizes use an adaptive grid with **136pt** minimum columns and **8pt** gaps. Sources: `App/UI/RootView.swift:95–101,132–164`.
 - Practice top padding is **42pt**, changing to **24pt** at accessibility sizes. Its **180pt** minimum spacer reduces to **16pt**. Source: `App/UI/PracticeView.swift:43–47`.
 - Practice footer uses `safeAreaInset` and `ViewThatFits(in: .horizontal)`: a **16pt**-spaced HStack with intrinsic-width labels is tried first, then a **4pt**-spaced VStack if it does not fit. The fallback is width-driven, not a forced accessibility-size branch. Text is not shrunk. Padding remains **28pt** horizontal / **8pt** vertical; both actions explicitly provide at least **44 × 44pt**. Sources: `App/UI/PracticeView.swift:117–164`.
-- Home/practice omit the decorative field at accessibility sizes; ScrollView keeps expanding text and controls reachable. Do not shrink text to preserve art. Sources: `App/UI/RootView.swift:94`; `App/UI/PracticeView.swift:58`.
+- Home omits the decorative field at accessibility sizes. Practice omits it at accessibility sizes **while text is visible**; deliberately hiding text reveals the existing field, subject to all existing motion permissions. Restoring text restores the same cue and removes the field again. This preserves the user’s freeze choice, not a claim that a removed artwork view retains its internal phase. ScrollView keeps expanding text and controls reachable; do not shrink text to preserve art. Sources: `App/UI/RootView.swift:111`; `App/UI/PracticeView.swift:31–41,58–67`.
+- At Home standard **XXL/XXXL only** (`.xxLarge` / `.xxxLarge`), an opaque ground follows InvitationText’s intrinsic height and scrolls with it; it extends across the reading width and fades **32pt** below. There is no measured-height state or new fixed text box. Standard Large is unchanged. Source: `App/UI/RootView.swift:62–64,75–91`.
 - Library uses inset-grouped List; settings uses Form. Library rows have **10pt** vertical padding and **60pt** minimum content-frame height. Native list insets are not custom tokens. Sources: `App/UI/LibraryView.swift:72,95`; `App/UI/SettingsView.swift:10`.
 
 Artwork scale follows the available view, not a fixed illustration box. Invitation center is `(0.67w, 0.76h)` or `(0.67w, 0.62h)` for feet; immersion center is `(0.57w, 0.69h)`. Width/height bounds and intentionally departing edges belong to the renderer, not a breakpoint system. Source: `App/UI/PresenceField.swift:112–136`.
@@ -129,7 +130,7 @@ The flow shader uses broad fronts, curtains or coexisting volumes; output alpha 
 
 ## Shapes
 
-Bordered primary/secondary actions use the system **capsule** shape; geometry follows iOS and control size, not a hard-coded radius. Home family selections explicitly use continuous rounded rectangles with **15pt** corner radius and accent fill opacity **0.08** light / **0.13** dark. Sources: `App/UI/Theme.swift:42–44`; `App/UI/RootView.swift:169–171`.
+Bordered primary/secondary actions use the system **capsule** shape; geometry follows iOS and control size, not a hard-coded radius. Home family selections explicitly use continuous rounded rectangles with **15pt** corner radius and accent fill opacity **0.08** light / **0.13** dark. Sources: `App/UI/Theme.swift:42–44`; `App/UI/RootView.swift:186–188`.
 
 The signature forms are asymmetric curved membranes for hands, feet and breath, and broad flow for sound, sight and emotion. These are generated geometry, not imported assets or botanical icons. Membranes vary in depth, curl, projected width and orientation. Sound uses wide fronts; sight a curtain; emotion coexisting volumes rather than purification or achievement. Sources: `App/UI/PresenceField.swift:99–109,155–176`; `App/Shaders/PresenceLight.metal:39–110`.
 
@@ -147,7 +148,7 @@ TabView retains 此刻 / 练习 / 设置 in NavigationStacks. Practice/onboardin
 
 ### Selection, library and settings
 
-Family buttons use SF Symbols and captions, **7pt** internal gap, **10pt** vertical padding and **62pt** minimum frame height. Selected tint/fill and accessibility traits expose state. Library groups by family, with text and optional bookmark, **not artwork thumbnails**. Menu and a bordered capsule Toggle provide filtering; ContentUnavailableView handles empty content. Settings use native Picker, Toggle and destructive confirmation dialogs. Sources: `App/UI/RootView.swift:156–176`; `App/UI/LibraryView.swift:19–102`; `App/UI/SettingsView.swift:10–55`.
+Family buttons use SF Symbols and captions, **7pt** internal gap, **10pt** vertical padding and **62pt** minimum frame height. Selected tint/fill and accessibility traits expose state. Library groups by family, with text and optional bookmark, **not artwork thumbnails**. Menu and a bordered capsule Toggle provide filtering; ContentUnavailableView handles empty content. Settings use native Picker, Toggle and destructive confirmation dialogs. Sources: `App/UI/RootView.swift:173–193`; `App/UI/LibraryView.swift:19–102`; `App/UI/SettingsView.swift:10–55`.
 
 The companion sheet separates manual widget setup and user-started Live Activity. Busy/unsupported states disable starting; service state controls status. Its end clock-time communicates the administrative boundary, not practice progress. The system surfaces below render their own real stored invitation rather than assuming it equals the current Home selection. Sources: `App/UI/GuidesView.swift:3–89`; `Widgets/NowMindfulWidgets.swift:94,111,133,152`.
 
@@ -164,7 +165,9 @@ PresenceField combines a Metal `colorEffect` with Canvas for membrane families. 
 | Text/light response | Single **3.8s** response, `sin²(πx) × exp(−1.3x)`; no looping pulse |
 | Artwork scheduling | Minimum interval **1/20s** invitation, **1/30s** otherwise; miniature presentation is static |
 
-Sources: `App/UI/RootView.swift:160`; `App/UI/PracticeView.swift:83–84,208`; `App/UI/LibraryView.swift:35,76`; `App/UI/PresenceField.swift:27–28,90–97`. Scheduling values are **not measured FPS**. MotionTimeline samples accumulated monotonic uptime and pauses for invisibility, inactive scene, motion-off or Reduce Motion. Home additionally stops behind presentations/on another tab; practice stops behind detail sheets or while leaving. Restoring motion continues accumulated phase without a task-resume prompt. Sources: `App/Services/MotionDriver.swift:4–53`; `App/UI/RootView.swift:62–64`; `App/UI/PracticeView.swift:22–24`.
+Sources: `App/UI/RootView.swift:177`; `App/UI/PracticeView.swift:83–84,208`; `App/UI/LibraryView.swift:35,76`; `App/UI/PresenceField.swift:27–28,90–97`. Scheduling values are **not measured FPS**. MotionTimeline samples accumulated monotonic uptime and pauses for invisibility, inactive scene, motion-off or Reduce Motion. Home additionally stops behind presentations/on another tab; practice stops behind detail sheets or while leaving. Restoring motion continues accumulated phase without a task-resume prompt. Sources: `App/Services/MotionDriver.swift:4–53`; `App/UI/RootView.swift:65–67`; `App/UI/PracticeView.swift:22–24`.
+
+The final two-branch case M in [the small-layout report](docs/reports/small-layout-v2.md) passed on SE3 build3. Home’s actual near-glyph contrast measures **4.975:1 light / 8.826:1 dark**, without moved or shrunken text. In the AX hidden-art ROI, two frames differ by **51,916 pixels** when motion is permitted and **0** under global-off, manual freeze (also after text restore/hide), or actual system Reduce Motion. The static scenes still contain artwork. These are local contrast and motion-gate observations, not all-phase contrast certification, FPS or energy measurements. No art geometry, shader or clock was changed. Default-size long-stay/performance evidence in [the performance report](docs/reports/performance-v2.md) remains **Release 1.0.0 (2)** evidence; it is not relabeled as a build3 rerun or physical-phone performance.
 
 The motion menu respects higher-level restrictions. With Reduce Motion enabled it displays the disabled reason 系统已开启减少动态效果; with app motion disabled it displays 光影流动已在设置中关闭. Only when both allow motion does it expose the local pause/resume action. This avoids offering an ineffective resume command. Source: `App/UI/PracticeView.swift:176–187`.
 
@@ -182,7 +185,7 @@ The integrated mark is original geometry: two unequal cupped faces with an open 
 
 The production catalog has two **1024 × 1024** entries: opaque RGB `AppIcon.png`, and RGBA `AppIconDark.png` with transparent surrounding area under `appearances: [{appearance: luminosity, value: dark}]`. Core paths remain consistent across appearances; only material colors change. There is **no custom tinted slot** and no authored rounded-square mask; iOS supplies icon masking and dark background treatment. `--opaque` dark exports are review composites only. Sources: `App/Assets.xcassets/AppIcon.appiconset/Contents.json`; `scripts/render-icon.swift:11–19,47–73`.
 
-[Icon format notes](artifacts/icon-v2/selected/README.md) retain the Apple documentation links, installed Xcode template evidence and isolated actool/assetutil checks. [The exploration report](docs/reports/icon-v2.md) records inspected size proofs and the selected direction. Those establish source/format evidence; **actual installed SpringBoard light/dark rendering, system masking and icon-cache behavior remain pending**. This documentation pass inspected production catalog metadata and asset hashes, without installing or running the icon.
+[Icon format notes](artifacts/icon-v2/selected/README.md) retain the Apple documentation links, installed Xcode template evidence and isolated actool/assetutil checks. [The integrated icon report](docs/reports/icon-v2.md) records the selected direction, format checks and **passed actual SpringBoard Default/Dark verification: 1 test, 0 failures** in `artifacts/icon-v2/native/selected-appearances-v2.xcresult`. The normal Home captures [Default](artifacts/icon-v2/native/screenshots/11-light-normal-home.png) and [Dark](artifacts/icon-v2/native/screenshots/13-dark-normal-home.png), inspected in this closure, show the integrated mark under the system mask after customization was dismissed; the [comparison](artifacts/icon-v2/native/native-icon-comparison.png) contains their actual icon crops. The report records installed/build Assets.car equality and restoration to Default appearance. The earlier observer failure remains recorded. This closes simulator icon integration evidence, not physical-phone or custom tinted/clear appearance. This documentation pass did not build, install or operate a simulator.
 
 **The No Task Clock Rule.** Motion time exists only for decorative rendering. Practice has no countdown, sequence advancement, completion state or completion animation; guidance and scene changes do not advance it. Source: `App/State/PracticeSession.swift:4–24`.
 

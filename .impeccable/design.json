@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-06T18:48:52.451995+00:00",
+  "generatedAt": "2026-11-06T20:42:20.802881+00:00",
   "title": "Design System: 此刻正念",
   "extensions": {
     "colorMeta": {
@@ -111,7 +111,7 @@
       "onboarding-statement": {
         "swiftUI": ".title.weight(.regular)",
         "dynamicType": true,
-        "source": "App/UI/RootView.swift:192–196",
+        "source": "App/UI/RootView.swift:209–213",
         "additionalLineSpacingPt": 7
       },
       "primary-action": {
@@ -170,7 +170,7 @@
         "name": "family-selection",
         "value": "SwiftUI .easeInOut(duration: 0.26)",
         "purpose": "Invitation/family-field opacity; nil for Reduce Motion.",
-        "source": "App/UI/RootView.swift:75–76,96–97,160"
+        "source": "App/UI/RootView.swift:92–93,113–114,177"
       },
       {
         "name": "practice-bookmark",
@@ -217,10 +217,10 @@
     ],
     "nativeLayout": {
       "units": "SwiftUI points for UI literals; renderer ratios unitless.",
-      "source": "App/UI/RootView.swift:86–91,142–170; App/UI/PracticeView.swift:43–50,117–164",
+      "source": "App/UI/RootView.swift:62–111,159–188; App/UI/PracticeView.swift:31–67,117–164",
       "contentWidthCapPt": 620,
       "accessibilityBranch": "dynamicTypeSize.isAccessibilitySize",
-      "accessibilityBehavior": "Home/practice remove artwork; Home uses adaptive grid minimum 136pt, gap 8pt. Practice footer selects HStack or VStack by actual horizontal fit, independent of AX category; only AX adds opaque ground beneath actions and a short fade above. No CSS breakpoints or font shrinking.",
+      "accessibilityBehavior": "Home omits artwork at AX. Practice omits artwork at AX only while text is visible; deliberate text hiding reveals the existing field under unchanged motion gates. Restoring text removes art and preserves freeze choice; no promise of internal phase persistence across removed views. Home adaptive grid and width-driven practice footer are unchanged.",
       "systemOwned": "Navigation, sheet, capsule and List/Form geometry; no inferred numeric corner/blur/padding constants.",
       "practiceFooter": {
         "source": "App/UI/PracticeView.swift:117–164",
@@ -234,6 +234,23 @@
         ],
         "fontShrinking": false,
         "background": "Standard-size ground gradient unchanged. AX-only opaque palette.ground behind controls; existing gradient extends 20pt above."
+      },
+      "homeLargeStandardScrim": {
+        "source": "App/UI/RootView.swift:62–64,75–91",
+        "appliesTo": [
+          "DynamicTypeSize.xxLarge",
+          "DynamicTypeSize.xxxLarge"
+        ],
+        "behavior": "Opaque palette.ground follows intrinsic InvitationText height and scrolls with text; extends reading width with existing 28pt inset compensation.",
+        "fadeBelowPt": 32,
+        "measuredHeightState": false,
+        "normalLargeChanged": false
+      },
+      "practiceHiddenAXArtwork": {
+        "source": "App/UI/PracticeView.swift:58–67",
+        "condition": "!typeSize.isAccessibilitySize || !session.textVisible",
+        "gates": "Existing system Reduce Motion, global motion, per-visit freeze, scene, visibility and detail-sheet gates unchanged.",
+        "restoreText": "Identical cue returns; artwork omitted again at AX. Freeze choice retained; removed view internal phase not certified."
       }
     },
     "renderer": {
@@ -323,11 +340,11 @@
         },
         {
           "path": "App/UI/RootView.swift",
-          "sha256": "4964ef38fcdbb849757d5e65a9c80fd3cfdafe3ac4bd9520fddd09949e7fc2b0"
+          "sha256": "5f8eed08c708d9f5709e11d7ae102128f3d9720d7bfef8ef02089d369b105252"
         },
         {
           "path": "App/UI/PracticeView.swift",
-          "sha256": "e0385b1744bbcdb93695f4aded8f5476c552840bae33db168951e98a68c7c142"
+          "sha256": "0f2ba1ac3a861d8fa1285bc66ec5c2311fdc7cd83d2cc6f1c3cd1b4f87bb3762"
         },
         {
           "path": "App/UI/LibraryView.swift",
@@ -394,10 +411,10 @@
           "sha256": "70686a97958452006e467a0e7382e3020d3ff67a2d87e8a292f34eec6032e697"
         }
       ],
-      "designMarkdownSha256": "e784c489db0b14d77df3317d13a4b1bddc4587d3930233fddfb3f2aa281b74a7",
-      "verificationStatus": "Documentation/source consistency checked. Existing report records three native widget/activity passes; no new execution or blanket visual/performance acceptance. Installed icon OS proof pending.",
+      "designMarkdownSha256": "b8054562a4c564c075237411b352a24da5a1718757a04a1304ba56076cec3577",
+      "verificationStatus": "Current documentation consistency checked for build3 two-branch patch. Existing records retain three widget/activity passes and one SpringBoard icon pass. Focused SE3 case M passed for Home scrim and AX hidden field/gates. Prior default-size performance/long-stay remains build2 simulator evidence, not a build3 rerun or phone performance.",
       "pendingEvidence": [
-        "Installed SpringBoard light/dark icon appearance, system mask and icon cache",
+        "Physical-phone icon appearance",
         "Always On/reduced-luminance hardware appearance"
       ],
       "evidenceReports": [
@@ -407,11 +424,53 @@
         },
         {
           "path": "docs/reports/icon-v2.md",
-          "sha256": "e88be6479be7b02dafdcdd12b8de6d8b963c52c2ead6d2b8eaf2ad12c8bc1d50"
+          "sha256": "af328815cfdf95137294bcce4bf33ca583fdf2c43822819edfc0b82454d3f338"
         },
         {
           "path": "artifacts/icon-v2/selected/README.md",
-          "sha256": "75edf1411290548f0a20aff146231b330bae8847a753832ee7f78ec47bdc1489"
+          "sha256": "8b65e0ed02d55543010ea26e9f65dc5a35563ae64fa1ddc5a7f5adbcbcc075e4"
+        },
+        {
+          "path": "docs/reports/small-layout-v2.md",
+          "sha256": "2c296dde98d6bf0c0ff894bc84ef4a4be809c200ebe1dc383dc2482a9d6bc21e"
+        },
+        {
+          "path": "docs/reports/performance-v2.md",
+          "sha256": "657f380020471e20c2541bfce8cfd94b0bd0a4ee47e0568d33d6f9f2f800d513"
+        }
+      ],
+      "evidenceClosure": {
+        "updatedAt": "2026-11-06T19:22:03.173030+00:00",
+        "runtimeCheckpoint": "a5cf45b829f213d44ec40d6b0352408ae6c69237",
+        "sourceSnapshot": "Original extraction gitHead retained; all recorded production source hashes unchanged at closure.",
+        "iconResult": "artifacts/icon-v2/native/selected-appearances-v2.xcresult",
+        "iconTestsPassed": 1,
+        "iconTestsFailed": 0,
+        "actualNativeCaptures": [
+          "artifacts/icon-v2/native/screenshots/11-light-normal-home.png",
+          "artifacts/icon-v2/native/screenshots/13-dark-normal-home.png",
+          "artifacts/icon-v2/native/native-icon-comparison.png"
+        ]
+      },
+      "branchUpdates": [
+        {
+          "updatedAt": "2026-11-06T20:42:20.802881+00:00",
+          "commit": "10f9a890dc6d20516fb55d545da4de5d49ad83c4",
+          "candidateVersion": "1.0.0 (3)",
+          "scope": "Home XXL/XXXL intrinsic scrim and deliberately hidden AX practice art only.",
+          "changedSources": [
+            {
+              "path": "App/UI/RootView.swift",
+              "previousSha256": "4964ef38fcdbb849757d5e65a9c80fd3cfdafe3ac4bd9520fddd09949e7fc2b0",
+              "sha256": "5f8eed08c708d9f5709e11d7ae102128f3d9720d7bfef8ef02089d369b105252"
+            },
+            {
+              "path": "App/UI/PracticeView.swift",
+              "previousSha256": "e0385b1744bbcdb93695f4aded8f5476c552840bae33db168951e98a68c7c142",
+              "sha256": "0f2ba1ac3a861d8fa1285bc66ec5c2311fdc7cd83d2cc6f1c3cd1b4f87bb3762"
+            }
+          ],
+          "unchanged": "Other recorded artwork, clocks, Core and service implementation unchanged; no reclassification of build2 performance evidence."
         }
       ]
     },
@@ -491,7 +550,7 @@
     },
     "appIcon": {
       "name": "接住光 / Receiving light",
-      "status": "Integrated in production source/catalog; actual installed SpringBoard light/dark proof pending.",
+      "status": "Integrated and verified on installed iPhone Simulator SpringBoard in Default and Dark appearances (1 test passed, 0 failures); physical-phone appearance deferred.",
       "canonicalSource": "scripts/render-icon.swift:6–9,32–87",
       "geometry": "Three original face arrays: unequal far/near cupped petals and a broad turned lip; no stock logo or authored corner mask.",
       "generatedVectors": [
@@ -526,7 +585,27 @@
         "artifacts/icon-v2/selected/README.md",
         "docs/reports/icon-v2.md"
       ],
-      "verification": "Production PNG dimensions/alpha metadata and catalog read in this pass; report records isolated actool/assetutil evidence and size proofs. No simulator or installation performed; OS mask, icon cache and installed appearance remain pending."
+      "verification": "Production source hashes unchanged. Report/log confirm final selected-appearances-v2 test passed (1/1); normal Home captures show the selected icon and system mask after customization dismissal in Default and Dark. Installed/build Assets.car equality and Default restoration recorded. Earlier observer failure preserved. No custom tinted/clear or physical-phone verification claimed; this closure performed no build/install/simulator operation."
+    },
+    "focusedBuild3Evidence": {
+      "report": "docs/reports/small-layout-v2.md",
+      "directory": "artifacts/small-layout-v2/20261107-043241/",
+      "case": "M",
+      "result": "Passed, 173.633 seconds, recorded source/config/project/test hashes stable.",
+      "homeNearGlyphContrast": {
+        "light": 4.975,
+        "dark": 8.826,
+        "limit": "Local actual adjacent-background samples, not global all-phase certification."
+      },
+      "hiddenAXArtworkChangedPixels": {
+        "permitted": 51916,
+        "globalOff": 0,
+        "manualFreeze": 0,
+        "manualFreezeAfterTextRestoreHide": 0,
+        "systemReduceMotion": 0
+      },
+      "motionLimit": "Static scenes still contain artwork; ROI comparison does not measure FPS/energy or guarantee phase retention when art is removed.",
+      "performanceBoundary": "Default-size Release 1.0.0 (2) performance and long-stay evidence remains historical; not rerun for build3."
     }
   },
   "components": [
@@ -580,12 +659,12 @@
     {
       "name": "Receiving light icon",
       "kind": "custom",
-      "description": "Original cupped-face mark generated by canonical Swift geometry into PNG/SVG. Opaque regular 1024 asset and transparent dark 1024 foreground; no custom tinted slot or authored corner mask. Installed OS appearance proof remains pending."
+      "description": "Original cupped-face mark generated by canonical Swift geometry into PNG/SVG. Opaque regular 1024 asset and transparent dark 1024 foreground; no custom tinted slot or authored corner mask. Installed Simulator SpringBoard Default/Dark appearance and mask are verified; physical-phone appearance remains deferred."
     }
   ],
   "narrative": {
     "northStar": "光的间隙",
-    "overview": "The interface offers a place to notice, not a task to finish. Mineral-white or deep-blue surfaces hold a stable Chinese invitation while translucent petals or broad flowing light occupy the lower space. The artwork has its own depth; ordinary controls remain recognizably native and quiet.\n\nThis refresh merges the approved V2 direction with the frozen implementation snapshot dated **2026-11-07, Asia/Shanghai**. Scope includes App UI, its motion service and shader, the integrated WidgetKit/ActivityKit surfaces, and the original Receiving light icon assets and renderer. This is implementation documentation, not a blanket final visual approval. The system-surface report records three successful native cycles; actual installed SpringBoard light/dark icon appearance remains pending. Earlier icon reports describe a prepared candidate: current production files establish that integration has since occurred, not that OS appearance has been accepted.",
+    "overview": "The interface offers a place to notice, not a task to finish. Mineral-white or deep-blue surfaces hold a stable Chinese invitation while translucent petals or broad flowing light occupy the lower space. The artwork has its own depth; ordinary controls remain recognizably native and quiet.\n\nThis refresh merges the approved V2 direction with the frozen implementation snapshot dated **2026-11-07, Asia/Shanghai**. Scope includes App UI, its motion service and shader, the integrated WidgetKit/ActivityKit surfaces, and the original Receiving light icon assets and renderer. This is implementation documentation, not a blanket final visual approval. The system-surface report records three successful native cycles. Installed iPhone Simulator SpringBoard Default/Dark icon verification now passes (1 test, 0 failures); normal Home captures confirm both appearances and the system mask. Physical-phone icon appearance remains deferred.",
     "keyCharacteristics": [
       "Stable invitation, optional supporting guidance, immediate exit.",
       "One adaptive interaction tint; richer color belongs to artwork.",

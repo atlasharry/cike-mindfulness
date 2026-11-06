@@ -1,6 +1,6 @@
-# Manual performance and foreground-stability probes — preparation
+# Release performance and foreground-stability observations
 
-**Runtime status: the Release short profile completed with valid native protocol and resource coverage; the 60-minute foreground stay is running.** Root supplied the exact frozen build/source manifest and assigned QA17. The native longstay phase began at **03:11:13.716 CST on 2026-11-07**; its nominal measurement endpoint is **04:11:13.716**, followed by the final artwork/history checks and cleanup. No long-stay success or leak conclusion is claimed yet.
+**Both approved native probes passed with valid resource coverage.** The optimized Release 1.0.0 (2) build remained unchanged. The 60-minute native phase ran for **3,608.77 seconds**, retained the same invitation, continued moving at all five artwork checkpoints, and created exactly one opened visit. Both wrappers exited 0 with `native_protocol_valid`, `resource_evidence_valid` and `performance_evidence_valid` true, `errors=[]`, and no changes to the 43-file source manifest. QA17 was released after cleanup at **04:11:42 CST on 2026-11-07**. No production tuning was introduced and no phone-energy or leak-proof claim is made.
 
 Prepared files:
 
@@ -31,9 +31,42 @@ Sampled active work includes MetalSerializer, RenderBox, SwiftUICore, AttributeG
 
 Details are preserved in `resource-summary.json`, `trace-summary.json`, `time-profile.xml`, `trace-toc.xml`, the full `.trace`, native attachments and `status.json`. Time Profiler weights are statistical sample weights, not literal CPU execution durations. Inclusive stack counts overlap.
 
-### Long-stay context (in progress)
+## Observed sixty-minute foreground stay
 
-Run: `artifacts/performance-v2/longstay-final/`, same frozen Release build/source and QA device, verified PID 99217. The initial native artwork pair passed. This run has no profiler or video recording. Root reported a separate ordinary UI-regression run on **preview0165** around the beginning of the stay; exact host-concurrency intervals are not measured by this probe. It is a stability observation, not an exclusive-host thermal/benchmark experiment, and samples are restricted to the QA app's exact PID/path.
+Run: `artifacts/performance-v2/longstay-final/`, same frozen Release build/source and QA device, verified PID **99217** throughout. Native phase start was **03:11:13.716 CST**; the final artwork pair and phase end occurred at **04:11:22.503**, for **3,608.77 real monotonic seconds**. Exactly one opened history row was verified at 04:11:32.581, and cleanup/status finalization completed at 04:11:42.210.
+
+There were **239 host-process counter samples** and **788 sampled public foreground-state observations**, with no observed nonforeground state, PID replacement, crash or native assertion failure. All four native-timestamp-anchored quarters satisfy the predeclared coverage rules. Counter/edge gaps were at most **15.272 seconds**; foreground observation gaps were at most **5.011 seconds**. No profiler or movie recording ran during this stay.
+
+| Trimmed quarter | Counter points | Quiet CPU intervals | Median host one-core CPU | Median app RSS |
+| --- | ---: | ---: | ---: | ---: |
+| 0–15 min | 58 | 38 | 13.93% | 397.33 MiB |
+| 15–30 min | 58 | 37 | 13.85% | 396.25 MiB |
+| 30–45 min | 59 | 34 | 14.33% | 396.27 MiB |
+| 45–60 min | 59 | 33 | 14.21% | 388.98 MiB |
+
+The corresponding accepted counter-interval counts before heavy-check exclusions are 57, 57, 58 and 58. Qualified-window RSS ranged from **388.88 to 397.41 MiB**. A post-run descriptive comparison of minutes 5–15 versus minutes 50–60 gives RSS medians **397.33 versus 388.98 MiB** (−8.34 MiB). No sustained upward RSS trend was observed in this hour; that does **not** establish absence of all leaks or predict physical-device footprint, battery or thermals.
+
+| Native artwork checkpoint | Changed channels in the artwork-only pair |
+| --- | ---: |
+| Entry | 1,994,493 |
+| 15 min | 2,051,721 |
+| 30 min | 1,765,921 |
+| 45 min | 1,944,535 |
+| 60 min | 2,040,521 |
+
+These are actual screenshot pairs separated by two real seconds, cropped below invitation text and above footer controls; the image region is `(60,1022,1086,1246)` in x/y/width/height coordinates. The native test verified the same anchor/support at minute-level checks and checkpoints, with no legacy progress/pause/completion controls. The final 60-minute image and the one-opened-visit history image were visually inspected.
+
+[Native entry / hour endpoint / manually opened history contact sheet](/Users/bytedance/Desktop/正念/artifacts/performance-v2/longstay-final/native-one-hour-contact.jpg). The history panel was opened by the test **after** the app's direct exit, not presented as an automatic completion screen.
+
+Raw evidence includes `events.jsonl`, `resources.jsonl`, `resource-summary.json`, `observations-summary.json`, eleven native PNG attachments, `Results.xcresult`, runtime-binary provenance and `status.json`. `analyze-observations.py` reproduces the descriptive settled-window summary and contact sheet.
+
+### Host context and interpretation limits
+
+Root reported a separate ordinary UI-regression run on **preview0165** around the beginning of the stay. Its exact concurrency interval was not measured by this probe; `host-context.json` preserves that qualification. Samples here are restricted to QA's exact app PID/path, but this was not an exclusive-host thermal/benchmark experiment. Public `app.state` observations also do not continuously prove every SwiftUI scene-activity transition between samples. The bounded result is stable observed behavior and usable host-process resource evidence, not certified phone FPS, smoothness, battery life, GPU cost or leak absence.
+
+### Frozen build identity
+
+Root's handoff used `build/PerformanceDerivedData/Build/Products/NowMindfulManualPerformance_iphonesimulator27.2-arm64-x86_64.xctestrun` and `artifacts/performance-v2/final-runtime-source.json`. Each run retains the copied run specification, source-before/after hashes, prebuilt bundle inventory and installed executable/Metal hash checks. Both changed-file lists are empty. Checkpoint **a5cf45b** preserves this runtime content; the manifest's earlier `git_head` is capture chronology, not a claim that the later commit changed runtime bytes. No source/build/simulator settings were altered by the probes.
 
 ## Approved protocols
 
@@ -90,11 +123,11 @@ The normal acceptance scheme must not include these manual tests. Even if invoke
 
 ## Root integration contract
 
-Root should add an isolated UI-test target named **`ManualPerformanceTests`**, sourcing `Tests/ManualPerformanceTests/`, dependent on `NowMindful`, with `TEST_TARGET_NAME=NowMindful`. Suggested isolated scheme: `NowMindfulManualPerformance`. Root has added this isolated target/scheme after preparation; this task has not edited the project.
+Root added the isolated UI-test target **`ManualPerformanceTests`**, sourcing `Tests/ManualPerformanceTests/`, dependent on `NowMindful`, with `TEST_TARGET_NAME=NowMindful`, and the isolated `NowMindfulManualPerformance` scheme. This task did not edit the main project.
 
 After the final source freeze and target build, produce a fresh source manifest in the existing `{ "files": { "relative/path": { "sha256": "…" } } }` format. Do not reuse a pre-integration manifest whose project/config source hashes no longer match. The wrapper separately records the native harness and wrapper source hashes plus prebuilt/installed binary identities.
 
-Example commands are **not yet executable evidence**; replace placeholders only after root assigns the final build and released device. Each output directory must be new.
+These are invocation templates; the actual handed-off Release run specification and manifest are recorded in each run directory. Each output directory must be new.
 
 ```bash
 python3 scripts/performance-probe.py \
@@ -140,17 +173,17 @@ Coverage uses **native phase start/end timestamps**, not the wrapper's possibly 
 
 Empty/one-point data is unavailable or partial, never valid. Delayed/coalesced native logs cannot relabel post-measurement counters as the missing earlier phases. A trace or passing native XCTest remains a separate evidence dimension.
 
-The short-profile results above are populated; long-stay evidence remains provisional until completion and coverage qualification.
+Both runtime results above are complete and independently qualified from native timestamps and retained raw counters.
 
 ## Preparation validation completed
 
 - Python syntax compilation: passed.
 - Twenty-six local, subprocess-free checks: passed. In addition to opt-in/duration/deadline/schema guards, they cover empty/single/sparse counters, native-timestamp qualification despite wrong receipt labels, missing/gapped phases and quarters, nonforeground/state-observation gaps, check-overhead exclusion, cleanup timeout/OSError durability, source-read failure, skipped cleanup and replacement-PID refusal.
-- Swift **syntax parse only**: passed. The manual native target has not been typechecked, built or run; that remains pending root integration/device assignment.
-- Installed xctrace help/template listing was read-only; `Time Profiler`, `SwiftUI` and `Animation Hitches` templates are present. Availability of a useful attachment/trace is not yet established.
+- At preparation, Swift syntax parsing passed without a native build. Root subsequently completed the Release build-for-testing; both native cases passed as recorded above.
+- Read-only template discovery found `Time Profiler`, `SwiftUI` and `Animation Hitches`. The later exact-PID Time Profiler attachment produced populated sample data; no Animation Hitches or SwiftUI-template run has been performed.
 
-There are no physical-device, battery, leak, smoothness or frame-rate claims from this preparation.
+There are no physical-device, battery, leak-absence, continuous-smoothness or frame-rate claims from these host/simulator observations.
 
 ## Review batch addressed before integration
 
-The four findings in `docs/reports/performance-probe-review.md` were addressed together: five-second sampled foreground evidence with immediate abort on observed nonforeground; a zero-change frozen validation outside the quiet window; explicit native-timestamp resource qualification with separate success flags; and independently guarded cleanup/final-artifact stages. Local checks and Swift syntax parsing were rerun. Independent read-only re-review closed all four findings and independently reran the 26 local checks. Exact harness/wrapper hashes are recorded in `docs/reports/performance-probe-review.md`. Root subsequently built the isolated Release target and assigned the exact artifacts/device. Short-profile runtime results are recorded above; the long stay remains in progress.
+The four findings in `docs/reports/performance-probe-review.md` were addressed together: five-second sampled foreground evidence with immediate abort on observed nonforeground; a zero-change frozen validation outside the quiet window; explicit native-timestamp resource qualification with separate success flags; and independently guarded cleanup/final-artifact stages. Local checks and Swift syntax parsing were rerun. Independent read-only re-review closed all four findings and independently reran the 26 local checks. Exact harness/wrapper hashes are recorded in `docs/reports/performance-probe-review.md`. Root subsequently built the isolated Release target and assigned the exact artifacts/device. Both completed runtime results are recorded above. No production modification was needed after measurement.
