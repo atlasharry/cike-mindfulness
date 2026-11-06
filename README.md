@@ -25,8 +25,10 @@ scripts/run-simulator.sh
 模拟器不需要登录 Apple ID 或连接 iPhone。下载 runtime 可用：
 
 ```bash
-xcodebuild -downloadPlatform iOS -buildVersion 27.2
+xcodebuild -downloadPlatform iOS -buildVersion 24B8117 -architectureVariant arm64
 ```
+
+这里固定的是支持iPhone16Pro的iOS27.2运行时。仅填写27.2可能选中同版本号的Duo专用运行时；启动脚本也会检查机型兼容性。
 
 ## 回来后安装到 iPhone
 详见 [iPhone 安装与验证](docs/iphone-install.md)。使用现有 Apple ID 的 Personal Team 即可尝试本机签名；免费签名七天后需重新构建安装。手机端尚未验证的行为不会用模拟器结果代替。

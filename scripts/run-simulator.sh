@@ -8,9 +8,9 @@ if [ -z "$device_id" ]; then
 import json,subprocess,sys
 def read(*args):
     return json.loads(subprocess.check_output(['xcrun','simctl',*args,'-j']))
-runtimes=[r for r in read('list','runtimes')['runtimes'] if r.get('isAvailable') and r['identifier'].startswith('com.apple.CoreSimulator.SimRuntime.iOS-')]
+runtimes=[r for r in read('list','runtimes')['runtimes'] if r.get('isAvailable') and r['identifier'].startswith('com.apple.CoreSimulator.SimRuntime.iOS-') and any(d.get('identifier')=='com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro' for d in r.get('supportedDeviceTypes',[]))]
 if not runtimes:
-    sys.exit('No iOS simulator runtime. Run: xcodebuild -downloadPlatform iOS -buildVersion 27.2')
+    sys.exit('No runtime compatible with iPhone 16 Pro. Run: xcodebuild -downloadPlatform iOS -buildVersion 24B8117 -architectureVariant arm64')
 runtime=max(runtimes,key=lambda r:tuple(int(n) for n in r['version'].split('.')))['identifier']
 name='此刻正念 · iPhone 16 Pro'
 devices=read('list','devices')['devices'].get(runtime,[])

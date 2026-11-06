@@ -3,10 +3,12 @@
 ## 当前已确认
 - Xcode27.2(27B52)，iOS27.2 SDK。
 - App与嵌入的WidgetKit extension通用模拟器构建成功。
+- 未签名iPhone Release构建成功；这证明编译与打包，不代表已安装到手机。
 - App/extension显示名均为此刻正念，两个bundle均含离线练习资源。
 - 29项Swift核心测试通过，15项内容校验测试通过。
 - 独立计时检查通过：活动时间累积、后台暂停、重复恢复、完成上限。
 - 13项App XCUITest与2项系统界面测试代码通过SDK类型检查；执行待模拟器runtime安装。
+- 两个测试scheme均通过原生build-for-testing，不只是单独类型检查。
 - 18条内容经独立证据审查，1处中文歧义已修正，并补充研究人群边界。
 
 ## 进行中
