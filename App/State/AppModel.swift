@@ -11,8 +11,20 @@ final class AppModel {
     var preferences: UserPreferences { didSet { store.preferences = preferences } }
     var records: [PracticeRecord]
     var selectedTab = 0
-    var activePractice: Practice?
-    var sheet: AppSheet?
+    private(set) var presentation: PresentationCoordinator
+    @ObservationIgnored private var suggestionTimer: Timer?
+    @ObservationIgnored private var isForeground = false
+    var sheet: AppSheet? {
+        get { if case .sheet(let sheet) = presentation.current { return sheet }; return nil }
+        set {
+            if let newValue { presentation.present(.sheet(newValue)) }
+            else { presentation.dismiss() }
+        }
+    }
+    var cover: AppPresentation? {
+        get { if case .sheet = presentation.current { return nil }; return presentation.current }
+        set { if newValue == nil { presentation.dismiss() } }
+    }
     var routeMessage: String?
     var now = Date()
 
@@ -22,18 +34,26 @@ final class AppModel {
         self.companion = companion
         preferences = store.preferences
         records = Array(store.records.reversed())
+        presentation = PresentationCoordinator(initial: store.preferences.hasCompletedOnboarding ? nil : .onboarding)
     }
 
     var suggestion: Practice { catalog.suggested(at: now) }
     var colorScheme: ColorScheme? {
         switch preferences.appearance { case .system: nil; case .light: .light; case .dark: .dark }
     }
-    func finishOnboarding() { preferences.hasCompletedOnboarding = true }
+    func finishOnboarding() {
+        preferences.hasCompletedOnboarding = true
+        if presentation.current == .onboarding { presentation.dismiss() }
+    }
+    func presentationDidAppear(_ destination: AppPresentation) { presentation.didAppear(destination) }
+    func presentationDidDismiss() {
+        if let route = presentation.didDismiss() { apply(route) }
+    }
     func toggleFavorite(_ id: String) {
         if preferences.favoriteIDs.contains(id) { preferences.favoriteIDs.remove(id) }
         else { preferences.favoriteIDs.insert(id) }
     }
-    func start(_ practice: Practice) { activePractice = practice }
+    func start(_ practice: Practice) { presentation.present(.practice(practice.id)) }
     func save(_ practice: Practice, elapsed: Int, completed: Bool) {
         guard elapsed > 0 else { return }
         store.append(PracticeRecord(id: UUID(), practiceID: practice.id, date: Date(), durationSeconds: elapsed, completed: completed))
@@ -45,29 +65,52 @@ final class AppModel {
         preferences = store.preferences
         records = Array(store.records.reversed())
         selectedTab = 0
+        presentation.present(.onboarding)
         Task { await companion.end() }
     }
     func handle(url: URL) {
         guard let route = AppRoute(url: url) else { return }
-        finishOnboarding()
+        preferences.hasCompletedOnboarding = true
+        if let ready = presentation.request(route) { apply(ready) }
+    }
+    private func apply(_ route: AppRoute) {
         switch route {
         case .practice(let id):
-            if let practice = catalog.practice(id: id) { activePractice = practice }
+            if catalog.routablePractice(id: id) != nil { presentation.present(.practice(id)) }
             else { routeMessage = "这个练习暂时找不到，请从练习页重新选择。"; selectedTab = 1 }
-        case .companion: sheet = .companion
-        case .widgetGuide: sheet = .widgetGuide
+        case .companion: presentation.present(.sheet(.companion))
+        case .widgetGuide: presentation.present(.sheet(.widgetGuide))
         }
     }
-    func becameActive() async { now = Date(); await companion.refresh() }
+    func becameActive() async {
+        isForeground = true
+        refreshSuggestion()
+        await companion.refresh()
+    }
+    func becameInactive() {
+        isForeground = false
+        suggestionTimer?.invalidate()
+        suggestionTimer = nil
+    }
+    func systemTimeChanged() { if isForeground { refreshSuggestion() } }
+    private func refreshSuggestion() {
+        now = Date()
+        suggestionTimer?.invalidate()
+        // One foreground timer at the next civil period boundary, including DST.
+        guard let boundary = PracticeSchedule.moments(from: now, days: 2, catalog: catalog).dropFirst().first?.date else { return }
+        let timer = Timer(fire: boundary, interval: 0, repeats: false) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.isForeground else { return }
+                self.refreshSuggestion()
+            }
+        }
+        suggestionTimer = timer
+        RunLoop.main.add(timer, forMode: .common)
+    }
     func haptic() {
         guard preferences.hapticsEnabled else { return }
         UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.45)
     }
-}
-
-enum AppSheet: String, Identifiable {
-    case companion, widgetGuide, evidence, privacy, history
-    var id: String { rawValue }
 }
 
 @MainActor @Observable

@@ -40,12 +40,13 @@ struct NowMindfulApp: App {
         WindowGroup {
             RootView(model: model)
                 .onOpenURL { model.handle(url: $0) }
-                .task { await model.becameActive() }
-                .onChange(of: scenePhase) { _, phase in
+                .onChange(of: scenePhase, initial: true) { _, phase in
                     if phase == .active {
                         Task { await model.becameActive() }
-                    }
+                    } else { model.becameInactive() }
                 }
+                .onReceive(NotificationCenter.default.publisher(for: UIApplication.significantTimeChangeNotification)) { _ in model.systemTimeChanged() }
+                .onReceive(NotificationCenter.default.publisher(for: .NSSystemTimeZoneDidChange)) { _ in model.systemTimeChanged() }
         }
     }
 }

@@ -48,3 +48,14 @@ xcrun xcresulttool export attachments --path artifacts/uitests/RUN/TestResults.x
 - `xcrun simctl list devices available`: no installed available devices at the initial check. This is not a simulator test pass.
 
 Simulator results, screenshots, and any uncovered defects remain pending.
+
+## Separate system-surface suite
+
+`Tests/SystemSurfaceTests/SystemSurfaceTests.swift` is independent from the ordinary app UI tests. The integration owner will add its target and scheme.
+
+- `testActualLiveActivityLifecycleAndSystemSurfaceCaptures` starts an actual ActivityKit companion through the native app, requires the active state, captures Home and an island long-press, reveals Notification Center as the simulator lock-screen host, then requires successful ending. Full-screen native screenshots, SpringBoard accessibility trees, and observations are retained as XCTest attachments. The lifecycle result is kept distinct from whether each system surface was identified by accessible text.
+- `testExploreActualAccessoryWidgetPlacementThroughSystemUI` attempts the genuine Notification Center → wallpaper customization → accessory picker flow using English/Chinese selectors. It targets the installed `MindfulInvitation` widget (display name `此刻的邀请`). If a system entry is unavailable or final placement cannot be identified, it skips with captured evidence rather than reporting placement success.
+
+Both use only public XCTest app/device/coordinate APIs; neither uses private device events, simulator preference injection, wallpaper database edits, or a preview substituted for an actual system surface. Teardown attempts to end a remaining companion. Source typechecking passed; neither scenario has yet run because the simulator runtime is still pending.
+
+Once configured, run lifecycle first with `-only-testing:SystemSurfaceTests/SystemSurfaceTests/testActualLiveActivityLifecycleAndSystemSurfaceCaptures`; run widget exploration separately with `-only-testing:SystemSurfaceTests/SystemSurfaceTests/testExploreActualAccessoryWidgetPlacementThroughSystemUI`. Use a separate result bundle for each so screenshots and any skips remain attributable.

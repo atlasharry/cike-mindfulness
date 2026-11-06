@@ -13,6 +13,10 @@ public struct PracticeCatalog: Sendable {
         self.sources = sources
     }
     public func practice(id: String) -> Practice? { practices.first { $0.id == id } }
+    /// Extension fallback links remain valid when the main app has its healthy catalog.
+    public func routablePractice(id: String) -> Practice? {
+        practice(id: id) ?? Self.fallback.practice(id: id)
+    }
     public func practices(in family: PracticeFamily) -> [Practice] { practices.filter { $0.family == family } }
     public func sources(for practice: Practice) -> [SourceReference] { practice.sourceIDs.compactMap { id in sources.first { $0.id == id } } }
     public static func load(bundle: Bundle = .main) throws -> PracticeCatalog {

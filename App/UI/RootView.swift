@@ -3,7 +3,6 @@ import SwiftUI
 struct RootView: View {
     @Bindable var model: AppModel
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         TabView(selection: $model.selectedTab) {
@@ -19,7 +18,7 @@ struct RootView: View {
         }
         .tint(PaperPalette(scheme).moss)
         .preferredColorScheme(model.colorScheme)
-        .sheet(item: $model.sheet) { sheet in
+        .sheet(item: $model.sheet, onDismiss: model.presentationDidDismiss) { sheet in
             NavigationStack {
                 Group {
                     switch sheet {
@@ -33,15 +32,21 @@ struct RootView: View {
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { model.sheet = nil }.accessibilityIdentifier("sheet.done") } }
             }
             .tint(PaperPalette(scheme).moss)
+            .onAppear { model.presentationDidAppear(.sheet(sheet)) }
         }
-        .fullScreenCover(item: $model.activePractice) { practice in PracticeView(model: model, practice: practice) }
-        .fullScreenCover(isPresented: Binding(get: { !model.preferences.hasCompletedOnboarding }, set: { if !$0 { model.finishOnboarding() } })) {
-            OnboardingView(model: model)
+        .fullScreenCover(item: $model.cover, onDismiss: model.presentationDidDismiss) { destination in
+            Group {
+                switch destination {
+                case .onboarding: OnboardingView(model: model)
+                case .practice(let id):
+                    if let practice = model.catalog.routablePractice(id: id) { PracticeView(model: model, practice: practice) }
+                case .sheet: EmptyView()
+                }
+            }.onAppear { model.presentationDidAppear(destination) }
         }
         .alert("暂时无法打开", isPresented: Binding(get: { model.routeMessage != nil }, set: { if !$0 { model.routeMessage = nil } })) {
             Button("好") { model.routeMessage = nil }
         } message: { Text(model.routeMessage ?? "") }
-        .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await model.becameActive() } } }
     }
 }
 

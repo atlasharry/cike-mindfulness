@@ -81,6 +81,65 @@ final class NowMindfulUITests: XCTestCase {
         require("home.start")
     }
 
+    func testWarmPracticeRouteDismissesOpenSheetBeforePresentingPractice() {
+        launch()
+        tab("设置")
+        reveal(element("settings.privacy"))
+        element("settings.privacy").tap()
+        require("guide.privacy")
+        app.open(URL(string: "cikemindfulness://practice/hands-contact")!)
+        require("session.close")
+        XCTAssertTrue(app.navigationBars["手心的接触"].exists)
+        XCTAssertFalse(element("guide.privacy").exists)
+        require("session.close").tap()
+        tab("此刻")
+        require("home.start")
+    }
+
+    func testFirstOnboardingRouteWaitsForOnboardingDismissal() {
+        launch(skipOnboarding: false)
+        require("onboarding.skip")
+        app.open(URL(string: "cikemindfulness://practice/hands-contact")!)
+        require("session.close")
+        XCTAssertTrue(app.navigationBars["手心的接触"].exists)
+        XCTAssertFalse(element("onboarding.skip").exists)
+        require("session.close").tap()
+        require("home.start")
+        app.terminate()
+        launch(reset: false, skipOnboarding: false)
+        require("home.start")
+        XCTAssertFalse(element("onboarding.skip").exists)
+    }
+
+    func testFallbackPracticeRouteResolvesWithHealthyCatalog() {
+        launch()
+        tab("练习")
+        require("practice.hands-contact") // The full bundled catalog loaded.
+        app.open(URL(string: "cikemindfulness://practice/sight-here")!)
+        require("session.close")
+        XCTAssertTrue(app.navigationBars["看看此刻"].exists)
+        require("session.close").tap()
+        require("practice.hands-contact")
+    }
+
+    func testRouteInterruptsPracticeWithoutLosingPartialRecord() {
+        launch()
+        app.open(URL(string: "cikemindfulness://practice/hands-contact")!)
+        waitForElapsed(atLeast: 2, progress: require("session.progress"))
+        require("session.evidence").tap()
+        require("session.sources")
+        app.open(URL(string: "cikemindfulness://widget-guide")!)
+        require("guide.widget")
+        require("sheet.done").tap()
+        tab("设置")
+        reveal(element("settings.history"))
+        element("settings.history").tap()
+        let partialRecord = app.descendants(matching: .any).matching(
+            NSPredicate(format: "label CONTAINS %@ AND label CONTAINS %@", "手心的接触", "停留片刻")
+        ).firstMatch
+        XCTAssertTrue(partialRecord.waitForExistence(timeout: 5), "A route interruption must retain elapsed practice as an incomplete record.")
+    }
+
     func testManualPauseAndBackgroundDoNotCountAsPracticeTime() throws {
         launch()
         app.open(URL(string: "cikemindfulness://practice/hands-contact")!)

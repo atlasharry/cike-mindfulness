@@ -101,6 +101,18 @@ targets:
         TEST_TARGET_NAME: NowMindful
     dependencies:
       - target: NowMindful
+  SystemSurfaceTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources:
+      - path: Tests/SystemSurfaceTests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.local.cikemindfulness.systemtests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: NowMindful
+    dependencies:
+      - target: NowMindful
 schemes:
   NowMindful:
     build:
@@ -117,3 +129,15 @@ schemes:
       gatherCoverageData: false
     archive:
       config: Release
+  NowMindfulSystemSurfaces:
+    build:
+      targets:
+        NowMindful: all
+        NowMindfulWidgets: all
+        SystemSurfaceTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      targets:
+        - SystemSurfaceTests
