@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 
 /// Small-phone native layout evidence. Production is not adjusted by this suite.
 @MainActor
@@ -147,6 +148,201 @@ final class VisualCaptureTests: XCTestCase {
             require("home.anchor")
             app.terminate()
         }
+    }
+
+    /// Bounded read-only check immediately below the accessibility art cutoff.
+    func testKStandardXXLAndXXXLReadingScrims() {
+        for category in ["XXL", "XXXL"] {
+            for dark in [false, true] {
+                capturePrefix = "portrait-\(category)-\(dark ? "dark" : "light")-scrim-app-override"
+                XCUIDevice.shared.orientation = .portrait
+                app.launchArguments = ["--ui-testing", "--reset-state", "--skip-onboarding",
+                                       "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN",
+                                       "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategory\(category)"]
+                app.launch()
+                app.launchArguments.removeAll { $0 == "--reset-state" }
+                require("home.anchor")
+                tab("设置")
+                reachable("settings.appearance").tap()
+                let choice = app.buttons[dark ? "深色" : "浅色"]
+                XCTAssertTrue(choice.waitForExistence(timeout: 5)); choice.tap()
+                XCTAssertTrue(require("settings.appearance").label.contains(dark ? "深色" : "浅色"))
+                app.open(URL(string: "cikemindfulness://practice/breath-place")!)
+                let anchor = require("session.anchor")
+                let support = require("session.support")
+                let guidance = require("session.guidance")
+                let text = support.label
+                XCTAssertTrue(text.contains("不舒服"))
+                XCTAssertTrue(require("session.close").isHittable)
+                XCTAssertTrue(require("session.end").isHittable)
+                attach("Category: UICTContentSizeCategory\(category) (standard, not accessibility)\nScreen: \(app.frame)\nAnchor: \(anchor.frame)\nSupport: \(support.frame)\nGuidance: \(guidance.frame)\nSupport text: \(text)", "reading-bounds")
+                capture("01-entry")
+                // Two real ambient phases, without changing text or its scrim.
+                Thread.sleep(forTimeInterval: 5)
+                XCTAssertEqual(support.label, text)
+                capture("02-later-phase")
+                attach(app.debugDescription, "reading-AX")
+                dismissPractice("session.end")
+                app.terminate()
+            }
+        }
+    }
+
+    func testLHomeXXXLAndAccessibilityHiddenTextObservation() {
+        XCUIDevice.shared.orientation = .portrait
+        capturePrefix = "portrait-XXXL-light-home-observation"
+        app.launchArguments = ["--ui-testing", "--reset-state", "--skip-onboarding",
+                               "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
+        app.launch(); app.launchArguments.removeAll { $0 == "--reset-state" }
+        require("home.anchor")
+        tab("设置"); reachable("settings.appearance").tap()
+        XCTAssertTrue(app.buttons["浅色"].waitForExistence(timeout: 5)); app.buttons["浅色"].tap()
+        tab("此刻")
+        reachable("home.family.breath").tap()
+        scrollToTop("home.companion")
+        capture("01-breath-invitation")
+        attach("Home anchor: \(require("home.anchor").frame)\nHome support: \(require("home.support").frame)\nEntry: \(require("home.start").frame)", "reading-bounds")
+        app.terminate()
+
+        capturePrefix = "portrait-AXXXL-dark-hidden-text-observation"
+        app.launchArguments = ["--ui-testing", "--reset-state", "--skip-onboarding",
+                               "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch(); app.launchArguments.removeAll { $0 == "--reset-state" }
+        require("home.anchor")
+        tab("设置"); reachable("settings.appearance").tap()
+        XCTAssertTrue(app.buttons["深色"].waitForExistence(timeout: 5)); app.buttons["深色"].tap()
+        app.open(URL(string: "cikemindfulness://practice/breath-place")!)
+        let cue = require("session.anchor").label
+        require("session.more").tap(); require("session.toggleText").tap()
+        require("session.showText")
+        XCTAssertFalse(element("session.anchor").exists)
+        XCTAssertFalse(element("session.support").exists)
+        XCTAssertTrue(require("session.close").isHittable)
+        XCTAssertTrue(require("session.end").isHittable)
+        capture("01-hidden-reading-layer")
+        attach(app.debugDescription, "hidden-state-AX")
+        require("session.showText").tap()
+        XCTAssertEqual(require("session.anchor").label, cue)
+        dismissPractice("session.end")
+    }
+
+    func testMIntrinsicHomeScrimAndAccessibleHiddenField() {
+        XCUIDevice.shared.orientation = .portrait
+        for dark in [false, true] {
+            capturePrefix = "portrait-XXXL-\(dark ? "dark" : "light")-intrinsic-home-scrim"
+            app.launchArguments = ["--ui-testing", "--reset-state", "--skip-onboarding",
+                                   "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN",
+                                   "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryXXXL"]
+            app.launch(); app.launchArguments.removeAll { $0 == "--reset-state" }
+            require("home.anchor"); tab("设置"); reachable("settings.appearance").tap()
+            let choice = app.buttons[dark ? "深色" : "浅色"]
+            XCTAssertTrue(choice.waitForExistence(timeout: 5)); choice.tap()
+            tab("此刻"); reachable("home.family.breath").tap(); scrollToTop("home.companion")
+            capture("01-breath-invitation")
+            attach("Home anchor: \(require("home.anchor").frame)\nHome support: \(require("home.support").frame)\nEntry: \(require("home.start").frame)", "reading-bounds")
+            app.terminate()
+        }
+
+        capturePrefix = "portrait-AXXXL-dark-permitted-hidden-field"
+        let settings = XCUIApplication(bundleIdentifier: "com.apple.Preferences")
+        let originalReducedMotion = systemReduceMotion(settings, setTo: false)
+        defer { _ = systemReduceMotion(settings, setTo: originalReducedMotion); settings.terminate() }
+        app.launchArguments = ["--ui-testing", "--reset-state", "--skip-onboarding",
+                               "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.launch(); app.launchArguments.removeAll { $0 == "--reset-state" }
+        require("home.anchor"); tab("设置"); reachable("settings.appearance").tap()
+        XCTAssertTrue(app.buttons["深色"].waitForExistence(timeout: 5)); app.buttons["深色"].tap()
+        let motion = reachable("settings.motion")
+        if motion.value as? String != "0" {
+            motion.coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        }
+        expectValue(motion, "0")
+        app.open(URL(string: "cikemindfulness://practice/breath-place")!)
+        let cue = require("session.anchor").label
+        require("session.more").tap(); require("session.toggleText").tap(); require("session.showText")
+        let globalA = fieldPixels("01-global-off-a")
+        Thread.sleep(forTimeInterval: 2)
+        let globalB = fieldPixels("02-global-off-b")
+        XCTAssertEqual(changedPixels(globalA, globalB), 0)
+        XCTAssertGreaterThan(distinctColors(globalA), 40, "A complete static field must remain visible when global motion is off.")
+        dismissPractice("session.end")
+        tab("设置"); scrollToTop("settings.appearance")
+        reachable("settings.motion").coordinate(withNormalizedOffset: CGVector(dx: 0.92, dy: 0.5)).tap()
+        expectValue(require("settings.motion"), "1")
+        app.open(URL(string: "cikemindfulness://practice/breath-place")!)
+        XCTAssertEqual(require("session.anchor").label, cue)
+        require("session.more").tap(); require("session.toggleText").tap(); require("session.showText")
+        let movingA = fieldPixels("03-moving-a")
+        Thread.sleep(forTimeInterval: 2)
+        let movingB = fieldPixels("04-moving-b")
+        let movingChanged = changedPixels(movingA, movingB)
+        XCTAssertGreaterThan(movingChanged, 1000)
+        require("session.more").tap(); require("session.toggleMotion").tap(); require("session.showText")
+        let frozenA = fieldPixels("05-manually-frozen-a")
+        Thread.sleep(forTimeInterval: 2)
+        let frozenB = fieldPixels("06-manually-frozen-b")
+        XCTAssertEqual(changedPixels(frozenA, frozenB), 0)
+        require("session.showText").tap()
+        XCTAssertEqual(require("session.anchor").label, cue)
+        capture("07-text-restored-art-omitted")
+        require("session.more").tap(); require("session.toggleText").tap(); require("session.showText")
+        let frozenAgainA = fieldPixels("08-hidden-again-frozen-a")
+        Thread.sleep(forTimeInterval: 2)
+        let frozenAgainB = fieldPixels("09-hidden-again-frozen-b")
+        XCTAssertEqual(changedPixels(frozenAgainA, frozenAgainB), 0)
+        require("session.more").tap()
+        XCTAssertEqual(require("session.toggleMotion").label, "让画面继续")
+        require("session.toggleMotion").tap()
+        _ = systemReduceMotion(settings, setTo: true)
+        app.activate(); require("session.showText")
+        let reducedA = fieldPixels("10-system-reduced-a")
+        Thread.sleep(forTimeInterval: 2)
+        let reducedB = fieldPixels("11-system-reduced-b")
+        XCTAssertEqual(changedPixels(reducedA, reducedB), 0)
+        XCTAssertGreaterThan(distinctColors(reducedA), 40)
+        require("session.showText").tap()
+        XCTAssertEqual(require("session.anchor").label, cue)
+        XCTAssertTrue(require("session.end").isHittable)
+        capture("12-final-restored-cue")
+        attach("ROI: x24 y210 width327 height280 points, excluding text/navigation/footer. Moving changed pixels: \(movingChanged). Global off, manual freeze, hidden-again freeze and real OS Reduce Motion changed pixels: 0 each. Global-off distinct RGB colors: \(distinctColors(globalA)); system-reduced colors: \(distinctColors(reducedA)).", "hidden-field-pixel-checks")
+        dismissPractice("session.end")
+    }
+
+    private func fieldPixels(_ name: String) -> [UInt8] {
+        let shot = XCUIScreen.main.screenshot()
+        let attachment = XCTAttachment(screenshot: shot)
+        attachment.name = "\(capturePrefix)-\(name)"; attachment.lifetime = .keepAlways; add(attachment)
+        guard let image = shot.image.cgImage else { XCTFail("No native screenshot image"); return [] }
+        let scale = CGFloat(image.width) / app.frame.width
+        let rect = CGRect(x: 24 * scale, y: 210 * scale, width: 327 * scale, height: 280 * scale)
+        guard let cropped = image.cropping(to: rect) else { XCTFail("No native field crop"); return [] }
+        var bytes = [UInt8](repeating: 0, count: cropped.width * cropped.height * 4)
+        let success = bytes.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: cropped.width, height: cropped.height,
+                                          bitsPerComponent: 8, bytesPerRow: cropped.width * 4,
+                                          space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            context.draw(cropped, in: CGRect(x: 0, y: 0, width: CGFloat(cropped.width), height: CGFloat(cropped.height)))
+            return true
+        }
+        XCTAssertTrue(success)
+        return bytes
+    }
+
+    private func changedPixels(_ a: [UInt8], _ b: [UInt8]) -> Int {
+        XCTAssertEqual(a.count, b.count)
+        guard a.count == b.count else { return -1 }
+        return stride(from: 0, to: a.count, by: 4).filter { index in
+            (0..<3).contains { abs(Int(a[index + $0]) - Int(b[index + $0])) > 2 }
+        }.count
+    }
+
+    private func distinctColors(_ bytes: [UInt8]) -> Int {
+        Set(stride(from: 0, to: bytes.count, by: 4).map { index in
+            UInt32(bytes[index]) << 16 | UInt32(bytes[index + 1]) << 8 | UInt32(bytes[index + 2])
+        }).count
     }
 
     private func dismissMenu() {

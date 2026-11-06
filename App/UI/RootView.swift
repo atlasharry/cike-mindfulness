@@ -59,6 +59,9 @@ struct NowView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var palette: PaperPalette { PaperPalette(scheme) }
+    private var needsLargeStandardReadingScrim: Bool {
+        typeSize == .xxLarge || typeSize == .xxxLarge
+    }
     private var fieldAnimated: Bool {
         model.preferences.motionEnabled && model.selectedTab == 0 && model.presentation.current == nil
     }
@@ -72,6 +75,20 @@ struct NowView: View {
                     InvitationText(anchor: model.suggestion.anchorText,
                                    support: model.suggestion.supportText,
                                    anchorID: "home.anchor", supportID: "home.support")
+                        .background {
+                            if needsLargeStandardReadingScrim {
+                                palette.ground
+                                    .overlay(alignment: .bottom) {
+                                        LinearGradient(colors: [palette.ground, .clear],
+                                                       startPoint: .top, endPoint: .bottom)
+                                            .frame(height: 32)
+                                            .offset(y: 32)
+                                    }
+                                    .padding(.horizontal, -28)
+                                    .allowsHitTesting(false)
+                                    .accessibilityHidden(true)
+                            }
+                        }
                         .id(model.suggestion.id)
                         .transition(.opacity)
                         .accessibilitySortPriority(2)

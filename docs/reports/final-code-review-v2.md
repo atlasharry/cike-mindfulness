@@ -39,3 +39,20 @@ No new availability-sensitive framework call was introduced by the scoped change
 | NowMindful.xcodeproj/project.pbxproj | `686e8f66ec816cb2e4e39a2d8939b276f068fd1852b09aa3d9d6ca98aa3b5c85` |
 
 All existing observer/soak artifacts were preserved. The dedicated soak simulator and every other simulator were untouched by this review.
+
+## Scoped follow-up: build 3 accessibility fixes
+
+Read-only review of the tiny working-tree production delta after `a5cf45b829f213d44ec40d6b0352408ae6c69237`. **Code-only disposition: approved; no actionable correctness finding in this delta.** Focused native case M was being executed separately by the UI owner; this review neither ran nor claims its result.
+
+- `NowView` adds the intrinsic reading scrim only at standard `.xxLarge` and `.xxxLarge`. It is attached to the invitation's background, so it follows that content's measured height rather than assuming a fixed text area. Negative horizontal padding spans the existing content gutters without changing layout. The 32-point fade is decorative, accessibility-hidden and noninteractive; these modifiers apply to the background, not to the invitation text or entry button. Other standard sizes and accessibility-size reading retain their previous branches. Actual composited contrast remains a native-rendering verification, not a ratio certified by this source review.
+- `PracticeView` now instantiates PresenceField at accessibility sizes when the user hides text. Restoring text returns to the existing quiet reading background. The shared artwork component still receives `artworkMoves`; global motion, per-visit freeze, sheet/exit, system Reduce Motion and scene/visibility controls remain in force. No session/persistence/navigation changes or new timers/resources were introduced. The explicit Show Text and exit controls remain outside the decorative background. This removes the source condition responsible for the blank hidden-text screen without enabling graphics behind accessibility-size reading text.
+- `project.yml` and both project build configurations now specify `CURRENT_PROJECT_VERSION = 3`, with `MARKETING_VERSION = 1.0.0`. Existing app/extension Info.plist substitutions share those values. This appropriately distinguishes the patch from measured build 2; build-2 performance/soak results are not relabeled as build-3 results.
+
+Confirmed no diff to PresenceField, PresenceLight.metal, App/Services or Shared/Core relative to the stated base. No simulator/device operation or build was performed. The prepared standalone package smoke runner remains applicable and was not edited.
+
+| Follow-up input | SHA-256 |
+| --- | --- |
+| App/UI/RootView.swift | `5f8eed08c708d9f5709e11d7ae102128f3d9720d7bfef8ef02089d369b105252` |
+| App/UI/PracticeView.swift | `0f2ba1ac3a861d8fa1285bc66ec5c2311fdc7cd83d2cc6f1c3cd1b4f87bb3762` |
+| project.yml | `b5a865aed55cb65d89698792da34feb902c4adfde104261af1b461bdadfcfe68` |
+| NowMindful.xcodeproj/project.pbxproj | `cf4bdbaa6a8e08f4dd5c334a3294fe8ca95919e670d31358f98fc60c85c751b3` |

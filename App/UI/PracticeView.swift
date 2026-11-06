@@ -55,7 +55,7 @@ struct PracticeView: View {
             .background {
                 ZStack {
                     palette.ground
-                    if !typeSize.isAccessibilitySize {
+                    if !typeSize.isAccessibilitySize || !session.textVisible {
                         PresenceField(family: practice.family, presentation: .immersion,
                                       animated: artworkMoves, reaction: fieldReaction)
                             .overlay(alignment: .top) {
