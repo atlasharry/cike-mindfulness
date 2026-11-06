@@ -33,12 +33,13 @@ struct PrimaryButton: View {
 }
 
 struct ReadingBlock: View {
+    @Environment(\.colorScheme) private var scheme
     let title: String
     let text: String
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text(title).font(.title3.weight(.semibold))
-            Text(text).font(.body).lineSpacing(6).foregroundStyle(.secondary)
+            Text(text).font(.body).lineSpacing(6).foregroundStyle(PaperPalette(scheme).secondary)
         }.frame(maxWidth: .infinity, alignment: .leading)
     }
 }

@@ -21,5 +21,9 @@ Seeing the phone is a quiet invitation to return to the present. The lock-screen
 Book metadata and author/publisher materials for Real Happiness at Work, The Miracle of Mindfulness, and Work: How to Find Joy and Meaning in Each Hour of the Day. Full books not read. Research links in docs/research.md. Original adaptations, no fabricated quotes/pages/clinical outcomes.
 ## Product Principles
 Quiet visibility; noticing and gentle return; calm not obligatory; motion recedes into life; evidence bounded; local/offline privacy.
+
+## Approved Motion Revision
+
+The user explicitly requested both Apple Watch Mindfulness-inspired modalities: translucent opening/closing petals and flowing colored light/clouds, used by different practices. Implement original native animation (no copied Apple assets). Breath/hands/feet use distinct petal compositions; sound/sight/emotion use distinct luminous flow compositions. The interface remains quiet and native. Visual rhythms are invitations, not mandatory breathing cadence. Reduce Motion and background pause remain required.
 ## Accessibility & Inclusion
 Dynamic Type, VoiceOver, high contrast, dark appearance, Reduce Motion,44pt targets. Natural breathing, no pace/holds. Every practice can stop or change.

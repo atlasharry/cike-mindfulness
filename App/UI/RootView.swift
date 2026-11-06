@@ -2,7 +2,6 @@ import SwiftUI
 
 struct RootView: View {
     @Bindable var model: AppModel
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         TabView(selection: $model.selectedTab) {
@@ -16,7 +15,7 @@ struct RootView: View {
                 .tabItem { Label("设置", systemImage: "slider.horizontal.3") }.tag(2)
                 .accessibilityIdentifier("tab.settings")
         }
-        .tint(PaperPalette(scheme).moss)
+        .tint(Color("AccentColor"))
         .preferredColorScheme(model.colorScheme)
         .sheet(item: $model.sheet, onDismiss: model.presentationDidDismiss) { sheet in
             NavigationStack {
@@ -31,7 +30,8 @@ struct RootView: View {
                 }
                 .toolbar { ToolbarItem(placement: .confirmationAction) { Button("完成") { model.sheet = nil }.accessibilityIdentifier("sheet.done") } }
             }
-            .tint(PaperPalette(scheme).moss)
+            .tint(Color("AccentColor"))
+            .preferredColorScheme(model.colorScheme)
             .onAppear { model.presentationDidAppear(.sheet(sheet)) }
         }
         .fullScreenCover(item: $model.cover, onDismiss: model.presentationDidDismiss) { destination in
@@ -42,7 +42,10 @@ struct RootView: View {
                     if let practice = model.catalog.routablePractice(id: id) { PracticeView(model: model, practice: practice) }
                 case .sheet: EmptyView()
                 }
-            }.onAppear { model.presentationDidAppear(destination) }
+            }
+            .tint(Color("AccentColor"))
+            .preferredColorScheme(model.colorScheme)
+            .onAppear { model.presentationDidAppear(destination) }
         }
         .alert("暂时无法打开", isPresented: Binding(get: { model.routeMessage != nil }, set: { if !$0 { model.routeMessage = nil } })) {
             Button("好") { model.routeMessage = nil }
@@ -58,25 +61,25 @@ struct NowView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                Text("不用多做什么，先回来一会儿。")
-                    .font(.body).foregroundStyle(palette.secondary).padding(.top, 8)
-                ContourField(family: model.suggestion.family)
-                    .frame(height: typeSize.isAccessibilitySize ? 180 : 242)
-                    .padding(.vertical, 8)
-                HStack(spacing: 8) {
-                    Image(systemName: model.suggestion.family.symbol)
-                    Text(model.suggestion.family.title)
-                    Text("·")
-                    Text("\(model.suggestion.durationSeconds) 秒")
-                }.font(.subheadline).foregroundStyle(palette.secondary).padding(.bottom, 12)
-                Text(model.suggestion.invitation)
-                    .font(.system(.largeTitle, design: .serif)).fontWeight(.medium)
-                    .fixedSize(horizontal: false, vertical: true).padding(.bottom, 10)
-                Text(model.suggestion.subtitle)
-                    .font(.body).lineSpacing(4).foregroundStyle(palette.secondary)
-                    .padding(.bottom, 24)
-                PrimaryButton(title: "开始这一刻") { model.start(model.suggestion) }
-                    .accessibilityIdentifier("home.start")
+                if typeSize.isAccessibilitySize {
+                    invitation.padding(.top, 8)
+                    startButton.padding(.bottom, 24)
+                    subtitle
+                    practiceMetadata
+                    ContourField(family: model.suggestion.family)
+                        .frame(height: 120).padding(.vertical, 8)
+                    Text("不用多做什么，先回来一会儿。")
+                        .font(.body).foregroundStyle(palette.secondary)
+                } else {
+                    Text("不用多做什么，先回来一会儿。")
+                        .font(.body).foregroundStyle(palette.secondary).padding(.top, 8)
+                    ContourField(family: model.suggestion.family)
+                        .frame(height: 242).padding(.vertical, 8)
+                    practiceMetadata
+                    invitation
+                    subtitle
+                    startButton
+                }
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: "circle.dotted").font(.title3).padding(.top, 3)
                     VStack(alignment: .leading, spacing: 5) {
@@ -117,9 +120,29 @@ struct NowView: View {
         }
         .background(palette.ground).foregroundStyle(palette.ink)
         .navigationTitle("此刻")
-        .toolbar { ToolbarItem(placement: .topBarTrailing) {
-            Text("此刻正念").font(.caption).foregroundStyle(palette.secondary).accessibilityHidden(true)
-        } }
+    }
+
+    private var invitation: some View {
+        Text(model.suggestion.invitation)
+            .font(.system(.largeTitle, design: .serif)).fontWeight(.medium)
+            .fixedSize(horizontal: false, vertical: true).padding(.bottom, 10)
+    }
+    private var subtitle: some View {
+        Text(model.suggestion.subtitle)
+            .font(.body).lineSpacing(4).foregroundStyle(palette.secondary)
+            .padding(.bottom, 24)
+    }
+    private var practiceMetadata: some View {
+        HStack(spacing: 8) {
+            Image(systemName: model.suggestion.family.symbol)
+            Text(model.suggestion.family.title)
+            Text("·")
+            Text("\(model.suggestion.durationSeconds) 秒")
+        }.font(.subheadline).foregroundStyle(palette.secondary).padding(.bottom, 12)
+    }
+    private var startButton: some View {
+        PrimaryButton(title: "开始这一刻") { model.start(model.suggestion) }
+            .accessibilityIdentifier("home.start")
     }
 }
 

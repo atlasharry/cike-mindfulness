@@ -12,7 +12,7 @@ struct LibraryView: View {
         List {
             Section {
                 Text("从一个感官，回到眼前。")
-                    .font(.body).foregroundStyle(.secondary).listRowSeparator(.hidden)
+                    .font(.body).foregroundStyle(PaperPalette(scheme).secondary).listRowSeparator(.hidden)
                 HStack {
                     Menu {
                         Button("全部练习") { family = nil }.accessibilityIdentifier("library.family.all")
@@ -26,7 +26,7 @@ struct LibraryView: View {
                 }.listRowSeparator(.hidden)
             }.listRowBackground(Color.clear)
             if filtered.isEmpty {
-                ContentUnavailableView("这里还没有练习", systemImage: "bookmark", description: Text(onlyFavorites ? "在练习中轻点收藏，留给下一次回来。也可以换一个分类。" : "换一个分类，再找一处落脚点。"))
+                ContentUnavailableView("这里还没有练习", systemImage: "bookmark", description: Text(onlyFavorites ? "在练习中轻点收藏，留给下一次回来。也可以换一个分类。" : "换一个分类，再找一处落脚点。").foregroundStyle(PaperPalette(scheme).secondary))
                     .listRowBackground(Color.clear)
             } else {
                 ForEach(filtered) { practice in
@@ -35,7 +35,7 @@ struct LibraryView: View {
                             ContourField(family: practice.family, animated: false).frame(width: 64, height: 76)
                             VStack(alignment: .leading, spacing: 7) {
                                 Text(practice.title).font(.headline).foregroundStyle(PaperPalette(scheme).ink)
-                                Text(practice.subtitle).font(.subheadline).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                                Text(practice.subtitle).font(.subheadline).foregroundStyle(PaperPalette(scheme).secondary).fixedSize(horizontal: false, vertical: true)
                                 HStack(spacing: 8) {
                                     Text("\(practice.family.title) · \(practice.durationSeconds) 秒")
                                     if model.preferences.favoriteIDs.contains(practice.id) { Image(systemName: "bookmark.fill").accessibilityLabel("已收藏") }

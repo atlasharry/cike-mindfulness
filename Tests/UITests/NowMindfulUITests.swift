@@ -87,7 +87,7 @@ final class NowMindfulUITests: XCTestCase {
         reveal(element("settings.privacy"))
         element("settings.privacy").tap()
         require("guide.privacy")
-        app.open(URL(string: "cikemindfulness://practice/hands-contact")!)
+        openWarmURL("cikemindfulness://practice/hands-contact")
         require("session.close")
         XCTAssertTrue(app.navigationBars["手心的接触"].exists)
         XCTAssertFalse(element("guide.privacy").exists)
@@ -99,7 +99,7 @@ final class NowMindfulUITests: XCTestCase {
     func testFirstOnboardingRouteWaitsForOnboardingDismissal() {
         launch(skipOnboarding: false)
         require("onboarding.skip")
-        app.open(URL(string: "cikemindfulness://practice/hands-contact")!)
+        openWarmURL("cikemindfulness://practice/hands-contact")
         require("session.close")
         XCTAssertTrue(app.navigationBars["手心的接触"].exists)
         XCTAssertFalse(element("onboarding.skip").exists)
@@ -119,6 +119,7 @@ final class NowMindfulUITests: XCTestCase {
         require("session.close")
         XCTAssertTrue(app.navigationBars["看看此刻"].exists)
         require("session.close").tap()
+        tab("练习")
         require("practice.hands-contact")
     }
 
@@ -128,7 +129,7 @@ final class NowMindfulUITests: XCTestCase {
         waitForElapsed(atLeast: 2, progress: require("session.progress"))
         require("session.evidence").tap()
         require("session.sources")
-        app.open(URL(string: "cikemindfulness://widget-guide")!)
+        openWarmURL("cikemindfulness://widget-guide")
         require("guide.widget")
         require("sheet.done").tap()
         tab("设置")
@@ -242,7 +243,9 @@ final class NowMindfulUITests: XCTestCase {
         tab("设置")
         let haptics = require("settings.haptics")
         XCTAssertEqual(haptics.value as? String, "0", "Haptic feedback is off by default.")
-        haptics.tap()
+        // SwiftUI exposes this Form toggle as a combined label/control row.
+        // Its midpoint is whitespace; the actual native switch is trailing.
+        haptics.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         XCTAssertEqual(haptics.value as? String, "1")
         require("settings.appearance").tap()
         app.buttons["深色"].tap()
@@ -293,6 +296,22 @@ final class NowMindfulUITests: XCTestCase {
         if reset { app.launchArguments.append("--reset-state") }
         if skipOnboarding { app.launchArguments.append("--skip-onboarding") }
         app.launchArguments += extraArguments
+    }
+
+    private func openWarmURL(_ string: String) {
+        // XCUIApplication.open(_:) launches the app anew. A warm-route test must
+        // send the URL through the system while retaining the existing process.
+        XCUIDevice.shared.system.open(URL(string: string)!)
+        let openLabel = NSPredicate(format: "label IN %@", ["打开", "Open"])
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let systemOpen = springboard.alerts.buttons.matching(openLabel).firstMatch
+        if systemOpen.waitForExistence(timeout: 3) {
+            systemOpen.tap()
+        } else {
+            let appOpen = app.alerts.buttons.matching(openLabel).firstMatch
+            if appOpen.exists { appOpen.tap() }
+        }
+        XCTAssertTrue(app.wait(for: .runningForeground, timeout: 8))
     }
 
     private func launch(reset: Bool = true, skipOnboarding: Bool = true, extraArguments: [String] = []) {

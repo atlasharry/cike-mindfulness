@@ -12,11 +12,11 @@ struct CompanionView: View {
                     .font(.system(.title, design: .serif)).fontWeight(.medium).accessibilityIdentifier("companion.introduction")
                 Text(model.suggestion.invitation).font(.title3).foregroundStyle(PaperPalette(scheme).moss)
                 Text("开启后，锁屏会显示一句练习邀请；支持灵动岛的设备会显示一个安静的符号，长按可展开提示。看见时，试着感受一下此刻，无需打开 App。")
-                    .font(.body).lineSpacing(6).foregroundStyle(.secondary)
+                    .font(.body).lineSpacing(6).foregroundStyle(PaperPalette(scheme).secondary)
                 if model.companion.isActive {
                     VStack(alignment: .leading, spacing: 8) {
                         Label("陪伴已开启", systemImage: "checkmark.circle").font(.headline).accessibilityIdentifier("companion.status")
-                        if let date = model.companion.endsAt { Text("将在 \(date.formatted(date: .omitted, time: .shortened)) 结束").foregroundStyle(.secondary) }
+                        if let date = model.companion.endsAt { Text("将在 \(date.formatted(date: .omitted, time: .shortened)) 结束").foregroundStyle(PaperPalette(scheme).secondary) }
                     }
                     Button(role: .destructive) { perform { await model.companion.end() } } label: { Text("结束陪伴").frame(maxWidth: .infinity, minHeight: 48) }
                         .buttonStyle(.bordered).disabled(busy).accessibilityIdentifier("companion.end")
@@ -26,11 +26,11 @@ struct CompanionView: View {
                     }.disabled(busy || !model.companion.isSupported).accessibilityIdentifier("companion.start")
                     if !model.companion.isSupported {
                         Text("当前设备或系统设置未允许实时活动。你仍可以使用锁屏小组件，或直接开始练习。")
-                            .font(.subheadline).foregroundStyle(.secondary).accessibilityIdentifier("companion.status")
+                            .font(.subheadline).foregroundStyle(PaperPalette(scheme).secondary).accessibilityIdentifier("companion.status")
                     }
                 }
                 if let error = model.companion.errorMessage {
-                    Label(error, systemImage: "exclamationmark.circle").font(.subheadline).foregroundStyle(.secondary)
+                    Label(error, systemImage: "exclamationmark.circle").font(.subheadline).foregroundStyle(PaperPalette(scheme).secondary)
                         .accessibilityIdentifier("companion.error")
                 }
                 Divider()
@@ -55,7 +55,7 @@ struct WidgetGuideView: View {
                 Text("每次点亮屏幕，\n都有一个回来的入口。")
                     .font(.system(.title, design: .serif)).fontWeight(.medium)
                 Text("把「此刻正念」放在锁屏。只读一句提醒，也已经足够。")
-                    .font(.body).lineSpacing(6).foregroundStyle(.secondary)
+                    .font(.body).lineSpacing(6).foregroundStyle(PaperPalette(scheme).secondary)
                 Divider()
                 guideStep("1", title: "长按锁屏", detail: "解锁 iPhone 后，在锁屏空白处长按，选择「自定」。").accessibilityIdentifier("widgetGuide.instructions")
                 guideStep("2", title: "选择锁定屏幕", detail: "轻点时间下方的小组件区域，打开小组件列表；若想添加单行版本，轻点日期旁的区域。")
@@ -70,12 +70,13 @@ struct WidgetGuideView: View {
     private func guideStep(_ number: String, title: String, detail: String) -> some View {
         HStack(alignment: .top, spacing: 18) {
             Text(number).font(.title2.monospacedDigit()).foregroundStyle(PaperPalette(scheme).moss).frame(width: 28)
-            VStack(alignment: .leading, spacing: 8) { Text(title).font(.headline); Text(detail).font(.body).lineSpacing(5).foregroundStyle(.secondary) }
+            VStack(alignment: .leading, spacing: 8) { Text(title).font(.headline); Text(detail).font(.body).lineSpacing(5).foregroundStyle(PaperPalette(scheme).secondary) }
         }.accessibilityElement(children: .combine)
     }
 }
 
 struct EvidenceView: View {
+    @Environment(\.colorScheme) private var scheme
     let catalog: PracticeCatalog
     var body: some View {
         List {
@@ -87,7 +88,7 @@ struct EvidenceView: View {
                 Text("书籍提供练习理念与灵感；研究提供相关背景。这里的 20–60 秒原创改写，并不是对书中练习的逐字转述，也没有被单独验证为有效的治疗方法。")
                     .lineSpacing(5)
                 Text("应用参考了可核验的书籍信息、作者与出版社材料，未据此声称通读原书，也不提供未经核实的引文或页码。")
-                    .font(.subheadline).foregroundStyle(.secondary)
+                    .font(.subheadline).foregroundStyle(PaperPalette(scheme).secondary)
             }
             Section("书籍、研究与指导") {
                 ForEach(catalog.sources) { source in NavigationLink { SourceDetailView(source: source) } label: { SourceRow(source: source) } }
@@ -116,18 +117,20 @@ struct PracticeSourcesView: View {
 }
 
 struct SourceRow: View {
+    @Environment(\.colorScheme) private var scheme
     let source: SourceReference
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(source.title).font(.headline)
-            Text("\(source.author) · \(source.year)").font(.subheadline).foregroundStyle(.secondary)
+            Text("\(source.author) · \(source.year)").font(.subheadline).foregroundStyle(PaperPalette(scheme).secondary)
             Text(source.kind == "book" ? "书籍 · 练习灵感" : source.kind == "research" ? "研究 · 背景证据" : "指导材料")
-                .font(.caption).foregroundStyle(.secondary)
+                .font(.caption).foregroundStyle(PaperPalette(scheme).secondary)
         }.padding(.vertical, 6)
     }
 }
 
 struct SourceDetailView: View {
+    @Environment(\.colorScheme) private var scheme
     let source: SourceReference
     var body: some View {
         List {
@@ -136,7 +139,7 @@ struct SourceDetailView: View {
             Section("不能据此推断") { Text(source.limitation).lineSpacing(5) }
             if let url = URL(string: source.url), ["https", "http"].contains(url.scheme ?? "") {
                 Section { Link(destination: url) { Label("打开原始来源", systemImage: "arrow.up.right.square").frame(minHeight: 44) } }
-                footer: { Text("将在浏览器中打开外部网页。") }
+                footer: { Text("将在浏览器中打开外部网页。").foregroundStyle(PaperPalette(scheme).secondary) }
             }
         }.navigationTitle("来源详情").navigationBarTitleDisplayMode(.inline)
     }

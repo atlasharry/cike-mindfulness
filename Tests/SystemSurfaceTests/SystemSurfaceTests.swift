@@ -78,6 +78,15 @@ final class SystemSurfaceTests: XCTestCase {
         revealNotificationCenter()
         capture("activity-04-notification-center-lockscreen-host-candidate")
         attachText("Notification Center accessibility tree", springboard.debugDescription)
+        // iOS asks once inside the activity card. Accept only this app's
+        // Live Activity prompt, then inspect the normal authorized card.
+        if hasSystemText("允许此刻正念的实时活动", timeout: 1),
+           let allow = firstSystemElement(labels: ["允许", "Allow"], timeout: 2) {
+            allow.tap()
+            settle()
+            capture("activity-04b-authorized-lockscreen-card")
+            attachText("Authorized lock-screen activity tree", springboard.debugDescription)
+        }
         let lockCardExposed = hasSystemText("陪伴至", timeout: 3)
         attachText("Lock-screen host observation", lockCardExposed
                    ? "The system exposed the Live Activity lock-screen card text 陪伴至 in Notification Center. This is the simulator lock-screen host, not a hardware-locked phone test."
@@ -105,6 +114,10 @@ final class SystemSurfaceTests: XCTestCase {
         revealNotificationCenter()
         capture("widget-01-notification-center-entry")
         attachText("Widget placement initial system tree", springboard.debugDescription)
+        if installedAccessory.exists && !springboard.buttons["posterboard-customize-button"].exists {
+            capture("widget-already-installed-in-lockscreen")
+            return
+        }
 
         springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.43))
             .press(forDuration: 1.6)
@@ -126,10 +139,18 @@ final class SystemSurfaceTests: XCTestCase {
         capture("widget-04-lockscreen-editor-candidate")
         attachText("Lock-screen editor system tree", springboard.debugDescription)
 
-        guard let addWidgets = firstSystemElement(labels: ["Add Widgets", "ADD WIDGETS", "添加小组件", "添加小部件"], timeout: 4) else {
-            throw XCTSkip("Customization opened, but the accessory picker entry was not identifiable. Actual accessory placement remains unverified.")
+        if let addWidgets = firstSystemElement(labels: ["Add Widgets", "ADD WIDGETS", "添加小组件", "添加小部件"], timeout: 4) {
+            addWidgets.tap()
+        } else {
+            // On iOS27 the visible reticle is reported non-hittable even though
+            // its native screenshot and accessibility frame agree. Use a public
+            // coordinate tap at that observed button's center, then verify picker.
+            let reticle = springboard.buttons.matching(identifier: "grouped-widgets-reticle-view").firstMatch
+            guard reticle.exists, !reticle.frame.isEmpty else {
+                throw XCTSkip("Customization opened, but no accessory reticle was found. Placement remains unverified.")
+            }
+            reticle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         }
-        addWidgets.tap()
         settle()
         capture("widget-05-genuine-accessory-picker")
         attachText("Accessory picker system tree", springboard.debugDescription)
@@ -150,8 +171,9 @@ final class SystemSurfaceTests: XCTestCase {
         attachText("NowMindful accessory gallery system tree", springboard.debugDescription)
         // The native extension declares kind MindfulInvitation, display name 此刻的邀请.
         // An accessibility-exposed widget preview can be tapped without private prefs.
-        let previews = springboard.descendants(matching: .any).matching(
-            NSPredicate(format: "label CONTAINS %@", "此刻正念，")
+        let previews = springboard.buttons.matching(
+            NSPredicate(format: "label CONTAINS %@ AND (value CONTAINS %@ OR value CONTAINS %@)",
+                        "此刻正念", "矩形", "Rectangular")
         )
         let preview = previews.allElementsBoundByIndex.first { $0.isHittable }
         guard let preview else {
@@ -162,19 +184,65 @@ final class SystemSurfaceTests: XCTestCase {
         capture("widget-07-after-preview-insertion-attempt")
         attachText("After widget insertion attempt", springboard.debugDescription)
         if let close = firstSystemElement(labels: ["Close", "关闭"], timeout: 2) { close.tap() }
+        // Closing the app-specific gallery reveals the general widget picker.
+        // Dismiss that native sheet using its observed grabber before saving.
+        let grabber = springboard.buttons.matching(NSPredicate(format: "label IN %@", ["表单控制柄", "Sheet Grabber"])).firstMatch
+        if grabber.waitForExistence(timeout: 2) {
+            grabber.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5))
+                .press(forDuration: 0.1, thenDragTo: springboard.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.98)))
+            settle()
+        }
         if let done = firstSystemElement(labels: ["Done", "完成"], timeout: 3) {
             done.tap()
             settle()
         }
+        leaveWallpaperSwitcherIfPresent()
         capture("widget-08-after-editor-done-attempt")
         attachText("Final widget placement system tree", springboard.debugDescription)
         if firstSystemElement(labels: ["Done", "完成", "Add Widgets", "添加小组件", "Customize", "自定"], timeout: 1) != nil {
             throw XCTSkip("Wallpaper/widget editing controls remain visible. The gallery or editor may still be open, so actual placement is not certified.")
         }
-        guard hasSystemText("此刻正念，", timeout: 3) else {
+        guard installedAccessory.waitForExistence(timeout: 3) else {
             throw XCTSkip("The picker and insertion gesture ran, but the final accessory was not identified in the system host. Review native captures before reporting placement.")
         }
         attachText("Widget observation", "The system host exposed a 此刻正念 accessory accessibility label after native picker insertion. Inspect the final screenshot to confirm the editor is dismissed and the widget is actually placed; this is not a physical-phone lock-screen test.")
+    }
+
+    func testInstalledAccessoryOpensPracticeAndSurvivesAppTermination() throws {
+        app.launch()
+        XCTAssertTrue(appElement("home.start").waitForExistence(timeout: 10))
+        XCUIDevice.shared.press(.home)
+        revealNotificationCenter()
+        leaveWallpaperSwitcherIfPresent()
+        guard installedAccessory.waitForExistence(timeout: 5) else {
+            capture("widget-installed-precondition-missing")
+            throw XCTSkip("Run the native accessory placement scenario first; no installed widget is currently visible.")
+        }
+        capture("widget-09-installed-lockscreen")
+        attachText("Installed accessory host tree", springboard.debugDescription)
+        installedAccessory.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        XCTAssertTrue(appElement("session.close").waitForExistence(timeout: 12), "The actual system widget must open a practice.")
+        capture("widget-10-opened-actual-practice")
+        appElement("session.close").tap()
+        app.terminate()
+        XCUIDevice.shared.press(.home)
+        revealNotificationCenter()
+        XCTAssertTrue(installedAccessory.waitForExistence(timeout: 5), "The lock-screen widget must remain after its app process terminates.")
+        capture("widget-11-persists-with-app-terminated")
+    }
+
+    private var installedAccessory: XCUIElement {
+        springboard.buttons.matching(identifier: "com.local.cikemindfulness.widgets:MindfulInvitation").firstMatch
+    }
+
+    private func leaveWallpaperSwitcherIfPresent() {
+        if springboard.buttons["posterboard-customize-button"].exists {
+            let wallpaper = springboard.cells.matching(NSPredicate(format: "identifier BEGINSWITH %@", "posterboard-posteruuid-")).firstMatch
+            if wallpaper.exists {
+                wallpaper.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.4)).tap()
+                settle()
+            }
+        }
     }
 
     private func appElement(_ identifier: String) -> XCUIElement {
@@ -211,9 +279,11 @@ final class SystemSurfaceTests: XCTestCase {
 
     private func firstSystemElement(labels: [String], timeout: TimeInterval) -> XCUIElement? {
         let predicate = NSPredicate(format: "label IN %@", labels)
-        let element = springboard.descendants(matching: .any).matching(predicate).firstMatch
-        guard element.waitForExistence(timeout: timeout), element.isHittable else { return nil }
-        return element
+        let matches = springboard.descendants(matching: .any).matching(predicate)
+        guard matches.firstMatch.waitForExistence(timeout: timeout) else { return nil }
+        // The wallpaper editor exposes both the backing reticle and the front
+        // button with the same label. Choose the visible interactive instance.
+        return matches.allElementsBoundByIndex.first { $0.isHittable }
     }
 
     private func hasSystemText(_ text: String, timeout: TimeInterval) -> Bool {

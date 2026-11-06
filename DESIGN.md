@@ -12,6 +12,8 @@ Spacing4/8/12/16/24/32/48; native safe areas. Components native List/Form, sheet
 ## First screen
 Native title 此刻. One quiet sentence, dominant original contour artwork, a concrete suggested invitation and single primary action 开始这一刻. Secondary companion strip and widget-placement help, then recent history if present. No fake activity stats, badges, streaks, or empty chart.
 ## Motion
+
+User revision: replace line-only practice artwork with two original native motion families inspired by Apple Watch Mindfulness: layered luminous petals for breath/hands/feet, and flowing colored light for sound/sight/emotion. Preserve warm-paper native UI; allow richer aqua/teal/blue/amber within the artwork. Final token/documentation pass must describe the implemented revision rather than the earlier line-only seed below.
 Hands: two gentle contact contours. Feet: layered grounding bands. Sound: spatially separated wave arcs. Sight: a drifting aperture/light panel. Breath: quiet unconstrained flowing field, no timed inhale/exhale cue. Emotion: moving paths that coexist instead of being forced to disappear.
 Animations stop/pause in background and simplify to static compositions for Reduce Motion. Readable instruction always in front of decorative motion. No audio.
 ## Cross-surface

@@ -1,0 +1,18 @@
+# Independent native visual review
+
+First pass inspected25nativecaptures plus evidence/privacy/guidance attachments. Disposition:fix; preserveexistingidentity,no rebuild.
+
+## Findings
+1. SE3AXXXL practice: decoration,metadata,andtwofixedactions pushedtimedinstructionbelowfold. Needinstruction-firstlayout,onefixedpauseaction,andreadablehomeinvitation/startbeforeart.
+2. AppforceddarkwhileOSlight useddarkmosstintforPicker≈2.42:1. Needresolveeffectiveappearanceatrootandmodalcontexts.
+3. Bodysubtitlesandfootersonpaper usedsystemsecondary≈3.92:1/3.31:1. UsevalidatedPaperPalette.secondary≈5.44:1light.
+4. RemoveinertHomebrandtoolbarglasspill.
+
+## Firstpasspositivefindings
+Consistentwarmpaper/ink/mossidentity; sixdistinctcoherentmathlineworks; clearregular-sizepracticeactions; nativecontrols; sourcescienceboundariesclear. Realcompact/expanded/authorizedlockscreenLiveActivitycapturesvalid.
+
+## Fixbatch
+ImplementedbyUIagent;reportdocs/reports/visual-fixes.md. Postfix13AppUItestspassed0fail/skip. SmallSE3AXXXL/ReduceMotioncaptureassertsfullinstructionframeabovefixedpauseandpasses. ActualrectangularWidgetKitaccessoryinstalled,tapopenspractice,persistsafterappprocessends;capturedseparatelyfromLiveActivity.
+
+## Pending
+Secondboundedvisualverdictonchangedareas andnativeinlineaccessoryverification. Physicaldevice/haptics/AlwaysOn/VoiceOvergesturevalidationdeferred.
