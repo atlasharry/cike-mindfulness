@@ -33,3 +33,7 @@
 - [ ] 独立动效复核后安装到预览模拟器，交付当前版本的实际录屏和来源。真机触感另验。
 
 分工：艺术文件与PresenceRhythm由field_artist负责；UI文件由native_ui负责；偏好／设置／触感服务由core负责；MotionDriver只有经诊断证实生命周期缺陷才修改。Root负责整合、生成工程、原生构建和验收。各自文件不交叉改写。
+
+## 参考边界
+
+Apple 的[正念使用指南](https://support.apple.com/en-mide/guide/watch/apd371dfe3d7/watchos)以图形扩大／缩小表达呼吸，并提供触感设置。本项目借鉴这种可感知的连续变化，但保持无计时、自主呼吸，不复制其素材或宣称同等效果。[Core Haptics 官方说明](https://developer.apple.com/documentation/corehaptics/preparing-your-app-to-play-haptics)说明硬件支持与中断处理；本次模拟器验证不等于真机触感验收。

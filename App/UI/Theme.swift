@@ -39,9 +39,45 @@ struct PrimaryButton: View {
             .padding(.horizontal, 8)
             .frame(minHeight: 32)
         }
-        .buttonStyle(.borderedProminent)
-        .buttonBorderShape(.capsule)
-        .controlSize(.large)
+        .buttonStyle(FastPressStyle(surface: .accent))
+    }
+}
+
+enum InteractionMotion {
+    static let press = Animation.easeOut(duration: 0.12)
+    static let reading = Animation.easeOut(duration: 0.16)
+    static let selection = Animation.spring(duration: 0.4, bounce: 0.14)
+    static let list = Animation.spring(duration: 0.34, bounce: 0.08)
+}
+
+/// Native Button semantics with immediate, bounded visual acknowledgement.
+/// No gesture recognizer competes with a ScrollView or delays the action.
+struct FastPressStyle: ButtonStyle {
+    enum Surface { case plain, accent, tinted }
+    var surface: Surface = .plain
+    var pressedScale: CGFloat = 0.96
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.isEnabled) private var isEnabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        let opacity = isEnabled ? (configuration.isPressed ? 0.78 : 1.0) : 0.45
+        let scale: CGFloat = configuration.isPressed && !reduceMotion ? pressedScale : 1
+        return configuration.label
+            .padding(.horizontal, surface == .plain ? 0 : 20)
+            .padding(.vertical, surface == .accent ? 14 : surface == .tinted ? 8 : 0)
+            .frame(minHeight: surface == .plain ? nil : 44)
+            .background {
+                if surface == .accent {
+                    Capsule().fill(PaperPalette(scheme).accent)
+                } else if surface == .tinted {
+                    Capsule().fill(PaperPalette(scheme).accent.opacity(scheme == .dark ? 0.16 : 0.10))
+                }
+            }
+            .animation(InteractionMotion.press) { label in
+                label.opacity(opacity).scaleEffect(scale)
+            }
+            .contentShape(Rectangle())
     }
 }
 

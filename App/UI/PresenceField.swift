@@ -4,17 +4,19 @@ enum FieldPresentation {
     case invitation, immersion, miniature
 }
 
-/// Original, decorative light. The timeline owns all scene/visibility/accessibility gates.
-/// No part of the artwork describes a breathing cadence or measures a practice.
+/// Original moving light. The timeline owns scene/visibility/accessibility gates.
+/// The visible breath cycle may drive opt-in feedback; it never measures a practice.
 struct PresenceField: View {
     let family: PracticeFamily
     var presentation: FieldPresentation = .invitation
     var animated = true
     var reaction = 0
+    var onBreathPhase: ((Bool) -> Void)? = nil
 
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var responseOrigin: TimeInterval?
+    @State private var wakeOrigin: TimeInterval?
     @State private var responseClock = MotionDriver()
     @State private var visible = false
     @Environment(\.scenePhase) private var scenePhase
@@ -25,10 +27,11 @@ struct PresenceField: View {
 
     var body: some View {
         MotionTimeline(animated: animated && presentation != .miniature,
-                       frameInterval: presentation == .invitation ? 1.0 / 20 : 1.0 / 30) { elapsed in
+                       frameInterval: presentation == .immersion ? 1.0 / 60 : 1.0 / 30) { elapsed in
+            let breath = PresenceRhythm.breath(at: elapsed)
             GeometryReader { geometry in
                 let layout = FieldLayout(size: geometry.size, presentation: presentation, family: family)
-                let phase = FieldPhase(time: elapsed)
+                let phase = FieldPhase(time: elapsed, wake: wakeProgress)
                 let response = responseAmount
                 ZStack {
                     Rectangle()
@@ -41,7 +44,7 @@ struct PresenceField: View {
                             .float(Float(family.fieldIndex)),
                             .float(scheme == .dark ? 1 : 0),
                             .float(presentation == .miniature ? 0.68 : 1),
-                            .float(Float(response))
+                            .float(Float(response)), .float(Float(phase.wake))
                         ))
                     if family.hasMembranes {
                         Canvas { context, _ in
@@ -65,12 +68,22 @@ struct PresenceField: View {
                     }
                 }
             }
+            .onChange(of: breath.halfCycle) { previous, current in
+                // This observes the sample actually supplied to this frame, outside
+                // Canvas/Metal. No initial event and no skipped-boundary catch-up.
+                guard family == .breath, visible, motionPermitted,
+                      current > previous, current - previous == 1,
+                      let wakeOrigin,
+                      responseClock.time() - wakeOrigin >= PresenceRhythm.wakeDuration else { return }
+                onBreathPhase?(breath.isOpening)
+            }
         }
         .accessibilityHidden(true)
         .allowsHitTesting(false)
         .onAppear {
             visible = true
             responseClock.setRunning(motionPermitted)
+            beginWake()
         }
         .onDisappear {
             visible = false
@@ -78,6 +91,10 @@ struct PresenceField: View {
         }
         .onChange(of: motionPermitted) { _, allowed in
             responseClock.setRunning(visible && allowed)
+            if allowed { beginWake() }
+        }
+        .onChange(of: family) { _, _ in
+            beginWake()
         }
         .onChange(of: reaction) { _, _ in
             guard motionPermitted, visible else { return }
@@ -85,10 +102,21 @@ struct PresenceField: View {
         }
     }
 
+    private func beginWake() {
+        guard visible, motionPermitted else { return }
+        wakeOrigin = responseClock.time()
+    }
+
+    private var wakeProgress: Double {
+        guard let wakeOrigin else { return 1 }
+        let x = min(1, max(0, (responseClock.time() - wakeOrigin) / PresenceRhythm.wakeDuration))
+        return 1 - pow(1 - x, 3)
+    }
+
     /// One broad light response after a deliberate action; never a looping pulse.
     /// Its clock shares the same gates as the main timeline, including phase-preserving pause.
     private var responseAmount: Double {
-        guard !reduceMotion, let origin = responseOrigin else { return 0 }
+        guard let origin = responseOrigin else { return 0 }
         let age = max(0, responseClock.time() - origin)
         guard age < 3.8 else { return 0 }
         let x = age / 3.8
@@ -139,10 +167,14 @@ private struct FieldLayout {
 /// float precision drift, frame counter, random seed, timer, or large-period discontinuity.
 private struct FieldPhase {
     let values: [Double]
-    init(time: TimeInterval) {
+    let breath: PresenceRhythm.BreathSample
+    let wake: Double
+    init(time: TimeInterval, wake: Double) {
         let safe = time.isFinite ? max(0, time) : 0
-        values = [0.041, 0.067, 0.089, 0.113, 0.139, 0.173, 0.197, 0.229]
-            .map { (safe * $0).truncatingRemainder(dividingBy: 2 * .pi) }
+        values = [8.0, 7.2, 6.4, 9.1, 7.6, 6.8, 8.8, 10.0]
+            .map { safe.truncatingRemainder(dividingBy: $0) / $0 * 2 * .pi }
+        breath = PresenceRhythm.breath(at: safe)
+        self.wake = min(1, max(0, wake))
     }
     var shaderA: Shader.Argument { .float4(values[0], values[1], values[2], values[3]) }
     var shaderB: Shader.Argument { .float4(values[4], values[5], values[6], values[7]) }
@@ -261,12 +293,51 @@ private struct MembraneField {
         }
         return shells.enumerated().map { index, original in
             var shell = original
-            // Independent local orientation and curvature; there is no global opening scale.
-            shell.angle += phase.wave(index, offset: shell.seed) * 0.045
-            shell.tilt += phase.wave(index + 3, offset: shell.seed * 0.8) * 0.065
-            shell.curl += phase.wave(index + 5, offset: shell.seed * 1.2) * 0.018
-            shell.x += phase.wave(index + 2, offset: shell.seed) * 0.007
-            shell.y += phase.wave(index + 4, offset: shell.seed) * 0.006
+            if family == .breath {
+                // One clearly visible 8s expansion/contraction, with each face also
+                // fanning and turning out of its closed edge-on configuration.
+                let open = phase.breath.openingAmount
+                let expansion = 0.72 + 0.38 * open
+                shell.x *= 0.52 + 0.90 * open
+                shell.y *= 0.52 + 0.90 * open
+                shell.length *= expansion
+                shell.width *= 0.85 + 0.25 * open
+                shell.angle += (open - 0.5) * (index >= 10 ? -0.32 : 0.40)
+                shell.tilt += (1 - open) * 0.64
+                shell.curl += (1 - open) * 0.13
+            } else if family == .hands {
+                // The roots approach, then the two unequal fans unfold away from
+                // their contact. This changes their relation, not merely their size.
+                let open = (1 - cos(phase.values[1])) / 2
+                let side = index < 5 ? -1.0 : 1.0
+                let finger = Double(index % 5)
+                shell.x += side * open * 0.10
+                shell.y += (1 - open) * 0.035
+                shell.angle += side * (open - 0.35) * (0.48 + finger * 0.025)
+                shell.length *= 0.80 + 0.26 * open
+                shell.width *= 0.70 + 0.35 * open
+                shell.tilt += (1 - open) * 0.47
+                shell.curl += (1 - open) * 0.11
+            } else {
+                // A rolling support travels through the rear faces into the broad
+                // foreground bowl. Its attachment stays low; the faces rock in depth.
+                let roll = sin(phase.values[2] - Double(index) * 0.56)
+                let transfer = cos(phase.values[2] - Double(index) * 0.56)
+                shell.angle += roll * (index == 5 ? 0.13 : 0.21)
+                shell.tilt += transfer * 0.28
+                shell.curl += roll * 0.07
+                shell.length *= 0.97 + transfer * 0.08
+                shell.width *= 0.95 + roll * 0.13
+                shell.x += roll * (index == 5 ? 0.025 : 0.045)
+                if index != 5 { shell.y += transfer * 0.025 }
+            }
+            // A half-second authored unfurl is independent of the ongoing cycle and
+            // reruns on permitted entry/foreground. It also freezes under every gate.
+            shell.length *= 0.82 + 0.18 * phase.wake
+            shell.width *= 0.52 + 0.48 * phase.wake
+            shell.tilt += (1 - phase.wake) * 0.30
+            shell.angle += (1 - phase.wake) * (index.isMultiple(of: 2) ? -0.12 : 0.12)
+            shell.tilt = min(1.27, max(0.08, shell.tilt))
             return shell
         }
     }
@@ -320,7 +391,8 @@ private struct MembraneField {
             .init(color: pearl.opacity((dark ? 0.37 : 0.57) + response * 0.10), location: 0),
             .init(color: light.opacity(dark ? 0.15 : 0.25), location: 0.43),
             .init(color: color.opacity(0), location: 1)
-        ]), center: q(0.78, -0.32), startRadius: 0, endRadius: layout.scale * shell.length * 0.86))
+        ]), center: q(0.74 + phase.wave(5, offset: shell.seed) * 0.10, -0.32),
+                                    startRadius: 0, endRadius: layout.scale * shell.length * 0.86))
 
         // Curved inner reflection. This is an open, broad caustic, not an outline or vein.
         inside.opacity *= shell.edgeStrength

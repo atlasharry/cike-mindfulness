@@ -55,6 +55,7 @@ struct RootView: View {
 
 struct NowView: View {
     @Bindable var model: AppModel
+    @Namespace private var familySelectionNamespace
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -65,6 +66,7 @@ struct NowView: View {
     private var fieldAnimated: Bool {
         model.preferences.motionEnabled && model.selectedTab == 0 && model.presentation.current == nil
     }
+    private var fieldHandoffAllowed: Bool { !reduceMotion && model.preferences.motionEnabled }
 
     var body: some View {
         GeometryReader { geometry in
@@ -89,8 +91,6 @@ struct NowView: View {
                                     .accessibilityHidden(true)
                             }
                         }
-                        .id(model.suggestion.id)
-                        .transition(.opacity)
                         .accessibilitySortPriority(2)
                     PrimaryButton(title: "留在这里") { model.start(model.suggestion) }
                         .padding(.top, 24)
@@ -109,9 +109,19 @@ struct NowView: View {
             }
             .background {
                 if !typeSize.isAccessibilitySize {
-                    PresenceField(family: model.suggestion.family, presentation: .invitation, animated: fieldAnimated)
-                        .id(model.suggestion.family)
-                        .transition(.opacity)
+                    let handoffAllowed = fieldHandoffAllowed
+                    ZStack {
+                        PresenceField(family: model.suggestion.family, presentation: .invitation, animated: fieldAnimated)
+                            .keyframeAnimator(initialValue: CGFloat.zero, trigger: model.suggestion.family) { field, displacement in
+                                field
+                                    .offset(x: handoffAllowed ? displacement * 20 : 0,
+                                            y: handoffAllowed ? displacement * 10 : 0)
+                                    .opacity(handoffAllowed ? 1 - displacement * 0.35 : 1)
+                            } keyframes: { _ in
+                                LinearKeyframe(CGFloat(1), duration: 0.01)
+                                CubicKeyframe(CGFloat(0), duration: 0.39)
+                            }
+                    }
                         .overlay(alignment: .top) {
                             LinearGradient(stops: [
                                 .init(color: palette.ground, location: 0),
@@ -119,6 +129,7 @@ struct NowView: View {
                                 .init(color: palette.ground.opacity(0), location: 0.69)
                             ], startPoint: .top, endPoint: .bottom)
                         }
+                        .clipped()
                 }
             }
         }
@@ -147,7 +158,7 @@ struct NowView: View {
             .frame(minHeight: 44)
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FastPressStyle(pressedScale: 0.985))
         .accessibilityValue(model.companion.isActive ? "陪伴已开启" : "查看小组件与陪伴")
         .accessibilityIdentifier("home.companion")
     }
@@ -168,26 +179,34 @@ struct NowView: View {
             LinearGradient(colors: [palette.ground.opacity(0), palette.ground.opacity(0.94), palette.ground], startPoint: .top, endPoint: .bottom)
                 .padding(.horizontal, -28).padding(.top, -28).padding(.bottom, -24)
         }
+        .animation(reduceMotion ? nil : InteractionMotion.selection, value: model.suggestion.family)
     }
 
     @ViewBuilder private var familyButtons: some View {
         ForEach(PracticeFamily.allCases) { family in
             let selected = model.suggestion.family == family
             Button {
-                withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.26)) { model.selectFamily(family) }
+                guard !selected else { return }
+                model.selectFamily(family)
             } label: {
                 VStack(spacing: 7) {
                     Image(systemName: family.symbol).font(.body)
+                        .scaleEffect(selected && !reduceMotion ? 1.16 : 1)
                     Text(family.title).font(.caption)
                 }
                 .padding(.vertical, 10)
                 .frame(maxWidth: .infinity, minHeight: 62)
                 .foregroundStyle(selected ? palette.accent : palette.secondary)
-                .background(selected ? palette.accent.opacity(scheme == .dark ? 0.13 : 0.08) : .clear,
-                            in: RoundedRectangle(cornerRadius: 15, style: .continuous))
+                .background {
+                    if selected {
+                        RoundedRectangle(cornerRadius: 15, style: .continuous)
+                            .fill(palette.accent.opacity(scheme == .dark ? 0.18 : 0.12))
+                            .matchedGeometryEffect(id: "selected-family", in: familySelectionNamespace)
+                    }
+                }
                 .contentShape(RoundedRectangle(cornerRadius: 15))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(FastPressStyle(pressedScale: 0.93))
             .accessibilityLabel(family.title)
             .accessibilityAddTraits(selected ? .isSelected : [])
             .accessibilityIdentifier("home.family.\(family.rawValue)")

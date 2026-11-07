@@ -26,15 +26,19 @@ struct LibraryView: View {
                     } label: {
                         HStack(spacing: 6) {
                             Text(family?.title ?? "全部练习")
+                                .contentTransition(.opacity)
+                                .animation(reduceMotion ? nil : InteractionMotion.reading, value: family)
                             Image(systemName: "chevron.down").font(.caption.weight(.medium))
                         }.font(.subheadline).frame(minHeight: 44)
-                    }.accessibilityIdentifier("library.family")
+                    }
+                    .buttonStyle(FastPressStyle())
+                    .accessibilityIdentifier("library.family")
                     Spacer(minLength: 0)
                     Toggle(isOn: $onlyFavorites) {
                         Label("收藏", systemImage: onlyFavorites ? "bookmark.fill" : "bookmark")
-                            .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace))
+                            .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace, options: .nonRepeating.speed(1.8)))
                     }
-                    .toggleStyle(.button).buttonStyle(.bordered)
+                    .toggleStyle(.button).buttonStyle(FastPressStyle(surface: .tinted))
                     .buttonBorderShape(.capsule).frame(minHeight: 44)
                     .accessibilityIdentifier("library.favorites")
                 }
@@ -48,6 +52,7 @@ struct LibraryView: View {
                 } actions: {
                     Button("看看全部练习") { onlyFavorites = false; family = nil }
                         .frame(minHeight: 44)
+                        .buttonStyle(FastPressStyle())
                 }.listRowBackground(Color.clear)
             } else {
                 ForEach(PracticeFamily.allCases) { group in
@@ -73,7 +78,7 @@ struct LibraryView: View {
         .scrollContentBackground(.hidden)
         .background(palette.ground)
         .navigationTitle("练习")
-        .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: onlyFavorites)
+        .animation(reduceMotion ? nil : InteractionMotion.list, value: filtered.map(\.id))
     }
 
     private func practiceRow(_ practice: Practice) -> some View {
@@ -89,15 +94,19 @@ struct LibraryView: View {
                 if model.preferences.favoriteIDs.contains(practice.id) {
                     Image(systemName: "bookmark.fill").font(.caption)
                         .foregroundStyle(palette.accent).accessibilityLabel("已收藏")
+                        .transition(reduceMotion ? .opacity : .scale(scale: 0.8).combined(with: .opacity))
                 }
                 Image(systemName: "chevron.right").font(.caption.weight(.medium))
                     .foregroundStyle(palette.secondary).accessibilityHidden(true)
             }.padding(.vertical, 10).frame(minHeight: 60).contentShape(Rectangle())
         }
+        .buttonStyle(FastPressStyle(pressedScale: 0.985))
         .accessibilityIdentifier("practice.\(practice.id)")
         .listRowBackground(palette.raised)
         .swipeActions(edge: .trailing) {
-            Button { model.toggleFavorite(practice.id) } label: {
+            Button {
+                withAnimation(reduceMotion ? nil : InteractionMotion.list) { model.toggleFavorite(practice.id) }
+            } label: {
                 Label(model.preferences.favoriteIDs.contains(practice.id) ? "取消收藏" : "收藏", systemImage: "bookmark")
             }.tint(Color("AccentColor"))
         }

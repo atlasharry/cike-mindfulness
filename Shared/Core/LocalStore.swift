@@ -66,26 +66,29 @@ public enum AppAppearance: String, Codable, CaseIterable, Sendable { case system
 public struct UserPreferences: Codable, Sendable {
     public var hasCompletedOnboarding: Bool
     public var hapticsEnabled: Bool
+    public var breathingHapticsEnabled: Bool
     public var appearance: AppAppearance
     public var favoriteIDs: Set<String>
     public var motionEnabled: Bool
 
-    public init(hasCompletedOnboarding: Bool = false, hapticsEnabled: Bool = false, appearance: AppAppearance = .system, favoriteIDs: Set<String> = [], motionEnabled: Bool = true) {
+    public init(hasCompletedOnboarding: Bool = false, hapticsEnabled: Bool = false, appearance: AppAppearance = .system, favoriteIDs: Set<String> = [], motionEnabled: Bool = true, breathingHapticsEnabled: Bool = false) {
         self.hasCompletedOnboarding = hasCompletedOnboarding
         self.hapticsEnabled = hapticsEnabled
+        self.breathingHapticsEnabled = breathingHapticsEnabled
         self.appearance = appearance
         self.favoriteIDs = favoriteIDs
         self.motionEnabled = motionEnabled
     }
 
     private enum CodingKeys: String, CodingKey {
-        case hasCompletedOnboarding, hapticsEnabled, appearance, favoriteIDs, motionEnabled
+        case hasCompletedOnboarding, hapticsEnabled, breathingHapticsEnabled, appearance, favoriteIDs, motionEnabled
     }
 
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
         hasCompletedOnboarding = try values.decode(Bool.self, forKey: .hasCompletedOnboarding)
         hapticsEnabled = try values.decode(Bool.self, forKey: .hapticsEnabled)
+        breathingHapticsEnabled = try values.decodeIfPresent(Bool.self, forKey: .breathingHapticsEnabled) ?? false
         appearance = try values.decode(AppAppearance.self, forKey: .appearance)
         favoriteIDs = try values.decode(Set<String>.self, forKey: .favoriteIDs)
         motionEnabled = try values.decodeIfPresent(Bool.self, forKey: .motionEnabled) ?? true

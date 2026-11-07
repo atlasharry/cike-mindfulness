@@ -24,6 +24,12 @@ struct SettingsView: View {
                     .accessibilityIdentifier("settings.haptics")
             } header: { Text("触感") } footer: { Text("打开练习时，轻轻回应一下。") }
             Section {
+                Toggle("呼吸节奏触感", isOn: $model.preferences.breathingHapticsEnabled)
+                    .accessibilityIdentifier("settings.breathingHaptics")
+            } footer: {
+                Text("仅在呼吸练习中，随画面轻轻起落。不必跟随节奏呼吸，随时可以关闭。")
+            }
+            Section {
                 Button { model.sheet = .companion } label: {
                     settingsLink("锁屏上的一句话", symbol: "lock.rectangle")
                 }.accessibilityIdentifier("settings.companion")

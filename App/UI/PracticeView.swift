@@ -7,7 +7,9 @@ struct PracticeView: View {
     @State private var detail: PracticeDetail?
     @State private var isLeaving = false
     @State private var fieldReaction = 0
+    @State private var breathFeedback = BreathHapticFeedback()
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var scheme
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -22,6 +24,11 @@ struct PracticeView: View {
     private var artworkMoves: Bool {
         model.preferences.motionEnabled && session.motionAllowedByUser && detail == nil && !isLeaving
     }
+    private var artworkIsPresent: Bool { !typeSize.isAccessibilitySize || !session.textVisible }
+    private var breathFeedbackAllowed: Bool {
+        practice.family == .breath && model.preferences.breathingHapticsEnabled
+            && artworkMoves && artworkIsPresent && scenePhase == .active && !reduceMotion
+    }
 
     var body: some View {
         NavigationStack {
@@ -31,13 +38,14 @@ struct PracticeView: View {
                         if session.textVisible {
                             InvitationText(anchor: practice.anchorText, support: practice.supportText,
                                            anchorID: "session.anchor", supportID: "session.support")
-                                .transition(.opacity)
+                                .transition(.opacity.animation(reduceMotion ? nil : InteractionMotion.reading))
                                 .accessibilitySortPriority(2)
                         } else {
                             Button {
                                 setTextVisible(true)
                             } label: { Label("显示文字", systemImage: "text.alignleft").frame(minHeight: 44) }
-                                .buttonStyle(.borderless)
+                                .buttonStyle(FastPressStyle())
+                                .transition(.opacity)
                                 .accessibilityIdentifier("session.showText")
                         }
                         Spacer(minLength: typeSize.isAccessibilitySize ? 16 : 180)
@@ -55,9 +63,10 @@ struct PracticeView: View {
             .background {
                 ZStack {
                     palette.ground
-                    if !typeSize.isAccessibilitySize || !session.textVisible {
+                    if artworkIsPresent {
                         PresenceField(family: practice.family, presentation: .immersion,
-                                      animated: artworkMoves, reaction: fieldReaction)
+                                      animated: artworkMoves, reaction: fieldReaction,
+                                      onBreathPhase: handleBreathPhase)
                             .overlay(alignment: .top) {
                                 LinearGradient(stops: [
                                     .init(color: palette.ground.opacity(0.98), location: 0),
@@ -75,15 +84,20 @@ struct PracticeView: View {
             .toolbar {
                 ToolbarItem(placement: .topBarLeading) {
                     Button(action: close) { Image(systemName: "xmark").frame(minWidth: 44, minHeight: 44) }
+                        .buttonStyle(FastPressStyle(pressedScale: 0.9))
                         .accessibilityLabel("关闭练习").accessibilityIdentifier("session.close")
                 }
                 ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button { model.toggleFavorite(practice.id) } label: {
+                    Button {
+                        withAnimation(reduceMotion ? nil : .spring(duration: 0.24, bounce: 0.12)) {
+                            model.toggleFavorite(practice.id)
+                        }
+                    } label: {
                         Image(systemName: isFavorite ? "bookmark.fill" : "bookmark")
-                            .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace, options: .nonRepeating))
-                            .animation(reduceMotion ? nil : .easeInOut(duration: 0.18), value: isFavorite)
+                            .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace, options: .nonRepeating.speed(1.8)))
                             .frame(minWidth: 44, minHeight: 44)
                     }
+                    .buttonStyle(FastPressStyle(pressedScale: 0.9))
                     .accessibilityLabel(isFavorite ? "取消收藏" : "收藏练习")
                     .accessibilityValue(isFavorite ? "已收藏" : "未收藏")
                     .accessibilityIdentifier("session.favorite")
@@ -100,7 +114,8 @@ struct PracticeView: View {
                     }
                     .toolbar {
                         ToolbarItem(placement: .confirmationAction) {
-                            Button("关闭") { detail = nil }.frame(minHeight: 44)
+                            Button { detail = nil } label: { Text("关闭").frame(minHeight: 44) }
+                                .buttonStyle(FastPressStyle())
                                 .accessibilityIdentifier("session.detail.close")
                         }
                     }
@@ -110,6 +125,10 @@ struct PracticeView: View {
                 .presentationDragIndicator(.visible)
             }
             .onAppear { session.didPresent(model: model) }
+            .onChange(of: breathFeedbackAllowed) { _, allowed in
+                if !allowed { breathFeedback.stop() }
+            }
+            .onDisappear { breathFeedback.stop() }
         }
         .tint(Color("AccentColor"))
     }
@@ -126,7 +145,7 @@ struct PracticeView: View {
                 exitButton
             }
         }
-        .buttonStyle(.plain)
+        .buttonStyle(FastPressStyle())
         .padding(.horizontal, 28)
         .padding(.vertical, 8)
         .frame(maxWidth: .infinity)
@@ -145,7 +164,9 @@ struct PracticeView: View {
     }
 
     private var guidanceButton: some View {
-        Button { detail = .guidance } label: {
+        Button {
+            withAnimation(reduceMotion ? nil : .snappy(duration: 0.32, extraBounce: 0)) { detail = .guidance }
+        } label: {
             Text("多一点引导")
                 .font(.subheadline)
                 .foregroundStyle(palette.secondary)
@@ -192,12 +213,14 @@ struct PracticeView: View {
         } label: {
             Image(systemName: "ellipsis").frame(minWidth: 44, minHeight: 44)
         }
+        .buttonStyle(FastPressStyle(pressedScale: 0.9))
         .accessibilityLabel("更多选项")
         .accessibilityIdentifier("session.more")
     }
 
     private func close() {
         guard !isLeaving else { return }
+        breathFeedback.stop()
         isLeaving = true
         session.dismiss()
         dismiss()
@@ -205,12 +228,17 @@ struct PracticeView: View {
 
     private func setTextVisible(_ visible: Bool) {
         guard session.textVisible != visible else { return }
-        withAnimation(reduceMotion ? nil : .easeOut(duration: 0.2)) {
+        withAnimation(reduceMotion ? nil : InteractionMotion.reading) {
             session.textVisible = visible
         }
         // One spatial response belongs to withdrawing/restoring the reading
         // layer. The field itself gates it under Reduce Motion and motion-off.
         fieldReaction += 1
+    }
+
+    private func handleBreathPhase(_ opening: Bool) {
+        guard breathFeedbackAllowed else { breathFeedback.stop(); return }
+        breathFeedback.play(opening: opening)
     }
 }
 
@@ -236,7 +264,7 @@ struct PracticeGuidanceView: View {
                     }
                 }
                 Button("收起引导") { dismiss() }
-                    .buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
+                    .buttonStyle(FastPressStyle(surface: .tinted))
                     .frame(minHeight: 44)
                     .accessibilityIdentifier("session.guidance.return")
                 Divider()
