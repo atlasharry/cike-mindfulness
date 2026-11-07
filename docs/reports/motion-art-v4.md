@@ -42,3 +42,11 @@ The existing `MotionTimeline` was not changed. System Reduce Motion, manual/glob
 The checks above do not establish perceived motion, frame pacing, wake visibility or runtime haptic alignment. Parent-owned native recordings must examine the first 0.5–1 second, meaningful shape change over 2 seconds, complete cycles, and stop/resume/Reduce Motion. A small changed-pixel count is not sufficient acceptance.
 
 Source hashes at handoff: `PresenceField.swift` 33214c5627c486ab277ac4b0cc2ff3aff115b27c06f1f3100bee62a821e6534e; `PresenceLight.metal` baebe9e1d6dfa861eee4451df70d469c47e0b685ed4ddbe8de0a79ca5b01454f. New shared timing source and its test must be included by the parent's next project generation.
+
+## Softness refinement after review of 414e098
+
+The user approved the motion amplitude and asked for a softer feel. Breathing still uses the shared eight-second sample for radial length from 0.72 to 1.10 and turns at four-second boundaries. At the closed turn, face width rises from 0.85 to 0.96 of its authored width and added tilt falls from 0.64 to 0.35 radians. A per-petal delay of 0.01–0.08 in normalized opening fraction affects the secondary fan and curl between turns. Its displacement and velocity reach zero at both reversals. The hands use the same easing for secondary tilt and curl across their two fans.
+
+The 0.55-second wake now starts and ends with zero velocity. Petal faces begin at 74% of their current width, with up to 0.16 radians of extra tilt. The one-shot text visibility response reaches its existing gentle light level at 0.19 seconds, then settles by one second. Both intervals use the gated foreground clock.
+
+A comparison of 4,536 individual membrane samples against 414e098 found exact agreement for breath roots and radial lengths, hands roots and main fan excursion, and the full steady feet geometry. At the closed turn, the median projected breath face width increased by 63%. At wake start, it increased to 3.23 times its review-build width. Five rhythm tests, iOS 17 Swift typecheck and Metal compilation passed. The GPU numerical audit again passed all 2,654,208 pixel samples. The softened `PresenceField.swift` hash is `b97759b98746be262820c181e08ff5c51748f8ef457102384e296ab287d34b7e`. Perceived softness awaits the next native recording.

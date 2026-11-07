@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-11-06T20:42:20.802881+00:00",
+  "generatedAt": "2026-11-07T03:04:59.159970+00:00",
   "title": "Design System: 此刻正念",
   "extensions": {
     "colorMeta": {
@@ -67,51 +67,51 @@
       "membrane-pearl": {
         "role": "artwork",
         "displayName": "membrane pearl",
-        "source": "App/UI/PresenceField.swift:178–183"
+        "source": "App/UI/PresenceField.swift:223–228"
       },
       "membrane-ice": {
         "role": "artwork",
         "displayName": "membrane ice",
-        "source": "App/UI/PresenceField.swift:178–183"
+        "source": "App/UI/PresenceField.swift:223–228"
       },
       "membrane-blue": {
         "role": "artwork",
         "displayName": "membrane blue",
-        "source": "App/UI/PresenceField.swift:178–183"
+        "source": "App/UI/PresenceField.swift:223–228"
       },
       "membrane-deep": {
         "role": "artwork",
         "displayName": "membrane deep",
-        "source": "App/UI/PresenceField.swift:178–183"
+        "source": "App/UI/PresenceField.swift:223–228"
       },
       "membrane-aqua": {
         "role": "artwork",
         "displayName": "membrane aqua",
-        "source": "App/UI/PresenceField.swift:178–183"
+        "source": "App/UI/PresenceField.swift:223–228"
       },
       "membrane-apricot": {
         "role": "artwork",
         "displayName": "membrane apricot",
-        "source": "App/UI/PresenceField.swift:178–183"
+        "source": "App/UI/PresenceField.swift:223–228"
       }
     },
     "nativeTypography": {
       "invitation-anchor": {
         "swiftUI": ".title2.weight(.regular)",
         "dynamicType": true,
-        "source": "App/UI/Theme.swift:71–75",
+        "source": "App/UI/Theme.swift:107–111",
         "additionalLineSpacingPt": 7
       },
       "invitation-support": {
         "swiftUI": ".body",
         "dynamicType": true,
-        "source": "App/UI/Theme.swift:76–80",
+        "source": "App/UI/Theme.swift:112–116",
         "additionalLineSpacingPt": 6
       },
       "onboarding-statement": {
         "swiftUI": ".title.weight(.regular)",
         "dynamicType": true,
-        "source": "App/UI/RootView.swift:209–213",
+        "source": "App/UI/RootView.swift:321–325",
         "additionalLineSpacingPt": 7
       },
       "primary-action": {
@@ -122,39 +122,39 @@
       "reading-heading": {
         "swiftUI": ".headline",
         "dynamicType": true,
-        "source": "App/UI/Theme.swift:53–54"
+        "source": "App/UI/Theme.swift:89–90"
       },
       "reading-body": {
         "swiftUI": ".body",
         "dynamicType": true,
-        "source": "App/UI/Theme.swift:55–57",
+        "source": "App/UI/Theme.swift:91–93",
         "additionalLineSpacingPt": 6
       },
       "library-title": {
         "swiftUI": ".body.weight(.medium)",
         "dynamicType": true,
-        "source": "App/UI/LibraryView.swift:83"
+        "source": "App/UI/LibraryView.swift:88"
       },
       "library-subtitle": {
         "swiftUI": ".subheadline",
         "dynamicType": true,
-        "source": "App/UI/LibraryView.swift:84–86",
+        "source": "App/UI/LibraryView.swift:89–91",
         "additionalLineSpacingPt": 3
       },
       "family-label": {
         "swiftUI": ".caption",
         "dynamicType": true,
-        "source": "App/UI/RootView.swift:164"
+        "source": "App/UI/RootView.swift:162"
       },
       "practice-guidance-action": {
         "swiftUI": ".subheadline",
         "dynamicType": true,
-        "source": "App/UI/PracticeView.swift:147–153"
+        "source": "App/UI/PracticeView.swift:166–174"
       },
       "practice-exit-action": {
         "swiftUI": ".body.weight(.medium)",
         "dynamicType": true,
-        "source": "App/UI/PracticeView.swift:158–164"
+        "source": "App/UI/PracticeView.swift:179–185"
       }
     },
     "shadows": [
@@ -162,68 +162,92 @@
         "name": "membrane-contact",
         "value": "GraphicsContext translation(scale * 0.004, scale * 0.009), blur(radius: scale * 0.012)",
         "purpose": "Shared artwork contact shade only, not a UI elevation token.",
-        "source": "App/UI/PresenceField.swift:190–193"
+        "source": "App/UI/PresenceField.swift:235–238"
       }
     ],
     "motion": [
       {
+        "name": "press",
+        "value": "120ms easeOut",
+        "purpose": "FastPressStyle opacity/scale; Reduce Motion suppresses spatial scale.",
+        "source": "App/UI/Theme.swift:46–80"
+      },
+      {
+        "name": "reading",
+        "value": "160ms easeOut",
+        "purpose": "Deliberate reading visibility and filter label feedback.",
+        "source": "App/UI/Theme.swift:48; App/UI/PracticeView.swift:229–236"
+      },
+      {
         "name": "family-selection",
-        "value": "SwiftUI .easeInOut(duration: 0.26)",
-        "purpose": "Invitation/family-field opacity; nil for Reduce Motion.",
-        "source": "App/UI/RootView.swift:92–93,113–114,177"
+        "value": "400ms spring, bounce 0.14",
+        "purpose": "Selected control response; new invitation and Start destination update immediately.",
+        "source": "App/UI/Theme.swift:49; App/UI/RootView.swift:169–191"
+      },
+      {
+        "name": "home-field-handoff",
+        "value": "90ms initial hold + 510ms smoothstep fade",
+        "purpose": "One steady live field, at most two during transition. Rapid reversals reuse pair or retain dominant family; restricted/inactive/covered Home settles directly.",
+        "source": "App/UI/RootView.swift:201–307"
+      },
+      {
+        "name": "library-filter",
+        "value": "340ms spring, bounce 0.08",
+        "purpose": "Filter/reflow; spatial animation respects Reduce Motion.",
+        "source": "App/UI/Theme.swift:50; App/UI/LibraryView.swift:81"
       },
       {
         "name": "practice-bookmark",
-        "value": "SwiftUI .easeInOut(duration: 0.18), nonRepeating symbol replace",
-        "purpose": "Bookmark state replacement; identity/nil for Reduce Motion.",
-        "source": "App/UI/PracticeView.swift:83–84"
+        "value": "240ms spring, bounce 0.12; 1.8× symbol replace",
+        "purpose": "Single native bookmark state replacement.",
+        "source": "App/UI/PracticeView.swift:92–97"
       },
       {
-        "name": "library-favorites",
-        "value": "SwiftUI .easeInOut(duration: 0.2)",
-        "purpose": "Filtered list; nil for Reduce Motion, symbol replacement has identity fallback.",
-        "source": "App/UI/LibraryView.swift:35,76"
+        "name": "guidance",
+        "value": "320ms snappy, extraBounce 0",
+        "purpose": "Native sheet presentation.",
+        "source": "App/UI/PracticeView.swift:166–175"
       },
       {
-        "name": "text-visibility",
-        "value": "SwiftUI .easeOut(duration: 0.2)",
-        "purpose": "Deliberate text opacity change; nil for Reduce Motion.",
-        "source": "App/UI/PracticeView.swift:206–213"
+        "name": "material-wake",
+        "value": "550ms smoothstep",
+        "purpose": "Permitted appearance/resume/family change. Initial and final velocities zero.",
+        "source": "Shared/Core/PresenceRhythm.swift:6–8; App/UI/PresenceField.swift:105–118,351–356"
       },
       {
         "name": "text-light-response",
-        "value": "3.8s; pow(sin(pi * x), 2) * exp(-x * 1.3), x = age / 3.8",
-        "purpose": "One bounded response to text visibility; gated by visibility, active scene, animated mode and Reduce Motion.",
-        "source": "App/UI/PresenceField.swift:22–24,74–97"
+        "value": "1.0s total; peak at 0.19s; amplitude 0.56",
+        "purpose": "Smoothstep attack/decay on a single deliberate text visibility change.",
+        "source": "App/UI/PresenceField.swift:120–130"
       },
       {
         "name": "invitation-frame-interval",
-        "value": "1.0 / 20 seconds",
-        "purpose": "Minimum scheduling interval, not measured FPS.",
-        "source": "App/UI/PresenceField.swift:27–28"
+        "value": "1/30s minimum interval",
+        "purpose": "Requested Home scheduling; actual phone frame rate unmeasured.",
+        "source": "App/UI/PresenceField.swift:28–31"
       },
       {
         "name": "immersion-frame-interval",
-        "value": "1.0 / 30 seconds",
-        "purpose": "Minimum scheduling interval; miniature presentation is static.",
-        "source": "App/UI/PresenceField.swift:27–28"
+        "value": "1/60s minimum interval",
+        "purpose": "Requested immersion scheduling. Miniature presentation remains static.",
+        "source": "App/UI/PresenceField.swift:28–31"
       },
       {
         "name": "native-presentation",
         "value": "SwiftUI fullScreenCover / sheet",
-        "purpose": "Ordinary system presentation and dismissal; no custom zoom.",
+        "purpose": "Ordinary system presentation and direct dismissal.",
         "source": "App/UI/RootView.swift:20–49"
       }
     ],
     "nativeLayout": {
       "units": "SwiftUI points for UI literals; renderer ratios unitless.",
-      "source": "App/UI/RootView.swift:62–111,159–188; App/UI/PracticeView.swift:31–67,117–164",
+      "source": "App/UI/RootView.swift:63–110,157–194; App/UI/PracticeView.swift:38–76,136–185",
       "contentWidthCapPt": 620,
       "accessibilityBranch": "dynamicTypeSize.isAccessibilitySize",
       "accessibilityBehavior": "Home omits artwork at AX. Practice omits artwork at AX only while text is visible; deliberate text hiding reveals the existing field under unchanged motion gates. Restoring text removes art and preserves freeze choice; no promise of internal phase persistence across removed views. Home adaptive grid and width-driven practice footer are unchanged.",
       "systemOwned": "Navigation, sheet, capsule and List/Form geometry; no inferred numeric corner/blur/padding constants.",
       "practiceFooter": {
-        "source": "App/UI/PracticeView.swift:117–164",
+        "source": "App/UI/PracticeView.swift:136–185",
         "selection": "ViewThatFits(in: .horizontal)",
         "preferred": "HStack spacing 16pt; intrinsic-width button labels; Spacer minimum 16pt",
         "fallback": "VStack spacing 4pt",
@@ -236,7 +260,7 @@
         "background": "Standard-size ground gradient unchanged. AX-only opaque palette.ground behind controls; existing gradient extends 20pt above."
       },
       "homeLargeStandardScrim": {
-        "source": "App/UI/RootView.swift:62–64,75–91",
+        "source": "App/UI/RootView.swift:63–65,76–92",
         "appliesTo": [
           "DynamicTypeSize.xxLarge",
           "DynamicTypeSize.xxxLarge"
@@ -247,14 +271,14 @@
         "normalLargeChanged": false
       },
       "practiceHiddenAXArtwork": {
-        "source": "App/UI/PracticeView.swift:58–67",
+        "source": "App/UI/PracticeView.swift:66–76",
         "condition": "!typeSize.isAccessibilitySize || !session.textVisible",
         "gates": "Existing system Reduce Motion, global motion, per-visit freeze, scene, visibility and detail-sheet gates unchanged.",
         "restoreText": "Identical cue returns; artwork omitted again at AX. Freeze choice retained; removed view internal phase not certified."
       }
     },
     "renderer": {
-      "paletteSource": "App/Shaders/PresenceLight.metal:22–26",
+      "paletteSource": "App/Shaders/PresenceLight.metal:24–28",
       "paletteType": "Metal float3 operands; mixed and alpha-composited, not independent UI swatches.",
       "palette": {
         "blue": {
@@ -314,21 +338,29 @@
         }
       },
       "output": "Premultiplied half4; alpha clamped 0...0.82.",
-      "source": "App/Shaders/PresenceLight.metal:113–119",
-      "oscillatorRadiansPerSecond": [
-        0.041,
-        0.067,
-        0.089,
-        0.113,
-        0.139,
-        0.173,
-        0.197,
-        0.229
+      "source": "App/Shaders/PresenceLight.metal:121–127",
+      "oscillatorSource": "App/UI/PresenceField.swift:175–192",
+      "oscillatorPeriodsSeconds": [
+        8,
+        7.2,
+        6.4,
+        9.1,
+        7.6,
+        6.8,
+        8.8,
+        10
       ],
-      "oscillatorSource": "App/UI/PresenceField.swift:139–152"
+      "familyMechanisms": {
+        "breath": "8s radial opening/return, radial length 0.72–1.10; closed face width 0.96, added tilt 0.35 radians; secondary fan/curl lag tapers to zero displacement/velocity at both turns.",
+        "hands": "7.2s two opposing fans approach/separate; secondary tilt/curl lag between reversals.",
+        "feet": "6.4s rolling support transfer through low bowl.",
+        "sound": "Wide near/far crests travel laterally with distinct thickness and edge transfer.",
+        "sight": "Vertical curtain movement with lateral folds and changing separation.",
+        "emotion": "Three persistent deforming volumes with moving overlap edge."
+      }
     },
     "provenance": {
-      "scope": "Frozen App UI, renderer, motion service and accent; integrated WidgetKit/ActivityKit surfaces and Receiving light icon source/catalog/assets.",
+      "scope": "App UI, renderer, existing motion driver, shared visual rhythm, independently optional breath haptics and preferences, system surfaces and icon assets.",
       "versionDateLocal": "2026-11-07",
       "timezone": "Asia/Shanghai",
       "gitHead": "271e7af55d6c2cf6554913bbec63db22363734ba",
@@ -336,23 +368,23 @@
       "sources": [
         {
           "path": "App/UI/Theme.swift",
-          "sha256": "b1997a7c6bd00cf1520cce8013988b35899e00997e3e7140ee87b9892540acd7"
+          "sha256": "ce79ea0af7997dcc6fe20f86322d986057d5756ae85109308b6a3b20e58ddccf"
         },
         {
           "path": "App/UI/RootView.swift",
-          "sha256": "5f8eed08c708d9f5709e11d7ae102128f3d9720d7bfef8ef02089d369b105252"
+          "sha256": "770580132470c07809c90a0eef567d797e5624c141faf3f0953164c932f934cc"
         },
         {
           "path": "App/UI/PracticeView.swift",
-          "sha256": "0f2ba1ac3a861d8fa1285bc66ec5c2311fdc7cd83d2cc6f1c3cd1b4f87bb3762"
+          "sha256": "90ab2569bc63a6b67f87297389d308b138adc7f94c97c763c2688fc9e0c39d21"
         },
         {
           "path": "App/UI/LibraryView.swift",
-          "sha256": "0af822b085874e3edee474b4987b321fa72e590f76f45515c98dfb879f39397d"
+          "sha256": "0c53146fb92507a67fc599502617712c65c7b602b4c9bca97be62af056dac644"
         },
         {
           "path": "App/UI/SettingsView.swift",
-          "sha256": "62ceced33f392298afe48ef3dfcc6434688e4ce4c117fc793928a60b89e6d0d7"
+          "sha256": "ee178db402ab152db94272f5fee5eec051ea805e8626011a2f642e3b6c1e134c"
         },
         {
           "path": "App/UI/GuidesView.swift",
@@ -360,7 +392,7 @@
         },
         {
           "path": "App/UI/PresenceField.swift",
-          "sha256": "658604c2f1d9df35ee009627cd9f17666cea375612fe34307f5b230a06d366b2"
+          "sha256": "b97759b98746be262820c181e08ff5c51748f8ef457102384e296ab287d34b7e"
         },
         {
           "path": "App/UI/ContourField.swift",
@@ -376,7 +408,7 @@
         },
         {
           "path": "App/Shaders/PresenceLight.metal",
-          "sha256": "66c88f30abd60316df97fc132f8a011342e10d405381378efa78066de0c6b04f"
+          "sha256": "baebe9e1d6dfa861eee4451df70d469c47e0b685ed4ddbe8de0a79ca5b01454f"
         },
         {
           "path": "App/Assets.xcassets/AccentColor.colorset/Contents.json",
@@ -409,13 +441,26 @@
         {
           "path": "docs/design/app-icon-dark.svg",
           "sha256": "70686a97958452006e467a0e7382e3020d3ff67a2d87e8a292f34eec6032e697"
+        },
+        {
+          "path": "Shared/Core/PresenceRhythm.swift",
+          "sha256": "be55894fdb7c7879bc4941e5ca5de89c067b0be4733a1559c43193217fe72e29"
+        },
+        {
+          "path": "App/Services/BreathHapticFeedback.swift",
+          "sha256": "5fb623887524a955e535d00123bb7979731fd65afe3136067fe3290028468c5d"
+        },
+        {
+          "path": "Shared/Core/LocalStore.swift",
+          "sha256": "3e213f86ca6a533b75093915f53d85fc529828428309bc9018d5c55100fd6717"
         }
       ],
-      "designMarkdownSha256": "b8054562a4c564c075237411b352a24da5a1718757a04a1304ba56076cec3577",
-      "verificationStatus": "Current documentation consistency checked for build3 two-branch patch. Existing records retain three widget/activity passes and one SpringBoard icon pass. Focused SE3 case M passed for Home scrim and AX hidden field/gates. Prior default-size performance/long-stay remains build2 simulator evidence, not a build3 rerun or phone performance.",
+      "designMarkdownSha256": "8e1949b039a80a4b2978b3c97ced01590d8fee016a4df22b7cbacc6176fcf849",
+      "verificationStatus": "Build5 runtime 4938984 passed early 1/1, final motion A–D 4/4 and exported-package smoke 3/3. Independent extracted-frame review confirms retained art for both inspected handoffs and broad closed petals with a clear opening excursion. Separate simulator probe observed alternating real displayed-phase callbacks. Physical haptic feel remains unmeasured. Build4 ordinary regression and older build2 performance evidence retain their recorded scope.",
       "pendingEvidence": [
         "Physical-phone icon appearance",
-        "Always On/reduced-luminance hardware appearance"
+        "Always On/reduced-luminance hardware appearance",
+        "Physical breath-haptic onset, intensity and comfort"
       ],
       "evidenceReports": [
         {
@@ -437,6 +482,42 @@
         {
           "path": "docs/reports/performance-v2.md",
           "sha256": "657f380020471e20c2541bfce8cfd94b0bd0a4ee47e0568d33d6f9f2f800d513"
+        },
+        {
+          "path": "docs/specs/motion-v4.md",
+          "sha256": "26cf923b0599cd7b7498b6ca9242cb6bf3559144a823f7f2b635d9a3e73d7be3"
+        },
+        {
+          "path": "docs/reports/motion-art-v4.md",
+          "sha256": "f00d96068c0878bab76defc1804ed58f5101c2bc6773f6e007c5a40853e302f6"
+        },
+        {
+          "path": "docs/reports/motion-v4-interactions.md",
+          "sha256": "c8310f277c4668c77e6b275272442314fb4b5953d5638345d62e302d5d434379"
+        },
+        {
+          "path": "docs/reports/motion-v4-runtime.md",
+          "sha256": "ffd28309102b81f5f1a59e6bd00e88ec8e21981c063a1247ff62db943dd0a00b"
+        },
+        {
+          "path": "docs/reports/motion-v4-haptics.md",
+          "sha256": "edef22f7349c8e89670c067f7f4a5fecd3c90b77ef1bf4c93dcf4e40cba11d35"
+        },
+        {
+          "path": "docs/reports/motion-v4-perceptual-review.md",
+          "sha256": "faad63f02c6783aecba90ecb808ac8d0243eea797eb9af9dcbf1022901ba6caf"
+        },
+        {
+          "path": "docs/reports/motion-v4-qa.md",
+          "sha256": "3077c7adb9115fad94d3432f6d68693de0b84f2e9ea40a02454455e54530d427"
+        },
+        {
+          "path": "docs/reports/motion-v5-qa.md",
+          "sha256": "a1691e3cc026c92688aedea6b744e08f4e746a7bda5ce05e9b77ceb24f0a1257"
+        },
+        {
+          "path": "docs/reports/motion-v5-package.md",
+          "sha256": "c3c0d12d4a68d3ccdc48d6183dd24914be9006ac2e1184c9a722fca7fa45a699"
         }
       ],
       "evidenceClosure": {
@@ -471,8 +552,57 @@
             }
           ],
           "unchanged": "Other recorded artwork, clocks, Core and service implementation unchanged; no reclassification of build2 performance evidence."
+        },
+        {
+          "updatedAt": "2026-11-07T02:21:36.925809+00:00",
+          "gitHeadAtExtraction": "414e0987d1f03ecddf62c2757a198836afab5966",
+          "scope": "Perceptible six-family motion and subsequent softness/overlap source snapshot. Build4 native evidence precedes latest Home handoff and wider closed faces.",
+          "changedSources": [
+            {
+              "path": "App/UI/Theme.swift",
+              "previousSha256": "b1997a7c6bd00cf1520cce8013988b35899e00997e3e7140ee87b9892540acd7",
+              "sha256": "ce79ea0af7997dcc6fe20f86322d986057d5756ae85109308b6a3b20e58ddccf"
+            },
+            {
+              "path": "App/UI/RootView.swift",
+              "previousSha256": "5f8eed08c708d9f5709e11d7ae102128f3d9720d7bfef8ef02089d369b105252",
+              "sha256": "770580132470c07809c90a0eef567d797e5624c141faf3f0953164c932f934cc"
+            },
+            {
+              "path": "App/UI/PracticeView.swift",
+              "previousSha256": "0f2ba1ac3a861d8fa1285bc66ec5c2311fdc7cd83d2cc6f1c3cd1b4f87bb3762",
+              "sha256": "90ab2569bc63a6b67f87297389d308b138adc7f94c97c763c2688fc9e0c39d21"
+            },
+            {
+              "path": "App/UI/LibraryView.swift",
+              "previousSha256": "0af822b085874e3edee474b4987b321fa72e590f76f45515c98dfb879f39397d",
+              "sha256": "0c53146fb92507a67fc599502617712c65c7b602b4c9bca97be62af056dac644"
+            },
+            {
+              "path": "App/UI/SettingsView.swift",
+              "previousSha256": "62ceced33f392298afe48ef3dfcc6434688e4ce4c117fc793928a60b89e6d0d7",
+              "sha256": "ee178db402ab152db94272f5fee5eec051ea805e8626011a2f642e3b6c1e134c"
+            },
+            {
+              "path": "App/UI/PresenceField.swift",
+              "previousSha256": "658604c2f1d9df35ee009627cd9f17666cea375612fe34307f5b230a06d366b2",
+              "sha256": "b97759b98746be262820c181e08ff5c51748f8ef457102384e296ab287d34b7e"
+            },
+            {
+              "path": "App/Shaders/PresenceLight.metal",
+              "previousSha256": "66c88f30abd60316df97fc132f8a011342e10d405381378efa78066de0c6b04f",
+              "sha256": "baebe9e1d6dfa861eee4451df70d469c47e0b685ed4ddbe8de0a79ca5b01454f"
+            }
+          ],
+          "addedSources": [
+            "Shared/Core/PresenceRhythm.swift",
+            "App/Services/BreathHapticFeedback.swift",
+            "Shared/Core/LocalStore.swift"
+          ],
+          "statusAtExtraction": "Final build5 native confirmation and physical haptic assessment."
         }
-      ]
+      ],
+      "productMarkdownSha256": "03da25aca59eb78145cd8b5d88dff999e58677f26899cac9731d794fc206a63e"
     },
     "nativePreview": {
       "platform": "iOS / SwiftUI",
@@ -480,7 +610,7 @@
       "tonalRamps": "Omitted: no implemented tonal ramps; no synthesized normative palette."
     },
     "motionPolicy": {
-      "source": "App/UI/PracticeView.swift:176–187",
+      "source": "App/UI/PracticeView.swift:197–208",
       "systemReduceMotion": "Disabled reason 系统已开启减少动态效果; no ineffective local resume command.",
       "appMotionOff": "Disabled reason 光影流动已在设置中关闭.",
       "otherwise": "Local session pause/resume remains available; existing timeline visibility/scene/Reduce Motion gates apply."
@@ -606,6 +736,97 @@
       },
       "motionLimit": "Static scenes still contain artwork; ROI comparison does not measure FPS/energy or guarantee phase retention when art is removed.",
       "performanceBoundary": "Default-size Release 1.0.0 (2) performance and long-stay evidence remains historical; not rerun for build3."
+    },
+    "breathHaptics": {
+      "preference": "breathingHapticsEnabled",
+      "default": false,
+      "legacyMissingKey": false,
+      "independentFrom": "hapticsEnabled (entry feedback)",
+      "phaseSource": "PresenceRhythm.breath(at:) as actually supplied to the displayed frame. Only the next adjacent half-cycle, after visible wake, is eligible.",
+      "visualPeriodSeconds": 8,
+      "curveDurationSeconds": 3.2,
+      "openingEnvelope": [
+        [
+          0,
+          0
+        ],
+        [
+          0.3,
+          0.12
+        ],
+        [
+          2.8,
+          0.6
+        ],
+        [
+          3.2,
+          0
+        ]
+      ],
+      "closingEnvelope": [
+        [
+          0,
+          0
+        ],
+        [
+          0.2,
+          0.6
+        ],
+        [
+          1.6,
+          0.3
+        ],
+        [
+          3.2,
+          0
+        ]
+      ],
+      "conditions": "Supported haptic hardware, opted-in breath practice, visible permitted artwork, active scene, no covering detail, no exit and Reduce Motion off. Stop on gate loss/interruption. No skipped-boundary replay.",
+      "sources": [
+        "App/Services/BreathHapticFeedback.swift",
+        "App/UI/PracticeView.swift:24–30,128–131,221–242",
+        "App/UI/PresenceField.swift:71–79",
+        "Shared/Core/LocalStore.swift:68–91"
+      ],
+      "hardwareStatus": "Physical onset, strength and perceived comfort require device assessment.",
+      "simulatorPhaseEvidence": {
+        "source": "docs/reports/motion-v4-haptics.md",
+        "openingValues": [
+          false,
+          true,
+          false,
+          true,
+          false
+        ],
+        "firstCallbackAfterActivationSeconds": 4.01,
+        "backgroundIntervalSeconds": 9.007,
+        "callbacksInBackground": 0,
+        "qualityBoundary": "Callback delivery observed. Physical tactile onset, intensity and comfort require device assessment."
+      }
+    },
+    "currentMotionEvidence": {
+      "build4ReviewCommit": "414e0987d1f03ecddf62c2757a198836afab5966",
+      "observed": "Six Home/practice families show recognizable shape or position changes in sampled two-second windows. Low-art handoff samples at origin and +0.232s; petals identifiable by +0.497s.",
+      "userFeedback": "Motion amplitude approved; user requested softer motion.",
+      "reports": [
+        "docs/specs/motion-v4.md",
+        "docs/reports/motion-art-v4.md",
+        "docs/reports/motion-v4-interactions.md",
+        "docs/reports/motion-v4-runtime.md",
+        "docs/reports/motion-v4-haptics.md",
+        "docs/reports/motion-v4-perceptual-review.md",
+        "docs/reports/motion-v4-qa.md",
+        "docs/reports/motion-v5-qa.md",
+        "docs/reports/motion-v5-package.md"
+      ],
+      "build5RuntimeCommit": "4938984b13c9cbaf478c6fdd9badb25681d9fa83",
+      "build5NativeResults": {
+        "early": "1/1",
+        "motionSuite": "4/4",
+        "exportedPackageSmoke": "3/3"
+      },
+      "build5Observations": "Independent extracted-frame review observed identifiable outgoing art overlapping incoming shapes on hands-to-feet and sound-to-breath, with one invitation. Closed poses retain wide curved faces and visible opening excursion. Continuous turning feel requires normal-speed playback judgment.",
+      "approvalScope": "User approved the earlier amplitude and requested softer movement. Final softness approval has not been recorded."
     }
   },
   "components": [
@@ -613,12 +834,12 @@
       "name": "Primary action",
       "kind": "button",
       "refersTo": "button-primary-light",
-      "description": "Native borderedProminent / large / capsule. Headline; HStack gap 10pt, extra horizontal padding 8pt, internal minimum height 32pt before system style. Final hit-target and corners are system-owned."
+      "description": "Native Button with FastPressStyle(surface: .accent), headline and optional SF Symbol. Accent capsule, 120ms press feedback; Reduce Motion suppresses spatial scaling."
     },
     {
       "name": "Family selection",
       "kind": "chip",
-      "description": "Button with SF Symbol and caption; selected accent fill 0.08 light / 0.13 dark, continuous 15pt corner, minimum content height 62pt. Selected accessibility trait."
+      "description": "SF Symbol and caption, selected tint and accessibility trait, 400ms control spring; authoritative text/Start update immediately while one outgoing field overlaps one incoming field."
     },
     {
       "name": "App navigation",
@@ -649,7 +870,7 @@
     {
       "name": "PresenceField",
       "kind": "custom",
-      "description": "Decorative Metal colorEffect plus depth-sorted Canvas for hands/feet/breath; shader flow for sound/sight/emotion. No hit testing; hidden from VoiceOver; phase-preserving paused clock."
+      "description": "Decorative Metal field and depth-sorted Canvas membranes. Six families use 6.4–10s primary oscillators; gated smooth wake, deliberate text/light response and independent opt-in displayed-breath reversal callback."
     },
     {
       "name": "System surfaces",
@@ -664,7 +885,7 @@
   ],
   "narrative": {
     "northStar": "光的间隙",
-    "overview": "The interface offers a place to notice, not a task to finish. Mineral-white or deep-blue surfaces hold a stable Chinese invitation while translucent petals or broad flowing light occupy the lower space. The artwork has its own depth; ordinary controls remain recognizably native and quiet.\n\nThis refresh merges the approved V2 direction with the frozen implementation snapshot dated **2026-11-07, Asia/Shanghai**. Scope includes App UI, its motion service and shader, the integrated WidgetKit/ActivityKit surfaces, and the original Receiving light icon assets and renderer. This is implementation documentation, not a blanket final visual approval. The system-surface report records three successful native cycles. Installed iPhone Simulator SpringBoard Default/Dark icon verification now passes (1 test, 0 failures); normal Home captures confirm both appearances and the system mask. Physical-phone icon appearance remains deferred.",
+    "overview": "The interface offers a place to notice, not a task to finish. Mineral-white or deep-blue surfaces hold a stable Chinese invitation while translucent petals or broad flowing light occupy the lower space. The artwork has its own depth; ordinary controls remain recognizably native and quiet.\n\nThe **2026-11-07, Asia/Shanghai** snapshot records the current motion implementation within the approved 光的间隙 direction. Scope includes App UI, its motion service and shader, the integrated WidgetKit/ActivityKit surfaces, and the original Receiving light icon assets and renderer. This is implementation documentation, not a blanket final visual approval. The system-surface report records three successful native cycles. Installed iPhone Simulator SpringBoard Default/Dark icon verification now passes (1 test, 0 failures); normal Home captures confirm both appearances and the system mask. Physical-phone icon appearance remains deferred.",
     "keyCharacteristics": [
       "Stable invitation, optional supporting guidance, immediate exit.",
       "One adaptive interaction tint; richer color belongs to artwork.",
@@ -675,12 +896,12 @@
     "rules": [
       {
         "name": "The Quiet Reading Zone Rule",
-        "body": "The animated field stays behind a fixed mask and ground-colored reading veil; it does not animate the contrast beneath the invitation. Hiding text removes its additional veil deliberately. Sources: `App/UI/PresenceField.swift:52–66`; `App/UI/PracticeView.swift:61–68`.",
+        "body": "The animated field stays behind a fixed mask and ground-colored reading veil; it does not animate the contrast beneath the invitation. Hiding text removes its additional veil deliberately. Sources: `App/UI/PresenceField.swift:55–69`; `App/UI/PracticeView.swift:70–77`.",
         "section": "colors"
       },
       {
         "name": "The No Task Clock Rule",
-        "body": "Motion time exists only for decorative rendering. Practice has no countdown, sequence advancement, completion state or completion animation; guidance and scene changes do not advance it. Source: `App/State/PracticeSession.swift:4–24`.",
+        "body": "The rendering clock controls the visual cycle and optional breath-phase feedback. The invitation remains stable and the user exits directly at any point. Source: `App/State/PracticeSession.swift:4–24`.",
         "section": "components"
       }
     ],
