@@ -66,7 +66,6 @@ struct NowView: View {
     private var fieldAnimated: Bool {
         model.preferences.motionEnabled && model.selectedTab == 0 && model.presentation.current == nil
     }
-    private var fieldHandoffAllowed: Bool { !reduceMotion && model.preferences.motionEnabled }
 
     var body: some View {
         GeometryReader { geometry in
@@ -109,19 +108,7 @@ struct NowView: View {
             }
             .background {
                 if !typeSize.isAccessibilitySize {
-                    let handoffAllowed = fieldHandoffAllowed
-                    ZStack {
-                        PresenceField(family: model.suggestion.family, presentation: .invitation, animated: fieldAnimated)
-                            .keyframeAnimator(initialValue: CGFloat.zero, trigger: model.suggestion.family) { field, displacement in
-                                field
-                                    .offset(x: handoffAllowed ? displacement * 20 : 0,
-                                            y: handoffAllowed ? displacement * 10 : 0)
-                                    .opacity(handoffAllowed ? 1 - displacement * 0.35 : 1)
-                            } keyframes: { _ in
-                                LinearKeyframe(CGFloat(1), duration: 0.01)
-                                CubicKeyframe(CGFloat(0), duration: 0.39)
-                            }
-                    }
+                    HomeFieldHandoff(family: model.suggestion.family, animated: fieldAnimated)
                         .overlay(alignment: .top) {
                             LinearGradient(stops: [
                                 .init(color: palette.ground, location: 0),
@@ -210,6 +197,112 @@ struct NowView: View {
             .accessibilityLabel(family.title)
             .accessibilityAddTraits(selected ? .isSelected : [])
             .accessibilityIdentifier("home.family.\(family.rawValue)")
+        }
+    }
+}
+
+/// Text and Start use the current suggestion immediately. Only the artwork overlaps.
+private struct HomeFieldHandoff: View {
+    let family: PracticeFamily
+    let animated: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.colorScheme) private var scheme
+    @State private var settledFamily: PracticeFamily
+    @State private var blend: Blend?
+    @State private var revision = 0
+
+    init(family: PracticeFamily, animated: Bool) {
+        self.family = family
+        self.animated = animated
+        _settledFamily = State(initialValue: family)
+    }
+
+    private var permitted: Bool { animated && !reduceMotion && scenePhase == .active }
+
+    var body: some View {
+        let transition = permitted ? blend : nil
+        let families = transition.map { [$0.back, $0.front] } ?? [permitted ? settledFamily : family]
+        let ground = PaperPalette(scheme).ground
+        return KeyframeAnimator(initialValue: 0.0, trigger: revision) { progress in
+            ZStack {
+                ForEach(families, id: \.self) { item in
+                    ZStack {
+                        ground
+                        PresenceField(family: item, presentation: .invitation, animated: animated)
+                    }
+                    .opacity(item == transition?.front ? transition?.opacity(at: progress) ?? 1 : 1)
+                    .transition(.identity)
+                }
+            }
+        } keyframes: { _ in
+            MoveKeyframe(0.0)
+            LinearKeyframe(1.0, duration: transition?.duration ?? 0.60)
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onChange(of: family) { _, selected in select(selected) }
+        .onChange(of: permitted) { _, allowed in if !allowed { settle(family) } }
+        .onDisappear { settle(family) }
+        .task(id: transition?.id) {
+            guard let transition else { return }
+            let deadline = transition.start.advanced(by: .seconds(transition.duration + 1.0 / 30))
+            do { try await ContinuousClock().sleep(until: deadline) } catch { return }
+            guard !Task.isCancelled, blend?.id == transition.id else { return }
+            settle(transition.destination)
+        }
+    }
+
+    private func select(_ selected: PracticeFamily) {
+        guard permitted else { settle(selected); return }
+        let now = ContinuousClock().now
+        let next: Blend
+        if let previous = blend {
+            let opacity = previous.opacity(at: now)
+            if selected == previous.back || selected == previous.front {
+                let target = selected == previous.front ? 1.0 : 0.0
+                guard abs(target - opacity) > 0.001 else { settle(selected); return }
+                next = Blend(back: previous.back, front: previous.front, initial: opacity, target: target,
+                             start: now, hold: 0, fade: max(0.20, 0.50 * abs(target - opacity)))
+            } else {
+                // Keep the dominant live field when a third family interrupts the blend.
+                let survivor = opacity >= 0.5 ? previous.front : previous.back
+                next = Blend(back: survivor, front: selected, start: now)
+            }
+        } else {
+            guard selected != settledFamily else { return }
+            next = Blend(back: settledFamily, front: selected, start: now)
+        }
+        blend = next
+        revision += 1
+    }
+
+    private func settle(_ selected: PracticeFamily) {
+        settledFamily = selected
+        blend = nil
+    }
+
+    private struct Blend {
+        let id = UUID()
+        let back: PracticeFamily
+        let front: PracticeFamily
+        var initial = 0.0
+        var target = 1.0
+        let start: ContinuousClock.Instant
+        var hold = 0.09
+        var fade = 0.51
+        var duration: Double { hold + fade }
+        var destination: PracticeFamily { target == 1 ? front : back }
+
+        func opacity(at progress: Double) -> Double {
+            let t = min(1, max(0, (progress * duration - hold) / fade))
+            return initial + (target - initial) * t * t * (3 - 2 * t)
+        }
+
+        func opacity(at now: ContinuousClock.Instant) -> Double {
+            let elapsed = start.duration(to: now).components
+            let seconds = Double(elapsed.seconds) + Double(elapsed.attoseconds) / 1e18
+            return opacity(at: seconds / duration)
         }
     }
 }

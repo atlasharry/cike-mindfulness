@@ -109,8 +109,12 @@ struct PresenceField: View {
 
     private var wakeProgress: Double {
         guard let wakeOrigin else { return 1 }
-        let x = min(1, max(0, (responseClock.time() - wakeOrigin) / PresenceRhythm.wakeDuration))
-        return 1 - pow(1 - x, 3)
+        return Self.smoothstep((responseClock.time() - wakeOrigin) / PresenceRhythm.wakeDuration)
+    }
+
+    private static func smoothstep(_ progress: Double) -> Double {
+        let x = min(1, max(0, progress))
+        return x * x * (3 - 2 * x)
     }
 
     /// One broad light response after a deliberate action; never a looping pulse.
@@ -118,9 +122,12 @@ struct PresenceField: View {
     private var responseAmount: Double {
         guard let origin = responseOrigin else { return 0 }
         let age = max(0, responseClock.time() - origin)
-        guard age < 3.8 else { return 0 }
-        let x = age / 3.8
-        return pow(sin(.pi * x), 2) * exp(-x * 1.3)
+        guard age < 1 else { return 0 }
+        let attack = 0.19
+        let envelope = age < attack
+            ? Self.smoothstep(age / attack)
+            : 1 - Self.smoothstep((age - attack) / (1 - attack))
+        return 0.56 * envelope
     }
 }
 
@@ -178,6 +185,12 @@ private struct FieldPhase {
     }
     var shaderA: Shader.Argument { .float4(values[0], values[1], values[2], values[3]) }
     var shaderB: Shader.Argument { .float4(values[4], values[5], values[6], values[7]) }
+    /// A secondary fold can trail the main face between turns. Its displacement
+    /// and velocity vanish at both reversals, preserving the shared haptic timing.
+    func foldingAmount(_ open: Double, oscillator: Int, lag: Double) -> Double {
+        let envelope = 4 * open * (1 - open)
+        return open - lag * envelope * sin(values[oscillator])
+    }
     func wave(_ index: Int, offset: Double = 0) -> Double {
         sin(values[index % values.count] + offset)
     }
@@ -294,17 +307,19 @@ private struct MembraneField {
         return shells.enumerated().map { index, original in
             var shell = original
             if family == .breath {
-                // One clearly visible 8s expansion/contraction, with each face also
-                // fanning and turning out of its closed edge-on configuration.
+                // The shared radius carries the full eight-second expansion. A broader
+                // closed face keeps its cup visible while the fan and curl gently trail.
                 let open = phase.breath.openingAmount
                 let expansion = 0.72 + 0.38 * open
                 shell.x *= 0.52 + 0.90 * open
                 shell.y *= 0.52 + 0.90 * open
                 shell.length *= expansion
-                shell.width *= 0.85 + 0.25 * open
-                shell.angle += (open - 0.5) * (index >= 10 ? -0.32 : 0.40)
-                shell.tilt += (1 - open) * 0.64
-                shell.curl += (1 - open) * 0.13
+                shell.width *= 0.96 + 0.14 * open
+                let lag = 0.045 + 0.035 * sin(shell.seed)
+                let fold = phase.foldingAmount(open, oscillator: 0, lag: lag)
+                shell.angle += (fold - 0.5) * (index >= 10 ? -0.32 : 0.40)
+                shell.tilt += (1 - open) * 0.35
+                shell.curl += (1 - fold) * 0.085
             } else if family == .hands {
                 // The roots approach, then the two unequal fans unfold away from
                 // their contact. This changes their relation, not merely their size.
@@ -316,8 +331,10 @@ private struct MembraneField {
                 shell.angle += side * (open - 0.35) * (0.48 + finger * 0.025)
                 shell.length *= 0.80 + 0.26 * open
                 shell.width *= 0.70 + 0.35 * open
-                shell.tilt += (1 - open) * 0.47
-                shell.curl += (1 - open) * 0.11
+                let lag = 0.025 + 0.012 * finger + 0.015 * side
+                let fold = phase.foldingAmount(open, oscillator: 1, lag: lag)
+                shell.tilt += (1 - fold) * 0.47
+                shell.curl += (1 - fold) * 0.11
             } else {
                 // A rolling support travels through the rear faces into the broad
                 // foreground bowl. Its attachment stays low; the faces rock in depth.
@@ -334,9 +351,9 @@ private struct MembraneField {
             // A half-second authored unfurl is independent of the ongoing cycle and
             // reruns on permitted entry/foreground. It also freezes under every gate.
             shell.length *= 0.82 + 0.18 * phase.wake
-            shell.width *= 0.52 + 0.48 * phase.wake
-            shell.tilt += (1 - phase.wake) * 0.30
-            shell.angle += (1 - phase.wake) * (index.isMultiple(of: 2) ? -0.12 : 0.12)
+            shell.width *= 0.74 + 0.26 * phase.wake
+            shell.tilt += (1 - phase.wake) * 0.16
+            shell.angle += (1 - phase.wake) * sin(shell.seed) * 0.075
             shell.tilt = min(1.27, max(0.08, shell.tilt))
             return shell
         }

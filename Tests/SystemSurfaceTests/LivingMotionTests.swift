@@ -24,15 +24,19 @@ final class LivingMotionTests: XCTestCase {
     func test0EarlyBreathAndFamilySwitchReview() throws {
         mark("ACTION-launch-early-review", surface: "home", family: "initial")
         launch()
-        for family in ["hands", "sound"] {
+        for family in ["hands", "feet", "sound"] {
             let button = require("home.family.\(family)")
             mark("ACTION-review-family-press", surface: "home", family: family)
             button.tap()
+            Thread.sleep(forTimeInterval: 0.8) // Real viewing time for each selected material.
+            mark("ACTION-review-family-settled", surface: "home", family: family)
         }
         let breath = require("home.family.breath")
         mark("WINDOW-BEGIN", surface: "home", family: "breath")
         mark("ACTION-family-press", surface: "home", family: "breath")
         breath.tap()
+        Thread.sleep(forTimeInterval: 0.8)
+        mark("ACTION-review-family-settled", surface: "home", family: "breath")
         let cue = currentCue("home")
         try observeTwentySeconds(surface: "home", family: "breath")
         XCTAssertEqual(currentCue("home"), cue)
