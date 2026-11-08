@@ -33,10 +33,16 @@ if [[ -z "$simulator_udid" ]]; then
   simulator_udid="$(xcrun simctl list devices available --json | python3 -c '
 import json, sys
 data = json.load(sys.stdin)
+iphone_type = "com.apple.CoreSimulator.SimDeviceType.iPhone-"
 phones = [device for devices in data["devices"].values() for device in devices
-          if device.get("isAvailable") and "iPhone" in device["name"]
+          if device.get("isAvailable") and device.get("deviceTypeIdentifier", "").startswith(iphone_type)
           and device["udid"] != "81825882-00A2-4735-AD69-4844784DF11D"]
-phones.sort(key=lambda device: (device["udid"] != "17BB6E55-DB12-4182-BD8C-BD1E43A3AE08", device["state"] != "Booted", device["name"] != "iPhone 16 Pro", device["name"]))
+phones.sort(key=lambda device: (
+    device["udid"] != "17BB6E55-DB12-4182-BD8C-BD1E43A3AE08",
+    device["state"] != "Booted",
+    device["deviceTypeIdentifier"] != iphone_type + "16-Pro",
+    device["name"], device["udid"],
+))
 if phones: print(phones[0]["udid"])
 ')"
 fi
