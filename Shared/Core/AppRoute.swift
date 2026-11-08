@@ -5,17 +5,20 @@ public enum AppRoute: Equatable, Sendable {
 
     public init?(url: URL) {
         guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
-              parts.scheme?.lowercased() == "cikemindfulness",
-              parts.user == nil, parts.password == nil, parts.port == nil,
-              parts.query == nil, parts.fragment == nil else { return nil }
-        switch parts.host {
+              let scheme = parts.scheme, scheme.lowercased() == "cikemindfulness",
+              let host = parts.host else { return nil }
+        let path = parts.percentEncodedPath
+        // The parsed port may be nil for an explicit empty or overflowing port.
+        // Match the whole URL so only a literal action host and its path can enter the app.
+        guard url.absoluteString == "\(scheme)://\(host)\(path)" else { return nil }
+        switch host {
         case "practice":
-            let path = parts.percentEncodedPath
-            guard path.hasPrefix("/"), isStableIdentifier(String(path.dropFirst())) else { return nil }
-            self = .practice(String(path.dropFirst()))
-        case "companion" where parts.percentEncodedPath.isEmpty:
+            let id = String(path.dropFirst())
+            guard path.hasPrefix("/"), isStableIdentifier(id) else { return nil }
+            self = .practice(id)
+        case "companion" where path.isEmpty:
             self = .companion
-        case "widget-guide" where parts.percentEncodedPath.isEmpty:
+        case "widget-guide" where path.isEmpty:
             self = .widgetGuide
         default:
             return nil
