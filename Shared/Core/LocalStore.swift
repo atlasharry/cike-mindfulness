@@ -99,6 +99,11 @@ public struct UserPreferences: Codable, Sendable {
         static let preferences = "com.local.cikemindfulness.preferences.v1"
         static let records = "com.local.cikemindfulness.records.v1"
     }
+    /// Decode saved visits independently so one malformed row cannot erase its neighbors.
+    private struct StoredVisit: Decodable {
+        let record: PracticeRecord?
+        init(from decoder: Decoder) { record = try? PracticeRecord(from: decoder) }
+    }
     private let defaults: UserDefaults
     public var preferences: UserPreferences {
         didSet { save(preferences, key: Key.preferences) }
@@ -108,11 +113,12 @@ public struct UserPreferences: Codable, Sendable {
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         self.preferences = Self.restore(UserPreferences.self, key: Key.preferences, defaults: defaults) ?? UserPreferences()
-        let saved = Self.restore([PracticeRecord].self, key: Key.records, defaults: defaults) ?? []
+        let entries = Self.restore([StoredVisit].self, key: Key.records, defaults: defaults) ?? []
+        let saved = entries.compactMap(\.record)
         var seen: Set<UUID> = []
         // Keep the most recent append for a repeated UUID in a legacy/corrupt history array.
         self.records = Array(saved.reversed().filter { seen.insert($0.id).inserted }.prefix(100).reversed())
-        if records != saved { save(records, key: Key.records) }
+        if records.count != entries.count { save(records, key: Key.records) }
     }
 
     public func append(_ record: PracticeRecord) {

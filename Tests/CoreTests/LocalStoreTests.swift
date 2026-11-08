@@ -58,6 +58,24 @@ final class LocalStoreTests: XCTestCase {
         recovered.preferences.appearance = .light
         XCTAssertEqual(LocalStore(defaults: defaults).preferences.appearance, .light)
     }
+    @MainActor func testDamagedHistoryRowPreservesOtherVisitsAndRepairsStoredArray() throws {
+        let defaults = freshDefaults()
+        let historyKey = "com.local.cikemindfulness.records.v1"
+        let legacy = PracticeRecord(practiceID: "hands-contact", date: Date(timeIntervalSince1970: 1),
+                                    durationSeconds: 7, completed: false)
+        let opened = PracticeRecord.opened(practiceID: "sight-color", at: Date(timeIntervalSince1970: 2))
+        let data = try JSONEncoder().encode([legacy, opened])
+        let rows = try XCTUnwrap(JSONSerialization.jsonObject(with: data) as? [[String: Any]])
+        var damaged = rows[0]
+        damaged["id"] = "invalid-uuid"
+        let mixed: [Any] = [NSNull(), rows[0], damaged, rows[1], "invalid-record"]
+        defaults.set(try JSONSerialization.data(withJSONObject: mixed), forKey: historyKey)
+
+        let recovered = LocalStore(defaults: defaults)
+        XCTAssertEqual(recovered.records, [legacy, opened])
+        let repaired = try XCTUnwrap(defaults.data(forKey: historyKey))
+        XCTAssertEqual(try JSONDecoder().decode([PracticeRecord].self, from: repaired), [legacy, opened])
+    }
     private func freshDefaults() -> UserDefaults {
         let suite = "NowMindfulCoreTests.\(UUID().uuidString)"
         let defaults = UserDefaults(suiteName: suite)!
