@@ -43,9 +43,9 @@ Keep suggestion:Practice and add selectFamily(_ family:PracticeFamily). Manual f
 Remove save(elapsed:completed:) from new flow, old PracticeSession timer, PracticeClock and obsolete clock harness.
 PracticeSession public API:
 - init(practice: Practice)
-- let sessionID:UUID, practice:Practice, openedAt:Date
+- let sessionID: UUID and practice: Practice. openedAt is a read-only Date? for callers and starts as nil.
 - mutable textVisible:Bool=true, motionAllowedByUser:Bool=true
-- func didPresent(model:AppModel): records an opened visit once. Repeatappear/sheets/background do not duplicate.
+- didPresent(model:at:) sets openedAt and records the visit on first presentation. The date defaults to the current time. Later appearances keep the original timestamp.
 - func dismiss(): idempotent local close bookkeeping only; no timer/measurement/completion.
 No phase closing, no isInterrupted, no elapsed, no finished, no stepIndex.
 Core agent may use a pure Foundation VisitState for testing the idempotency; UI only needs the API above.

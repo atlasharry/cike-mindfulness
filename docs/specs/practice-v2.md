@@ -141,10 +141,9 @@ Reduce Motion：静态完整构图，状态变化使用即时替换或轻微淡�
 
 `PracticeSession` 持有：
 
-- 固定 `sessionID`、`practice`、`openedAt`；
+- 创建时确定 `sessionID` 和 `practice`。首次显示时才记录 `openedAt`，其后的显示沿用同一时间。
 - `isDismissed`，默认 false，仅用于防止重复退出动作；
 - `textVisible`，默认 true；`motionAllowedByUser`，默认 true；
-- `hasRecordedOpen`，保证写入幂等；
 - 不持有练习 `elapsed`、`finished`、`stepIndex`、目标时长、暂停/中断/恢复状态或循环计时 Task。
 
 操作与结果：

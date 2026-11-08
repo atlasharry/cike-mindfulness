@@ -6,18 +6,17 @@ import Observation
 final class PracticeSession {
     let sessionID = UUID()
     let practice: Practice
-    let openedAt = Date()
+    private(set) var openedAt: Date?
     var textVisible = true
     var motionAllowedByUser = true
     private(set) var isDismissed = false
-    private var hasRecordedOpen = false
 
     init(practice: Practice) { self.practice = practice }
 
-    func didPresent(model: AppModel) {
-        guard !isDismissed, !hasRecordedOpen else { return }
-        hasRecordedOpen = true
-        model.recordOpened(sessionID: sessionID, practiceID: practice.id, at: openedAt)
+    func didPresent(model: AppModel, at date: Date = .now) {
+        guard !isDismissed, openedAt == nil else { return }
+        openedAt = date
+        model.recordOpened(sessionID: sessionID, practiceID: practice.id, at: date)
         model.haptic()
     }
 

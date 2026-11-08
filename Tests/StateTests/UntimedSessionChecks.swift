@@ -19,17 +19,17 @@ import Foundation
         defer { defaults.removePersistentDomain(forName: suite) }
         let model = AppModel(store: LocalStore(defaults: defaults))
         let practice = PracticeCatalog.fallback.practices[0]
-        let before = Date()
         let session = PracticeSession(practice: practice)
         let identity = session.sessionID
-        let openedAt = session.openedAt
-        assert(openedAt >= before && openedAt <= Date())
+        assert(session.openedAt == nil, "Preparing a view must not set its visit date.")
         assert(session.textVisible && session.motionAllowedByUser)
         assert(model.store.records.isEmpty, "Creation/route preparation must not count as presentation")
         assert(model.entryHapticCalls == 0)
 
-        session.didPresent(model: model)
-        session.didPresent(model: model) // repeated view appearance
+        // A prepared view can first appear on a later calendar day.
+        let openedAt = Date.now.addingTimeInterval(86_400)
+        session.didPresent(model: model, at: openedAt)
+        session.didPresent(model: model, at: openedAt.addingTimeInterval(30))
         session.textVisible = false
         session.motionAllowedByUser = false
         session.didPresent(model: model) // guidance sheet/foreground return
@@ -37,6 +37,7 @@ import Foundation
         assert(model.entryHapticCalls == 1, "Only first actual presentation can request entry feedback")
         assert(model.store.records[0].id == identity)
         assert(model.store.records[0].date == openedAt)
+        assert(session.openedAt == openedAt)
         assert(model.store.records[0].kind == .opened)
         assert(model.store.records[0].durationSeconds == nil)
         assert(model.store.records[0].completed == nil)
@@ -55,13 +56,17 @@ import Foundation
         let nextVisit = PracticeSession(practice: practice)
         assert(nextVisit.sessionID != identity)
         assert(nextVisit.textVisible && nextVisit.motionAllowedByUser)
+        let beforePresentation = Date.now
         nextVisit.didPresent(model: model)
         assert(model.store.records.count == 2, "A fresh presentation is a new visit")
+        let nextDate = model.store.records[1].date
+        assert(nextDate >= beforePresentation && nextDate <= Date.now)
         assert(model.entryHapticCalls == 2)
 
         let neverPresented = PracticeSession(practice: practice)
         neverPresented.dismiss()
         neverPresented.didPresent(model: model)
+        assert(neverPresented.openedAt == nil)
         assert(model.store.records.count == 2)
         assert(model.entryHapticCalls == 2, "Dismissal without presentation must request no feedback")
 
