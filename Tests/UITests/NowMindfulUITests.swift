@@ -276,6 +276,29 @@ final class NowMindfulUITests: XCTestCase {
         XCTAssertEqual(app.alerts.count, 0)
     }
 
+    func testWidgetFallbackPracticeCanBeFoundInFavoritesAndHistory() {
+        launch()
+        openTrueWarmURL("cikemindfulness://practice/sight-here")
+        XCTAssertTrue(app.navigationBars["看看此刻"].waitForExistence(timeout: 5))
+        require("session.favorite").tap()
+        require("session.close").tap()
+        tab("练习")
+        require("library.favorites").tap()
+        require("practice.sight-here").tap()
+        XCTAssertEqual(require("session.favorite").value as? String, "已收藏")
+        require("session.favorite").tap()
+        require("session.close").tap()
+        XCTAssertFalse(element("practice.sight-here").exists)
+
+        openHistory()
+        XCTAssertEqual(historyRows.count, 2)
+        let row = historyRows.element(boundBy: 0)
+        XCTAssertTrue(row.label.contains("看看此刻"), row.label)
+        row.tap()
+        XCTAssertTrue(app.navigationBars["看看此刻"].waitForExistence(timeout: 5))
+        XCTAssertEqual(require("session.favorite").value as? String, "未收藏")
+    }
+
     private var historyRows: XCUIElementQuery {
         app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "history.open."))
     }

@@ -8,9 +8,15 @@ struct LibraryView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var palette: PaperPalette { PaperPalette(scheme) }
     private var filtered: [Practice] {
-        model.catalog.practices.filter {
-            (family == nil || $0.family == family) && (!onlyFavorites || model.preferences.favoriteIDs.contains($0.id))
+        var entries = model.catalog.practices
+        if onlyFavorites {
+            let saved = model.preferences.favoriteIDs
+            let outsideCatalog = saved.subtracting(entries.map(\.id))
+            entries = entries.filter { saved.contains($0.id) }
+            // A saved widget invitation can still be opened after its catalog recovers.
+            entries += outsideCatalog.sorted().compactMap(model.catalog.routablePractice(id:))
         }
+        return entries.filter { family == nil || $0.family == family }
     }
 
     var body: some View {

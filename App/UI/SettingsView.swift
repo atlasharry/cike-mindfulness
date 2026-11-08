@@ -83,10 +83,11 @@ struct HistoryView: View {
             } else {
                 Section {
                     ForEach(model.records) { record in
+                        let practice = model.catalog.routablePractice(id: record.practiceID)
                         Button {
-                            if let practice = model.catalog.routablePractice(id: record.practiceID) { model.start(practice) }
-                        } label: { RecordRow(record: record, catalog: model.catalog) }
-                        .disabled(model.catalog.routablePractice(id: record.practiceID) == nil)
+                            if let practice { model.start(practice) }
+                        } label: { RecordRow(record: record, practice: practice) }
+                        .disabled(practice == nil)
                         .accessibilityIdentifier("history.open.\(record.id.uuidString)")
                     }
                 } footer: {
@@ -103,13 +104,13 @@ struct HistoryView: View {
 struct RecordRow: View {
     @Environment(\.colorScheme) private var scheme
     let record: PracticeRecord
-    let catalog: PracticeCatalog
+    let practice: Practice?
     var body: some View {
         HStack(alignment: .center, spacing: 16) {
-            Image(systemName: catalog.practice(id: record.practiceID)?.family.symbol ?? "circle")
+            Image(systemName: practice?.family.symbol ?? "circle")
                 .frame(width: 24).foregroundStyle(PaperPalette(scheme).accent).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
-                Text(catalog.practice(id: record.practiceID)?.title ?? "一刻练习")
+                Text(practice?.title ?? "一刻练习")
                     .font(.body).foregroundStyle(PaperPalette(scheme).ink)
                 Text(record.date, format: .dateTime.month().day().hour().minute())
                     .font(.subheadline).foregroundStyle(PaperPalette(scheme).secondary)
