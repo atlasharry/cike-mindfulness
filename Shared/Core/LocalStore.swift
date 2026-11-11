@@ -62,6 +62,12 @@ public struct PracticeRecord: Codable, Identifiable, Hashable, Sendable {
     }
 }
 
+/// Decode array entries independently so one damaged favorite or visit can be skipped.
+private struct StoredElement<Value: Decodable>: Decodable {
+    let value: Value?
+    init(from decoder: Decoder) { value = try? Value(from: decoder) }
+}
+
 public enum AppAppearance: String, Codable, CaseIterable, Sendable { case system, light, dark }
 public struct UserPreferences: Codable, Sendable {
     public var hasCompletedOnboarding: Bool
@@ -86,23 +92,24 @@ public struct UserPreferences: Codable, Sendable {
 
     public init(from decoder: Decoder) throws {
         let values = try decoder.container(keyedBy: CodingKeys.self)
-        hasCompletedOnboarding = try values.decode(Bool.self, forKey: .hasCompletedOnboarding)
-        hapticsEnabled = try values.decode(Bool.self, forKey: .hapticsEnabled)
-        breathingHapticsEnabled = try values.decodeIfPresent(Bool.self, forKey: .breathingHapticsEnabled) ?? false
-        appearance = try values.decode(AppAppearance.self, forKey: .appearance)
-        favoriteIDs = try values.decode(Set<String>.self, forKey: .favoriteIDs)
-        motionEnabled = try values.decodeIfPresent(Bool.self, forKey: .motionEnabled) ?? true
+        let defaults = UserPreferences()
+        func read<Value: Decodable>(_ key: CodingKeys, default fallback: Value) -> Value {
+            (try? values.decode(Value.self, forKey: key)) ?? fallback
+        }
+
+        hasCompletedOnboarding = read(.hasCompletedOnboarding, default: defaults.hasCompletedOnboarding)
+        hapticsEnabled = read(.hapticsEnabled, default: defaults.hapticsEnabled)
+        breathingHapticsEnabled = read(.breathingHapticsEnabled, default: defaults.breathingHapticsEnabled)
+        appearance = read(.appearance, default: defaults.appearance)
+        motionEnabled = read(.motionEnabled, default: defaults.motionEnabled)
+        let favorites = read(.favoriteIDs, default: [StoredElement<String>]())
+        favoriteIDs = Set(favorites.compactMap(\.value))
     }
 }
 @MainActor public final class LocalStore {
     private enum Key {
         static let preferences = "com.local.cikemindfulness.preferences.v1"
         static let records = "com.local.cikemindfulness.records.v1"
-    }
-    /// Decode saved visits independently so one malformed row cannot erase its neighbors.
-    private struct StoredVisit: Decodable {
-        let record: PracticeRecord?
-        init(from decoder: Decoder) { record = try? PracticeRecord(from: decoder) }
     }
     private let defaults: UserDefaults
     public var preferences: UserPreferences {
@@ -113,8 +120,8 @@ public struct UserPreferences: Codable, Sendable {
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         self.preferences = Self.restore(UserPreferences.self, key: Key.preferences, defaults: defaults) ?? UserPreferences()
-        let entries = Self.restore([StoredVisit].self, key: Key.records, defaults: defaults) ?? []
-        let saved = entries.compactMap(\.record)
+        let entries = Self.restore([StoredElement<PracticeRecord>].self, key: Key.records, defaults: defaults) ?? []
+        let saved = entries.compactMap(\.value)
         var seen: Set<UUID> = []
         // Keep the most recent append for a repeated UUID in a legacy/corrupt history array.
         self.records = Array(saved.reversed().filter { seen.insert($0.id).inserted }.prefix(100).reversed())

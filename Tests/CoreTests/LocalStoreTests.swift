@@ -19,6 +19,54 @@ final class LocalStoreTests: XCTestCase {
         XCTAssertEqual(loaded.preferences.appearance, .dark)
         XCTAssertEqual(loaded.preferences.favoriteIDs, ["hands-contact"])
     }
+    @MainActor func testUnreadableAppearanceKeepsFavoritesAndMotionChoiceAcrossSaves() throws {
+        let defaults = freshDefaults()
+        let key = "com.local.cikemindfulness.preferences.v1"
+        let saved: [String: Any] = [
+            "appearance": "unknown-mode",
+            "favoriteIDs": ["sight-color"],
+            "hasCompletedOnboarding": true,
+            "hapticsEnabled": true,
+            "motionEnabled": false
+        ]
+        defaults.set(try JSONSerialization.data(withJSONObject: saved), forKey: key)
+
+        let store = LocalStore(defaults: defaults)
+        XCTAssertEqual(store.preferences.appearance, .system)
+        XCTAssertEqual(store.preferences.favoriteIDs, ["sight-color"])
+        XCTAssertTrue(store.preferences.hasCompletedOnboarding)
+        XCTAssertTrue(store.preferences.hapticsEnabled)
+        XCTAssertFalse(store.preferences.motionEnabled)
+        XCTAssertFalse(store.preferences.breathingHapticsEnabled)
+
+        store.preferences.appearance = .light
+        let reloaded = LocalStore(defaults: defaults).preferences
+        XCTAssertEqual(reloaded.favoriteIDs, ["sight-color"])
+        XCTAssertFalse(reloaded.motionEnabled)
+        XCTAssertEqual(reloaded.appearance, .light)
+    }
+
+    @MainActor func testDamagedFavoriteEntriesKeepReadableIDsAndIndependentPreferences() throws {
+        let defaults = freshDefaults()
+        let ids: [Any] = ["hands-contact", NSNull(), 41, "sight-color", "hands-contact"]
+        let saved: [String: Any] = [
+            "favoriteIDs": ids,
+            "appearance": "dark",
+            "breathingHapticsEnabled": true,
+            "hapticsEnabled": "invalid"
+        ]
+        defaults.set(try JSONSerialization.data(withJSONObject: saved),
+                     forKey: "com.local.cikemindfulness.preferences.v1")
+
+        let restored = LocalStore(defaults: defaults).preferences
+        XCTAssertEqual(restored.favoriteIDs, ["hands-contact", "sight-color"])
+        XCTAssertEqual(restored.appearance, .dark)
+        XCTAssertTrue(restored.breathingHapticsEnabled)
+        XCTAssertFalse(restored.hapticsEnabled)
+        XCTAssertFalse(restored.hasCompletedOnboarding)
+        XCTAssertTrue(restored.motionEnabled)
+    }
+
     @MainActor func testAppendIsIdempotentAndRetainsLatestHundred() {
         let defaults = freshDefaults()
         let store = LocalStore(defaults: defaults)
