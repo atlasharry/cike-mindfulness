@@ -115,8 +115,10 @@ def validate_content(practices: object, sources: object) -> list[str]:
         if isinstance(url, str):
             try:
                 parsed = urlsplit(url)
+                # urlsplit checks port syntax and range only when the port is read.
+                _ = parsed.port
                 valid_url = parsed.scheme in ("https", "http") and parsed.hostname and not any(c.isspace() for c in url)
-                if not valid_url or parsed.username or parsed.password:
+                if not valid_url or parsed.username is not None or parsed.password is not None:
                     problem(f"{path}.url", "must be an absolute HTTP(S) URL without credentials")
             except ValueError:
                 problem(f"{path}.url", "invalid URL")

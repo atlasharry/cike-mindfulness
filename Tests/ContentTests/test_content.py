@@ -126,6 +126,20 @@ class ContentValidationTests(unittest.TestCase):
         self.assertIn("book, research, or guidance", self.errors())
         self.assertIn("absolute HTTP(S) URL", self.errors())
 
+    def test_source_urls_reject_empty_credentials_and_invalid_ports(self):
+        for url in ("https://@example.org/article", "https://:@example.org/article",
+                    "https://example.org:abc/article", "https://example.org:65536/article"):
+            with self.subTest(url=url):
+                self.sources[0]["url"] = url
+                self.assertIn("sources[0].url:", self.errors())
+
+    def test_source_urls_accept_explicit_ports_and_ipv6(self):
+        for url in ("https://example.org:443/article", "https://[2001:db8::1]/article",
+                    "https://[2001:db8::1]:8443/article?author=editor@example.org#methods"):
+            with self.subTest(url=url):
+                self.sources[0]["url"] = url
+                self.assertEqual(self.errors(), "")
+
     def test_duplicate_json_keys_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
             path = Path(directory) / "duplicate.json"
