@@ -125,6 +125,9 @@ struct PracticeView: View {
                 .presentationDragIndicator(.visible)
             }
             .onAppear { session.didPresent(model: model) }
+            .onChange(of: model.presentation.practiceLinkRevision) { _, _ in
+                detail = nil
+            }
             .onChange(of: breathFeedbackAllowed) { _, allowed in
                 if !allowed { breathFeedback.stop() }
             }

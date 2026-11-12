@@ -22,6 +22,31 @@ final class NowMindfulUITests: XCTestCase {
         app = nil
     }
 
+    func testReturningThroughSamePracticeLinkPreservesReadingAndMotionChoices() {
+        launch()
+        openPracticeFromLibrary()
+        require("session.more").tap()
+        require("session.toggleMotion").tap()
+        require("session.more").tap()
+        require("session.toggleText").tap()
+        require("session.showText")
+        require("session.more").tap()
+        require("session.sourcesButton").tap()
+        require("session.sources")
+
+        XCUIDevice.shared.press(.home)
+        openTrueWarmURL("cikemindfulness://practice/hands-contact")
+        XCTAssertTrue(require("session.showText").isHittable)
+        XCTAssertFalse(element("session.sources").exists)
+        require("session.more").tap()
+        let motion = require("session.toggleMotion")
+        XCTAssertEqual(motion.label, "让画面继续")
+        motion.tap()
+        require("session.close").tap()
+        openHistory()
+        XCTAssertEqual(historyRows.count, 1)
+    }
+
     func testAOnboardingNeedsNoOptionalSetupAndPersists() {
         launch(skipOnboarding: false)
         let start = require("onboarding.start")

@@ -2,6 +2,24 @@ import XCTest
 @testable import NowMindfulCore
 
 final class PresentationCoordinatorTests: XCTestCase {
+    func testRepeatedLinkKeepsTheCurrentVisitAndSupersedesEarlierQueuedRequests() {
+        let practice = AppPresentation.practice("hands-contact")
+        var state = PresentationCoordinator(initial: practice)
+        XCTAssertNil(state.request(.widgetGuide))
+        XCTAssertNil(state.request(.practice("hands-contact")))
+        state.didAppear(practice)
+        XCTAssertEqual(state.current, practice)
+        XCTAssertNil(state.pendingRoute)
+
+        XCTAssertNil(state.request(.practice("hands-contact")))
+        XCTAssertEqual(state.current, practice)
+        XCTAssertFalse(state.isDismissing)
+
+        state.dismiss()
+        XCTAssertNil(state.request(.practice("hands-contact")))
+        XCTAssertEqual(state.didDismiss(), .practice("hands-contact"))
+    }
+
     func testWarmSheetRouteWaitsForDismissalCompletion() {
         var state = PresentationCoordinator(initial: .sheet(.privacy))
         state.didAppear(.sheet(.privacy))

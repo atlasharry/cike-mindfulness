@@ -23,6 +23,7 @@ public enum AppPresentation: Equatable, Identifiable, Sendable {
 public struct PresentationCoordinator: Sendable {
     public private(set) var current: AppPresentation?
     public private(set) var pendingRoute: AppRoute?
+    public private(set) var practiceLinkRevision = 0
     public private(set) var isDismissing = false
     private var hasAppeared = false
     private var pendingPresentation: AppPresentation?
@@ -42,6 +43,13 @@ public struct PresentationCoordinator: Sendable {
     }
 
     public mutating func request(_ route: AppRoute) -> AppRoute? {
+        // Returning from the Lock Screen to this practice keeps its existing visit.
+        if case .practice(let id) = route, current == .practice(id) {
+            practiceLinkRevision += 1
+            pendingRoute = nil
+            pendingPresentation = nil
+            return nil
+        }
         guard current != nil || isDismissing else { return route }
         pendingRoute = route
         pendingPresentation = nil

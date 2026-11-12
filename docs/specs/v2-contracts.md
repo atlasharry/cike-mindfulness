@@ -49,7 +49,7 @@ PracticeSession public API:
 - func dismiss(): idempotent local close bookkeeping only; no timer/measurement/completion.
 No phase closing, no isInterrupted, no elapsed, no finished, no stepIndex.
 Core agent may use a pure Foundation VisitState for testing the idempotency; UI only needs the API above.
-PresentationCoordinator is retained: incoming routes queue until modal dismissal, no arbitrary sleeps.
+PresentationCoordinator queues destination changes until dismissal completes. A link back to the current practice closes any guidance or source sheet and preserves the visit, including text visibility and the motion setting.
 
 ## Shared graphics API (artist)
 enum FieldPresentation { case invitation, immersion, miniature }
