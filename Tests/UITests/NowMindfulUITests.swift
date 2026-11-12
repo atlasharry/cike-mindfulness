@@ -301,6 +301,28 @@ final class NowMindfulUITests: XCTestCase {
         XCTAssertEqual(app.alerts.count, 0)
     }
 
+    func testFamilyWithoutFavoritesCanReturnToSavedPractices() {
+        launch()
+        tab("练习")
+        require("library.favorites").tap()
+        let browse = app.buttons["看看全部练习"]
+        XCTAssertTrue(browse.waitForExistence(timeout: 5))
+        browse.tap()
+
+        require("practice.hands-contact").tap()
+        require("session.favorite").tap()
+        require("session.close").tap()
+        require("library.favorites").tap()
+        require("library.family").tap()
+        require("library.family.feet").tap()
+
+        let showSaved = app.buttons["查看全部收藏"]
+        XCTAssertTrue(showSaved.waitForExistence(timeout: 5))
+        showSaved.tap()
+        XCTAssertTrue(require("practice.hands-contact").isHittable)
+        XCTAssertFalse(element("practice.hands-weight").exists)
+    }
+
     func testWidgetFallbackPracticeCanBeFoundInFavoritesAndHistory() {
         launch()
         openTrueWarmURL("cikemindfulness://practice/sight-here")

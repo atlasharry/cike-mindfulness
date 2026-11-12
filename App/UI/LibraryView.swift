@@ -7,19 +7,19 @@ struct LibraryView: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private var palette: PaperPalette { PaperPalette(scheme) }
-    private var filtered: [Practice] {
-        var entries = model.catalog.practices
-        if onlyFavorites {
-            let saved = model.preferences.favoriteIDs
-            let outsideCatalog = saved.subtracting(entries.map(\.id))
-            entries = entries.filter { saved.contains($0.id) }
-            // A saved widget invitation can still be opened after its catalog recovers.
-            entries += outsideCatalog.sorted().compactMap(model.catalog.routablePractice(id:))
-        }
-        return entries.filter { family == nil || $0.family == family }
+    private var collection: [Practice] {
+        let entries = model.catalog.practices
+        guard onlyFavorites else { return entries }
+        let saved = model.preferences.favoriteIDs
+        let outsideCatalog = saved.subtracting(entries.map(\.id))
+        // A saved widget invitation can still be opened after its catalog recovers.
+        return entries.filter { saved.contains($0.id) }
+            + outsideCatalog.sorted().compactMap(model.catalog.routablePractice(id:))
     }
 
     var body: some View {
+        let practices = collection
+        let filtered = practices.filter { family == nil || $0.family == family }
         List {
             Section {
                 HStack(spacing: 12) {
@@ -51,12 +51,24 @@ struct LibraryView: View {
             }.listRowBackground(Color.clear).listRowSeparator(.hidden)
 
             if filtered.isEmpty {
+                let hasOtherFavorites = onlyFavorites && !practices.isEmpty
                 ContentUnavailableView {
-                    Label("把用得上的留在这里", systemImage: "bookmark")
+                    if hasOtherFavorites, let family {
+                        Label("还没收藏「\(family.title)」的练习", systemImage: "bookmark")
+                    } else if onlyFavorites {
+                        Label("把用得上的留在这里", systemImage: "bookmark")
+                    } else {
+                        Label("这个落点暂时没有练习", systemImage: "square.stack")
+                    }
                 } description: {
-                    Text("在练习里轻点收藏，下次就容易找到了。")
+                    if onlyFavorites && practices.isEmpty {
+                        Text("在练习里轻点收藏，下次就容易找到了。")
+                    }
                 } actions: {
-                    Button("看看全部练习") { onlyFavorites = false; family = nil }
+                    Button(hasOtherFavorites ? "查看全部收藏" : "看看全部练习") {
+                        family = nil
+                        onlyFavorites = hasOtherFavorites
+                    }
                         .frame(minHeight: 44)
                         .buttonStyle(FastPressStyle())
                 }.listRowBackground(Color.clear)
