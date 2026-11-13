@@ -10,6 +10,12 @@ public enum PresenceRhythm {
         public let openingAmount: Double
         public let isOpening: Bool
         public let halfCycle: Int
+        fileprivate let timeSinceReversal: TimeInterval
+
+        public func beginsHapticPhase(after previousHalfCycle: Int) -> Bool {
+            // Allow ordinary frame jitter, but never start a full haptic late in a phase.
+            halfCycle > 0 && previousHalfCycle == halfCycle - 1 && timeSinceReversal <= 0.15
+        }
     }
 
     public static func breath(at elapsed: TimeInterval) -> BreathSample {
@@ -20,7 +26,8 @@ public enum PresenceRhythm {
         return BreathSample(
             openingAmount: (1 - cos(angle)) / 2,
             isOpening: withinCycle < half,
-            halfCycle: Int(min(floor(time / half), Double(Int.max / 2)))
+            halfCycle: Int(min(floor(time / half), Double(Int.max / 2))),
+            timeSinceReversal: withinCycle.truncatingRemainder(dividingBy: half)
         )
     }
 }

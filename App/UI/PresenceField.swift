@@ -68,11 +68,11 @@ struct PresenceField: View {
                     }
                 }
             }
-            .onChange(of: breath.halfCycle) { previous, current in
+            .onChange(of: breath.halfCycle) { previous, _ in
                 // This observes the sample actually supplied to this frame, outside
                 // Canvas/Metal. No initial event and no skipped-boundary catch-up.
                 guard family == .breath, visible, motionPermitted,
-                      current > previous, current - previous == 1,
+                      breath.beginsHapticPhase(after: previous),
                       let wakeOrigin,
                       responseClock.time() - wakeOrigin >= PresenceRhythm.wakeDuration else { return }
                 onBreathPhase?(breath.isOpening)

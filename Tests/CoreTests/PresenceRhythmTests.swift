@@ -22,6 +22,22 @@ final class PresenceRhythmTests: XCTestCase {
         XCTAssertEqual(closed.halfCycle, 2)
     }
 
+    func testHapticsSkipLateOrMissedReversalsAndRecoverAtTheNextOne() {
+        for fps in [30.0, 60.0] {
+            let closing = PresenceRhythm.breath(at: 4 + 1 / fps)
+            XCTAssertTrue(closing.beginsHapticPhase(after: 0))
+            XCTAssertFalse(closing.beginsHapticPhase(after: 1))
+        }
+
+        XCTAssertFalse(PresenceRhythm.breath(at: 0).beginsHapticPhase(after: -1))
+        XCTAssertTrue(PresenceRhythm.breath(at: 4.149).beginsHapticPhase(after: 0))
+        XCTAssertFalse(PresenceRhythm.breath(at: 4.151).beginsHapticPhase(after: 0))
+        XCTAssertFalse(PresenceRhythm.breath(at: 7.9).beginsHapticPhase(after: 0))
+        let nextOpening = PresenceRhythm.breath(at: 8.01)
+        XCTAssertFalse(nextOpening.beginsHapticPhase(after: 0))
+        XCTAssertTrue(nextOpening.beginsHapticPhase(after: 1))
+    }
+
     func testCycleRepeatsWhileReversalIdentityKeepsAdvancing() {
         for time in [0.0, 0.5, 2.1, 3.999, 4, 5.4, 7.999] {
             let a = PresenceRhythm.breath(at: time)
