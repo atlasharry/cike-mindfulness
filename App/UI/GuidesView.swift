@@ -33,9 +33,11 @@ struct CompanionView: View {
 
             Section {
                 VStack(alignment: .leading, spacing: 12) {
-                    if !model.companion.isActive {
-                        Text(model.suggestion.invitation)
+                    if let invitation = model.companion.isActive
+                        ? model.companion.invitation : model.suggestion.invitation {
+                        Text(invitation)
                             .font(.body.weight(.medium)).lineSpacing(5)
+                            .accessibilityIdentifier("companion.invitation")
                     }
                     Text(model.companion.isActive
                          ? "陪伴正在继续。看见锁屏上的邀请时，就感觉一下此刻。"

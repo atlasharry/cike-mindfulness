@@ -34,6 +34,43 @@ final class SystemSurfaceTests: XCTestCase {
         springboard = nil
     }
 
+    func testCompanionKeepsItsPinnedInvitationAcrossFamilyChangesAndRelaunch() throws {
+        app.launch()
+        let hands = appElement("home.family.hands")
+        XCTAssertTrue(hands.waitForExistence(timeout: 10))
+        let pinHands = !hands.isSelected
+        let pinnedFamily = pinHands ? hands : appElement("home.family.feet")
+        let otherFamily = pinHands ? appElement("home.family.feet") : hands
+        let pinned = pinHands ? "感受手与桌面的接触" : "感受脚下的一点支撑"
+        pinnedFamily.tap()
+        appElement("home.companion").tap()
+        endRecoveredActivityIfPresent()
+        XCTAssertTrue(app.staticTexts[pinned].waitForExistence(timeout: 5))
+        let start = appElement("companion.start")
+        let end = appElement("companion.end")
+        try XCTSkipUnless(start.isEnabled, "Simulator does not authorize Live Activities.")
+        start.tap()
+        XCTAssertTrue(end.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts[pinned].waitForExistence(timeout: 5))
+        appElement("sheet.done").tap()
+
+        otherFamily.tap()
+        appElement("home.companion").tap()
+        XCTAssertTrue(end.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts[pinned].exists)
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "--reset-state" }
+        app.launch()
+        XCTAssertTrue(otherFamily.waitForExistence(timeout: 10))
+        otherFamily.tap()
+        appElement("home.companion").tap()
+        XCTAssertTrue(end.waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts[pinned].exists)
+        end.tap()
+        XCTAssertTrue(start.waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts[pinned].exists)
+    }
+
     func testActualLiveActivityLifecycleAndSystemSurfaceCaptures() throws {
         app.open(URL(string: "cikemindfulness://companion")!)
         endRecoveredActivityIfPresent()

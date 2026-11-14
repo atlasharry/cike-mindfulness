@@ -6,6 +6,7 @@ import Observation
 @MainActor @Observable final class CompanionService {
     private(set) var isActive = false
     private(set) var endsAt: Date?
+    private(set) var invitation: String?
     private(set) var errorMessage: String?
     private(set) var isSupported: Bool
 
@@ -110,6 +111,7 @@ import Observation
             else {
                 isActive = true
                 endsAt = retained.attributes.endsAt
+                invitation = retained.content.state.invitation
             }
         } else {
             clearActivity()
@@ -129,6 +131,7 @@ import Observation
         currentActivity = activity
         isActive = true
         endsAt = activity.attributes.endsAt
+        invitation = activity.content.state.invitation
         stateTask = Task { [weak self] in
             for await state in activity.activityStateUpdates {
                 guard !Task.isCancelled, let self, self.currentActivity?.id == activity.id else { return }
@@ -156,5 +159,6 @@ import Observation
         currentActivity = nil
         isActive = false
         endsAt = nil
+        invitation = nil
     }
 }
