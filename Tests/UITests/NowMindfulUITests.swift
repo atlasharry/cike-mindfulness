@@ -68,22 +68,32 @@ final class NowMindfulUITests: XCTestCase {
         XCTAssertTrue(require("home.anchor").isHittable)
         XCTAssertTrue(require("home.support").isHittable)
         XCTAssertTrue(require("home.companion").isHittable, "Lockscreen help must be reachable in the first viewport.")
-        let hands = require("home.family.hands")
-        reveal(hands); hands.tap()
-        XCTAssertEqual(require("home.anchor").label, handAnchor)
-        XCTAssertEqual(require("home.support").label, handSupport)
-        require("home.family.sound").tap()
-        let soundAnchor = require("home.anchor").label
-        XCTAssertNotEqual(soundAnchor, handAnchor)
-        require("home.family.hands").tap()
-        XCTAssertEqual(require("home.anchor").label, handAnchor)
-        require("home.family.sound").tap()
-        XCTAssertEqual(require("home.anchor").label, soundAnchor, "Returning to a family must not reshuffle its invitation.")
-        capture("03-home-sound-family")
+        let initialAnchor = require("home.anchor").label
+        let initialSupport = require("home.support").label
+        let families = ["hands", "feet", "sound", "sight", "breath", "emotion"]
+        guard let initialFamily = families.first(where: { element("home.family.\($0)").isSelected }),
+              let otherFamily = families.first(where: { $0 != initialFamily }) else {
+            return XCTFail("Home must expose its selected family.")
+        }
+        require("home.family.\(otherFamily)").tap()
+        let otherAnchor = require("home.anchor").label
+        XCTAssertNotEqual(otherAnchor, initialAnchor)
+        require("home.family.\(initialFamily)").tap()
+        XCTAssertEqual(require("home.anchor").label, initialAnchor)
+        XCTAssertEqual(require("home.support").label, initialSupport)
+        require("home.family.\(otherFamily)").tap()
+        XCTAssertEqual(require("home.anchor").label, otherAnchor)
+        require("home.family.\(initialFamily)").tap()
+        capture("03-home-original-family-restored")
         openHistory()
         XCTAssertEqual(historyRows.count, 0)
         XCTAssertTrue(app.staticTexts["用过的练习，会留在这里"].exists)
         capture("04-history-empty-after-home-selection")
+        require("sheet.done").tap()
+        tab("此刻")
+        require("home.start").tap()
+        XCTAssertEqual(require("session.anchor").label, initialAnchor)
+        XCTAssertEqual(require("session.support").label, initialSupport)
     }
 
     func testCAnchorAndSupportRemainUnchangedAfterRealSeventyFiveSeconds() {

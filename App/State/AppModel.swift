@@ -27,7 +27,7 @@ final class AppModel {
     }
     var routeMessage: String?
     var now = Date()
-    private var selectedPracticeID: String?
+    private var homeSelection = HomePracticeSelection()
 
     init(catalog: PracticeCatalog, store: LocalStore, companion: CompanionService) {
         self.catalog = catalog
@@ -39,12 +39,10 @@ final class AppModel {
     }
 
     var suggestion: Practice {
-        selectedPracticeID.flatMap { catalog.practice(id: $0) } ?? catalog.suggested(at: now)
+        homeSelection.suggestion(in: catalog, at: now)
     }
     func selectFamily(_ family: PracticeFamily) {
-        // Catalog order is stable; returning to a family never reshuffles its invitation.
-        guard let practice = catalog.practices(in: family).first else { return }
-        selectedPracticeID = practice.id
+        homeSelection.select(family, in: catalog, at: now)
     }
     var colorScheme: ColorScheme? {
         switch preferences.appearance { case .system: nil; case .light: .light; case .dark: .dark }
@@ -72,7 +70,7 @@ final class AppModel {
         preferences = store.preferences
         records = Array(store.records.reversed())
         selectedTab = 0
-        selectedPracticeID = nil
+        homeSelection = HomePracticeSelection()
         presentation.present(.onboarding)
         Task { await companion.end() }
     }

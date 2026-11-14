@@ -106,3 +106,24 @@ public enum CatalogError: Error, LocalizedError, Sendable {
 func isStableIdentifier(_ value: String) -> Bool {
     value.range(of: "^[a-z0-9]+(?:-[a-z0-9]+)*$", options: .regularExpression) != nil
 }
+
+
+/// Family choices live only in the current app model.
+public struct HomePracticeSelection {
+    private var selectedPracticeID: String?
+    private var rememberedIDs: [PracticeFamily: String] = [:]
+
+    public init() {}
+
+    public func suggestion(in catalog: PracticeCatalog, at date: Date, calendar: Calendar = .current) -> Practice {
+        selectedPracticeID.flatMap { catalog.practice(id: $0) } ?? catalog.suggested(at: date, calendar: calendar)
+    }
+
+    public mutating func select(_ family: PracticeFamily, in catalog: PracticeCatalog,
+                                at date: Date, calendar: Calendar = .current) {
+        guard let first = catalog.practices(in: family).first else { return }
+        let outgoing = suggestion(in: catalog, at: date, calendar: calendar)
+        rememberedIDs[outgoing.family] = outgoing.id
+        selectedPracticeID = rememberedIDs[family] ?? first.id
+    }
+}
