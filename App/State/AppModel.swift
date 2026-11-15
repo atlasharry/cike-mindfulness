@@ -11,6 +11,7 @@ final class AppModel {
     var preferences: UserPreferences { didSet { store.preferences = preferences } }
     var records: [PracticeRecord]
     var selectedTab = 0
+    private(set) var resetRevision = 0
     private(set) var presentation: PresentationCoordinator
     @ObservationIgnored private var suggestionTimer: Timer?
     @ObservationIgnored private var isForeground = false
@@ -67,6 +68,7 @@ final class AppModel {
     func clearHistory() { store.clearHistory(); records = Array(store.records.reversed()) }
     func reset() {
         store.reset()
+        resetRevision += 1
         preferences = store.preferences
         records = Array(store.records.reversed())
         selectedTab = 0

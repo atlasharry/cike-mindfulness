@@ -47,6 +47,40 @@ final class NowMindfulUITests: XCTestCase {
         XCTAssertEqual(historyRows.count, 1)
     }
 
+    func testResetRestoresTheFullLibraryAfterUsingFavoriteAndFamilyFilters() {
+        launch()
+        tab("练习")
+        require("library.family").tap()
+        require("library.family.hands").tap()
+        require("library.favorites").tap()
+        XCTAssertFalse(element("practice.hands-contact").exists)
+
+        tab("设置")
+        requireReachable("settings.reset").tap()
+        if app.buttons["取消"].exists {
+            app.buttons["取消"].tap()
+        } else {
+            require("PopoverDismissRegion").tap()
+        }
+        tab("练习")
+        XCTAssertFalse(element("practice.hands-contact").exists,
+                       "Cancelling a reset keeps the current filters.")
+        tab("设置")
+        requireReachable("settings.reset").tap()
+        app.buttons["还原全部"].tap()
+        require("onboarding.start").tap()
+        require("home.start")
+        tab("练习")
+
+        let all = require("library.family")
+        XCTAssertTrue(all.label.contains("全部练习"), all.label)
+        XCTAssertEqual(require("library.favorites").value as? String, "0")
+        XCTAssertTrue(require("practice.hands-contact").exists)
+        let feet = requireReachable("practice.feet-ground")
+        feet.tap()
+        XCTAssertTrue(require("session.close").isHittable)
+    }
+
     func testAOnboardingNeedsNoOptionalSetupAndPersists() {
         launch(skipOnboarding: false)
         let start = require("onboarding.start")

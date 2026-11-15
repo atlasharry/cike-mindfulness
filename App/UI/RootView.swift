@@ -8,7 +8,7 @@ struct RootView: View {
             NavigationStack { NowView(model: model) }
                 .tabItem { Label("此刻", systemImage: "circle.lefthalf.filled") }.tag(0)
                 .accessibilityIdentifier("tab.now")
-            NavigationStack { LibraryView(model: model) }
+            NavigationStack { LibraryView(model: model).id(model.resetRevision) }
                 .tabItem { Label("练习", systemImage: "square.stack") }.tag(1)
                 .accessibilityIdentifier("tab.library")
             NavigationStack { SettingsView(model: model) }
