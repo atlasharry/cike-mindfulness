@@ -33,6 +33,7 @@ struct RootView: View {
             .tint(Color("AccentColor"))
             .preferredColorScheme(model.colorScheme)
             .onAppear { model.presentationDidAppear(.sheet(sheet)) }
+            .routeErrorAlert(model: model)
         }
         .fullScreenCover(item: $model.cover, onDismiss: model.presentationDidDismiss) { destination in
             Group {
@@ -46,10 +47,9 @@ struct RootView: View {
             .tint(Color("AccentColor"))
             .preferredColorScheme(model.colorScheme)
             .onAppear { model.presentationDidAppear(destination) }
+            .routeErrorAlert(model: model, isPresentedHere: destination == .onboarding)
         }
-        .alert("暂时无法打开", isPresented: Binding(get: { model.routeMessage != nil }, set: { if !$0 { model.routeMessage = nil } })) {
-            Button("好") { model.routeMessage = nil }
-        } message: { Text(model.routeMessage ?? "") }
+        .routeErrorAlert(model: model, isPresentedHere: model.presentation.current == nil && !model.presentation.isDismissing)
     }
 }
 
@@ -351,5 +351,20 @@ struct OnboardingView: View {
             }
             .navigationTitle("此刻正念").navigationBarTitleDisplayMode(.inline)
         }.tint(Color("AccentColor"))
+    }
+}
+
+
+@MainActor
+extension View {
+    func routeErrorAlert(model: AppModel, isPresentedHere: Bool = true) -> some View {
+        alert("暂时无法打开", isPresented: Binding(
+            get: { isPresentedHere && model.routeMessage != nil },
+            set: { if !$0 && isPresentedHere { model.routeMessage = nil } }
+        )) {
+            Button("好") { model.routeMessage = nil }
+        } message: {
+            Text(model.routeMessage ?? "")
+        }
     }
 }

@@ -78,14 +78,18 @@ final class AppModel {
     }
     func handle(url: URL) {
         guard let route = AppRoute(url: url) else { return }
+        if case .practice(let id) = route, catalog.routablePractice(id: id) == nil {
+            routeMessage = "这个练习暂时找不到，你可以继续留在这里。"
+            return
+        }
+        routeMessage = nil
         preferences.hasCompletedOnboarding = true
         if let ready = presentation.request(route) { apply(ready) }
     }
     private func apply(_ route: AppRoute) {
         switch route {
         case .practice(let id):
-            if catalog.routablePractice(id: id) != nil { presentation.present(.practice(id)) }
-            else { routeMessage = "这个练习暂时找不到，请从练习页重新选择。"; selectedTab = 1 }
+            presentation.present(.practice(id))
         case .companion: presentation.present(.sheet(.companion))
         case .widgetGuide: presentation.present(.sheet(.widgetGuide))
         }

@@ -81,6 +81,37 @@ final class NowMindfulUITests: XCTestCase {
         XCTAssertTrue(require("session.close").isHittable)
     }
 
+    func testUnknownPracticeLinkKeepsOnboardingAndCurrentVisit() {
+        launch(skipOnboarding: false)
+        require("onboarding.start")
+        openTrueWarmURL("cikemindfulness://practice/missing-practice")
+        XCTAssertTrue(app.alerts["暂时无法打开"].waitForExistence(timeout: 5))
+        app.alerts.buttons["好"].tap()
+        XCTAssertTrue(require("onboarding.start").isHittable)
+        app.terminate()
+        launch(reset: false, skipOnboarding: false)
+        require("onboarding.start")
+        openTrueWarmURL("cikemindfulness://practice/hands-contact")
+        assertHandCue()
+        openTrueWarmURL("cikemindfulness://practice/missing-practice")
+        XCTAssertTrue(app.alerts["暂时无法打开"].waitForExistence(timeout: 5))
+        app.alerts.buttons["好"].tap()
+        assertHandCue()
+
+        require("session.more").tap()
+        require("session.toggleText").tap()
+        require("session.guidance").tap()
+        require("session.guidance.content")
+        openTrueWarmURL("cikemindfulness://practice/missing-practice")
+        XCTAssertTrue(app.alerts["暂时无法打开"].waitForExistence(timeout: 5))
+        app.alerts.buttons["好"].tap()
+        require("session.detail.close").tap()
+        XCTAssertTrue(require("session.showText").isHittable)
+        require("session.close").tap()
+        openHistory()
+        XCTAssertEqual(historyRows.count, 1)
+    }
+
     func testAOnboardingNeedsNoOptionalSetupAndPersists() {
         launch(skipOnboarding: false)
         let start = require("onboarding.start")

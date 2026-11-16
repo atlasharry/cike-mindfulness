@@ -123,6 +123,7 @@ struct PracticeView: View {
                 .tint(Color("AccentColor"))
                 .preferredColorScheme(model.colorScheme)
                 .presentationDragIndicator(.visible)
+                .routeErrorAlert(model: model)
             }
             .onAppear { session.didPresent(model: model) }
             .onChange(of: model.presentation.practiceLinkRevision) { _, _ in
@@ -134,6 +135,7 @@ struct PracticeView: View {
             .onDisappear { breathFeedback.stop() }
         }
         .tint(Color("AccentColor"))
+        .routeErrorAlert(model: model, isPresentedHere: detail == nil)
     }
 
     private var bottomActions: some View {
