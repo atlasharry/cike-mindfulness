@@ -6,6 +6,7 @@ struct LibraryView: View {
     @State private var onlyFavorites = false
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
     private var palette: PaperPalette { PaperPalette(scheme) }
     private var collection: [Practice] {
         let entries = model.catalog.practices
@@ -20,9 +21,12 @@ struct LibraryView: View {
     var body: some View {
         let practices = collection
         let filtered = practices.filter { family == nil || $0.family == family }
+        let filterLayout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
+            : AnyLayout(HStackLayout(spacing: 12))
         List {
             Section {
-                HStack(spacing: 12) {
+                filterLayout {
                     Menu {
                         Button("全部练习") { family = nil }.accessibilityIdentifier("library.family.all")
                         ForEach(PracticeFamily.allCases) { item in
@@ -39,7 +43,7 @@ struct LibraryView: View {
                     }
                     .buttonStyle(FastPressStyle())
                     .accessibilityIdentifier("library.family")
-                    Spacer(minLength: 0)
+                    if !typeSize.isAccessibilitySize { Spacer(minLength: 0) }
                     Toggle(isOn: $onlyFavorites) {
                         Label("收藏", systemImage: onlyFavorites ? "bookmark.fill" : "bookmark")
                             .contentTransition(reduceMotion ? .identity : .symbolEffect(.replace, options: .nonRepeating.speed(1.8)))

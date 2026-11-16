@@ -133,6 +133,27 @@ final class NowMindfulUITests: XCTestCase {
         XCTAssertEqual(requireReachable("settings.breathingHaptics").value as? String, "0")
     }
 
+    func testMaximumTypeKeepsLibraryFiltersReadableAndUsable() {
+        launch(extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        tab("练习")
+        let family = require("library.family")
+        let favorites = require("library.favorites")
+        XCTAssertTrue(family.isHittable && favorites.isHittable)
+        XCTAssertLessThanOrEqual(family.frame.maxY, favorites.frame.minY)
+        XCTAssertLessThanOrEqual(favorites.frame.maxX, app.frame.maxX)
+        capture("library-maximum-type-filters")
+        family.tap()
+        require("library.family.hands").tap()
+        favorites.tap()
+        let browse = app.buttons["看看全部练习"]
+        reveal(browse)
+        XCTAssertTrue(browse.isHittable)
+        browse.tap()
+        let hands = requireReachable("practice.hands-contact")
+        hands.tap()
+        assertHandCue()
+    }
+
     func testAOnboardingNeedsNoOptionalSetupAndPersists() {
         launch(skipOnboarding: false)
         let start = require("onboarding.start")
