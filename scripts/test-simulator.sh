@@ -81,7 +81,10 @@ import datetime, hashlib, json, pathlib, subprocess, sys
 root = pathlib.Path.cwd()
 paths = sorted(p for base in ("App", "Shared", "Widgets", "Tests", "scripts", "Config",
                              "NowMindful.xcodeproj/xcshareddata")
-               for p in (root / base).rglob("*") if p.is_file() and ".DS_Store" not in p.name)
+               for p in (root / base).rglob("*")
+               if p.is_file() and ".DS_Store" not in p.name
+               and "__pycache__" not in p.relative_to(root).parts
+               and p.suffix not in (".pyc", ".pyo"))
 paths += [root / "Package.swift", root / "project.yml", root / "NowMindful.xcodeproj/project.pbxproj"]
 data = {"utc": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "git_head": subprocess.check_output(["git", "rev-parse", "HEAD"], text=True).strip(),
