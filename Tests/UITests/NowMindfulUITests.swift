@@ -112,6 +112,27 @@ final class NowMindfulUITests: XCTestCase {
         XCTAssertEqual(historyRows.count, 1)
     }
 
+    func testBreathingFeedbackCanBeChangedWithoutLeavingThePractice() {
+        launch()
+        openTrueWarmURL("cikemindfulness://practice/breath-arrival")
+        require("session.more").tap()
+        let feedback = require("session.breathingHaptics")
+        feedback.tap()
+        require("session.close").tap()
+        tab("设置")
+        XCTAssertEqual(requireReachable("settings.breathingHaptics").value as? String, "1")
+        XCTAssertEqual(require("settings.haptics").value as? String, "0")
+
+        openTrueWarmURL("cikemindfulness://practice/breath-arrival")
+        require("session.more").tap()
+        require("session.breathingHaptics").tap()
+        require("session.close").tap()
+        app.terminate()
+        launch(reset: false)
+        tab("设置")
+        XCTAssertEqual(requireReachable("settings.breathingHaptics").value as? String, "0")
+    }
+
     func testAOnboardingNeedsNoOptionalSetupAndPersists() {
         launch(skipOnboarding: false)
         let start = require("onboarding.start")

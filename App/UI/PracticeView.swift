@@ -212,6 +212,10 @@ struct PracticeView: View {
                     Label(session.motionAllowedByUser ? "让画面停一会儿" : "让画面继续", systemImage: session.motionAllowedByUser ? "pause" : "sparkles")
                 }.accessibilityIdentifier("session.toggleMotion")
             }
+            if practice.family == .breath {
+                Toggle("呼吸节奏触感", isOn: $model.preferences.breathingHapticsEnabled)
+                    .accessibilityIdentifier("session.breathingHaptics")
+            }
             Button { detail = .sources } label: {
                 Label("练习说明与出处", systemImage: "book")
             }.accessibilityIdentifier("session.sourcesButton")
