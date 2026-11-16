@@ -2,6 +2,15 @@
 set -euo pipefail
 project_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$project_root"
+developer_directory="$(xcode-select --print-path)"
+simulator_app="$developer_directory/../Applications/Simulator.app"
+if [[ ! -d "$simulator_app" ]]; then
+  simulator_app="$developer_directory/../Applications/DeviceHub.app"
+fi
+if [[ ! -d "$simulator_app" ]]; then
+  printf 'No simulator app found in the selected Xcode installation: %s\n' "$developer_directory" >&2
+  exit 2
+fi
 device_id="${1:-}"
 if [ -z "$device_id" ]; then
   device_id="$(python3 - <<'PY'
@@ -31,5 +40,5 @@ xcrun simctl bootstatus "$device_id" -b
 scripts/build-simulator.sh
 xcrun simctl install "$device_id" build/DerivedData/Build/Products/Debug-iphonesimulator/NowMindful.app
 xcrun simctl launch "$device_id" com.local.cikemindfulness
-open /Applications/Xcode.app/Contents/Applications/DeviceHub.app
+open "$simulator_app"
 printf 'Running on simulator: %s\n' "$device_id"
