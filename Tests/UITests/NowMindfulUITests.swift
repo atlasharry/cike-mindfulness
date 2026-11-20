@@ -154,6 +154,21 @@ final class NowMindfulUITests: XCTestCase {
         assertHandCue()
     }
 
+    func testHistoryDatesIncludeTheYearAtMaximumTextSize() {
+        launch(extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        openPracticeFromLibrary()
+        require("session.close").tap()
+        openHistory()
+        let row = historyRows.element(boundBy: 0)
+        XCTAssertTrue(row.waitForExistence(timeout: 8))
+        let year = String(Calendar.current.component(.year, from: Date()))
+        XCTAssertTrue(row.label.contains(year), "History must distinguish years: " + row.label)
+        reveal(row)
+        capture("history-complete-date-maximum-type")
+        row.tap()
+        assertHandCue()
+    }
+
     func testAOnboardingNeedsNoOptionalSetupAndPersists() {
         launch(skipOnboarding: false)
         let start = require("onboarding.start")

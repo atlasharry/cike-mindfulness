@@ -112,7 +112,7 @@ struct RecordRow: View {
             VStack(alignment: .leading, spacing: 6) {
                 Text(practice?.title ?? "一刻练习")
                     .font(.body).foregroundStyle(PaperPalette(scheme).ink)
-                Text(record.date, format: .dateTime.month().day().hour().minute())
+                Text(record.date, format: .dateTime.year().month().day().hour().minute())
                     .font(.subheadline).foregroundStyle(PaperPalette(scheme).secondary)
             }
             Spacer(minLength: 0)
