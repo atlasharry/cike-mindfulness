@@ -169,6 +169,30 @@ final class NowMindfulUITests: XCTestCase {
         assertHandCue()
     }
 
+    func testLargeTextExplainsPausedBreathArtworkUntilTextIsHidden() {
+        launch(extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
+        openTrueWarmURL("cikemindfulness://practice/breath-arrival")
+        require("session.more").tap()
+        XCTAssertTrue(require("session.motionUnavailable").label.contains("大字阅读"))
+        XCTAssertFalse(element("session.toggleMotion").exists)
+        XCTAssertTrue(require("session.breathingHaptics").isEnabled)
+        capture("breath-large-type-motion-explanation")
+        require("session.toggleText").tap()
+        require("session.more").tap()
+        XCTAssertFalse(element("session.motionUnavailable").exists)
+        require("session.toggleMotion").tap()
+        require("session.more").tap()
+        XCTAssertEqual(require("session.toggleMotion").label, "让画面继续")
+        require("session.toggleText").tap()
+        require("session.more").tap()
+        XCTAssertTrue(require("session.motionUnavailable").label.contains("大字阅读"))
+        require("session.toggleText").tap()
+        require("session.more").tap()
+        XCTAssertEqual(require("session.toggleMotion").label, "让画面继续")
+        require("session.toggleMotion").tap()
+        require("session.close").tap()
+    }
+
     func testAOnboardingNeedsNoOptionalSetupAndPersists() {
         launch(skipOnboarding: false)
         let start = require("onboarding.start")

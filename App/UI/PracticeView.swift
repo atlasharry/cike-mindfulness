@@ -207,6 +207,10 @@ struct PracticeView: View {
                 Button("光影流动已在设置中关闭") { }
                     .disabled(true)
                     .accessibilityIdentifier("session.motionUnavailable")
+            } else if !artworkIsPresent {
+                Button(practice.family == .breath ? "大字阅读时暂停光影与触感" : "收起文字后可观看光影") { }
+                    .disabled(true)
+                    .accessibilityIdentifier("session.motionUnavailable")
             } else {
                 Button { session.motionAllowedByUser.toggle() } label: {
                     Label(session.motionAllowedByUser ? "让画面停一会儿" : "让画面继续", systemImage: session.motionAllowedByUser ? "pause" : "sparkles")
