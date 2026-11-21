@@ -193,6 +193,45 @@ final class NowMindfulUITests: XCTestCase {
         require("session.close").tap()
     }
 
+    func testDeletingOneRecentVisitPersistsAndKeepsItsFavorite() {
+        launch()
+        openPracticeFromLibrary()
+        require("session.favorite").tap()
+        require("session.close").tap()
+        require("practice.hands-contact").tap()
+        require("session.close").tap()
+        openHistory()
+        XCTAssertEqual(historyRows.count, 2)
+        let newestID = historyRows.element(boundBy: 0).identifier
+        let olderID = historyRows.element(boundBy: 1).identifier
+        XCTAssertNotEqual(newestID, olderID)
+
+        let older = element(olderID)
+        older.swipeLeft()
+        let deleteID = olderID.replacingOccurrences(of: "history.open.", with: "history.delete.")
+        require(deleteID).tap()
+        XCTAssertEqual(historyRows.count, 1)
+        XCTAssertEqual(historyRows.element(boundBy: 0).identifier, newestID)
+
+        app.terminate()
+        launch(reset: false)
+        openHistory()
+        XCTAssertEqual(historyRows.count, 1)
+        XCTAssertEqual(historyRows.element(boundBy: 0).identifier, newestID)
+        historyRows.element(boundBy: 0).swipeLeft()
+        require(newestID.replacingOccurrences(of: "history.open.", with: "history.delete.")).tap()
+        XCTAssertTrue(app.staticTexts["用过的练习，会留在这里"].waitForExistence(timeout: 5))
+
+        app.terminate()
+        launch(reset: false)
+        openHistory()
+        XCTAssertEqual(historyRows.count, 0)
+        require("sheet.done").tap()
+        tab("练习")
+        require("library.favorites").tap()
+        XCTAssertTrue(require("practice.hands-contact").isHittable)
+    }
+
     func testAOnboardingNeedsNoOptionalSetupAndPersists() {
         launch(skipOnboarding: false)
         let start = require("onboarding.start")

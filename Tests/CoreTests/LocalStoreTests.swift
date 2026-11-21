@@ -76,6 +76,28 @@ final class LocalStoreTests: XCTestCase {
         XCTAssertEqual(store.records, Array(records.suffix(100)))
         XCTAssertEqual(LocalStore(defaults: defaults).records, Array(records.suffix(100)))
     }
+    @MainActor func testDeletingOneVisitByIDPreservesOtherVisitsAndFavorites() {
+        let defaults = freshDefaults()
+        let store = LocalStore(defaults: defaults)
+        store.preferences.favoriteIDs = ["hands-contact"]
+        let older = PracticeRecord(practiceID: "hands-contact", date: Date(timeIntervalSince1970: 1),
+                                   durationSeconds: 30, completed: true)
+        let newer = PracticeRecord.opened(practiceID: "hands-contact", at: Date(timeIntervalSince1970: 2))
+        store.append(older)
+        store.append(newer)
+        store.removeRecord(id: older.id)
+        store.removeRecord(id: older.id)
+        store.removeRecord(id: UUID())
+        XCTAssertEqual(store.records, [newer])
+
+        let restored = LocalStore(defaults: defaults)
+        XCTAssertEqual(restored.records, [newer])
+        XCTAssertEqual(restored.preferences.favoriteIDs, ["hands-contact"])
+        restored.removeRecord(id: newer.id)
+        XCTAssertTrue(LocalStore(defaults: defaults).records.isEmpty)
+        XCTAssertEqual(LocalStore(defaults: defaults).preferences.favoriteIDs, ["hands-contact"])
+    }
+
     @MainActor func testClearHistoryPreservesPreferencesAndUnrelatedDefaults() {
         let defaults = freshDefaults()
         defaults.set("keep", forKey: "other.application")

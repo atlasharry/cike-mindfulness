@@ -84,11 +84,19 @@ struct HistoryView: View {
                 Section {
                     ForEach(model.records) { record in
                         let practice = model.catalog.routablePractice(id: record.practiceID)
-                        Button {
-                            if let practice { model.start(practice) }
-                        } label: { RecordRow(record: record, practice: practice) }
-                        .disabled(practice == nil)
-                        .accessibilityIdentifier("history.open.\(record.id.uuidString)")
+                        HStack {
+                            Button {
+                                if let practice { model.start(practice) }
+                            } label: { RecordRow(record: record, practice: practice) }
+                            .disabled(practice == nil)
+                            .accessibilityIdentifier("history.open.\(record.id.uuidString)")
+                        }
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button(role: .destructive) { model.removeRecord(record.id) } label: {
+                                Label("删除记录", systemImage: "trash")
+                            }
+                            .accessibilityIdentifier("history.delete.\(record.id.uuidString)")
+                        }
                     }
                 } footer: {
                     Text("这里只记下打开过的练习，方便再找回来。最近的 100 条保存在这台设备上。")

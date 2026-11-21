@@ -135,6 +135,12 @@ public struct UserPreferences: Codable, Sendable {
         save(records, key: Key.records)
     }
 
+    public func removeRecord(id: UUID) {
+        guard let index = records.firstIndex(where: { $0.id == id }) else { return }
+        records.remove(at: index)
+        save(records, key: Key.records)
+    }
+
     public func clearHistory() {
         records = []
         defaults.removeObject(forKey: Key.records)

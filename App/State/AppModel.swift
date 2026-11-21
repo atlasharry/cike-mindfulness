@@ -65,6 +65,10 @@ final class AppModel {
         store.append(.opened(id: sessionID, practiceID: practiceID, at: date))
         records = Array(store.records.reversed())
     }
+    func removeRecord(_ id: UUID) {
+        store.removeRecord(id: id)
+        records = Array(store.records.reversed())
+    }
     func clearHistory() { store.clearHistory(); records = Array(store.records.reversed()) }
     func reset() {
         store.reset()
