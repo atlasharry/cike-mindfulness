@@ -62,11 +62,12 @@ import json, sys
 target = sys.argv[1]
 for devices in json.load(sys.stdin)["devices"].values():
     for device in devices:
-        if device["udid"] == target and device.get("isAvailable"):
+        if (device["udid"] == target and device.get("isAvailable")
+                and device.get("deviceTypeIdentifier", "").startswith("com.apple.CoreSimulator.SimDeviceType.iPhone-")):
             print(device["state"])
             sys.exit(0)
 sys.exit(1)
-' "$simulator_udid")" || { printf 'Simulator is missing or unavailable: %s\n' "$simulator_udid" >&2; exit 2; }
+' "$simulator_udid")" || { printf 'Simulator must be an available iPhone: %s\n' "$simulator_udid" >&2; exit 2; }
 
 if [[ "$device_state" != "Booted" ]]; then xcrun simctl boot "$simulator_udid"; fi
 xcrun simctl bootstatus "$simulator_udid" -b
