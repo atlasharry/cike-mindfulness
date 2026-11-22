@@ -52,8 +52,16 @@ struct CompanionView: View {
                         if let date = model.companion.endsAt {
                             Text("将在 \(date.formatted(date: .omitted, time: .shortened)) 结束")
                                 .font(.subheadline).foregroundStyle(palette.secondary)
+                                .accessibilityIdentifier("companion.endsAt")
                         }
                     }.padding(.vertical, 5)
+                    if let practiceID = model.companion.practiceID {
+                        Button("留在这里") {
+                            model.handle(url: AppRoute.practice(practiceID).url)
+                        }
+                        .frame(minHeight: 44).disabled(busy)
+                        .accessibilityIdentifier("companion.openPractice")
+                    }
                     Button("结束陪伴", role: .destructive) {
                         perform { await model.companion.end() }
                     }.frame(minHeight: 44).disabled(busy).accessibilityIdentifier("companion.end")

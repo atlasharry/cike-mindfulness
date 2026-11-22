@@ -7,6 +7,7 @@ import Observation
     private(set) var isActive = false
     private(set) var endsAt: Date?
     private(set) var invitation: String?
+    private(set) var practiceID: String?
     private(set) var errorMessage: String?
     private(set) var isSupported: Bool
 
@@ -112,6 +113,7 @@ import Observation
                 isActive = true
                 endsAt = retained.attributes.endsAt
                 invitation = retained.content.state.invitation
+                practiceID = retained.content.state.practiceID
             }
         } else {
             clearActivity()
@@ -132,6 +134,7 @@ import Observation
         isActive = true
         endsAt = activity.attributes.endsAt
         invitation = activity.content.state.invitation
+        practiceID = activity.content.state.practiceID
         stateTask = Task { [weak self] in
             for await state in activity.activityStateUpdates {
                 guard !Task.isCancelled, let self, self.currentActivity?.id == activity.id else { return }
@@ -160,5 +163,6 @@ import Observation
         isActive = false
         endsAt = nil
         invitation = nil
+        practiceID = nil
     }
 }
