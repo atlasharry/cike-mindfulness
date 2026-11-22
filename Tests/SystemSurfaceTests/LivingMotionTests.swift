@@ -54,6 +54,50 @@ final class LivingMotionTests: XCTestCase {
         XCTAssertEqual(historyIDs().count, 1)
     }
 
+    func testErrorAlertPausesMotionAndKeepsTheManualFreezeChoice() throws {
+        launch()
+        require("home.family.breath").tap()
+        let homeRegion = try artworkRegion(surface: "home")
+        try assertMovingOverTwoSeconds(region: homeRegion, name: "alert-home-moving-before")
+        try assertErrorBackdropFrozen(region: homeRegion, name: "alert-home-frozen")
+        try assertMovingOverTwoSeconds(region: homeRegion, name: "alert-home-moving-after")
+
+        require("home.start").tap()
+        require("session.close")
+        let cue = currentCue("practice")
+        let region = try artworkRegion(surface: "practice")
+        try assertMovingOverTwoSeconds(region: region, name: "alert-practice-moving-before")
+        try assertErrorBackdropFrozen(region: region, name: "alert-practice-frozen")
+        try assertMovingOverTwoSeconds(region: region, name: "alert-practice-moving-after")
+
+        require("session.more").tap()
+        require("session.toggleMotion").tap()
+        try assertErrorBackdropFrozen(region: region, name: "alert-manually-frozen")
+        Thread.sleep(forTimeInterval: 0.75)
+        let a = try sample(region: region)
+        Thread.sleep(forTimeInterval: 2)
+        let b = try sample(region: region)
+        XCTAssertEqual(changedBytes(a, b), 0)
+        XCTAssertEqual(currentCue("practice"), cue)
+        require("session.close").tap()
+        XCTAssertEqual(historyIDs().count, 1)
+    }
+
+    private func assertErrorBackdropFrozen(region: CGRect, name: String) throws {
+        XCUIDevice.shared.system.open(URL(string: "cikemindfulness://practice/missing-practice")!)
+        let springboard = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let confirm = springboard.alerts.buttons.matching(NSPredicate(format: "label IN %@", ["打开", "Open"])).firstMatch
+        if confirm.waitForExistence(timeout: 2) { confirm.tap() }
+        let alert = app.alerts["暂时无法打开"]
+        XCTAssertTrue(alert.waitForExistence(timeout: 8))
+        Thread.sleep(forTimeInterval: 0.75)
+        let a = try sample(region: region, name: name, preserveScreenshot: true)
+        Thread.sleep(forTimeInterval: 2)
+        let b = try sample(region: region, name: name + "-later", preserveScreenshot: true)
+        XCTAssertEqual(changedBytes(a, b), 0, "Artwork must pause while the error message is visible.")
+        alert.buttons["好"].tap()
+    }
+
     func testAHomeSixFamiliesTwentySecondWindows() throws {
         mark("ACTION-launch-home", surface: "home", family: "initial")
         launch()

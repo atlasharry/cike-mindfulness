@@ -23,6 +23,7 @@ struct PracticeView: View {
     private var isFavorite: Bool { model.preferences.favoriteIDs.contains(practice.id) }
     private var artworkMoves: Bool {
         model.preferences.motionEnabled && session.motionAllowedByUser && detail == nil && !isLeaving
+            && model.routeMessage == nil
     }
     private var artworkIsPresent: Bool { !typeSize.isAccessibilitySize || !session.textVisible }
     private var breathFeedbackAllowed: Bool {

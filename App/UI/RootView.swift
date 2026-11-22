@@ -65,6 +65,7 @@ struct NowView: View {
     }
     private var fieldAnimated: Bool {
         model.preferences.motionEnabled && model.selectedTab == 0 && model.presentation.current == nil
+            && model.routeMessage == nil
     }
 
     var body: some View {
@@ -338,7 +339,8 @@ struct OnboardingView: View {
                 }
                 .background {
                     if !typeSize.isAccessibilitySize {
-                        PresenceField(family: .hands, presentation: .invitation, animated: model.preferences.motionEnabled)
+                        PresenceField(family: .hands, presentation: .invitation,
+                                      animated: model.preferences.motionEnabled && model.routeMessage == nil)
                     }
                 }
             }
