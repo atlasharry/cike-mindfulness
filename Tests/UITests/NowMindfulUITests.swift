@@ -232,6 +232,31 @@ final class NowMindfulUITests: XCTestCase {
         XCTAssertTrue(require("practice.hands-contact").isHittable)
     }
 
+    func testLibraryFamilyMenuShowsAndUpdatesItsSelectedChoice() {
+        launch()
+        tab("练习")
+        require("library.family").tap()
+        XCTAssertTrue(require("library.family.all").isSelected)
+        XCTAssertFalse(require("library.family.hands").isSelected)
+        require("library.family.hands").tap()
+        require("practice.hands-contact")
+        XCTAssertFalse(element("practice.feet-ground").exists)
+
+        require("library.family").tap()
+        XCTAssertTrue(require("library.family.hands").isSelected)
+        XCTAssertFalse(require("library.family.all").isSelected)
+        capture("library-current-family-selected")
+        require("library.family.hands").tap()
+        require("library.family").tap()
+        XCTAssertTrue(require("library.family.hands").isSelected)
+        require("library.family.all").tap()
+        require("library.family").tap()
+        XCTAssertTrue(require("library.family.all").isSelected)
+        require("library.family.feet").tap()
+        require("practice.feet-ground")
+        XCTAssertFalse(element("practice.hands-contact").exists)
+    }
+
     func testAOnboardingNeedsNoOptionalSetupAndPersists() {
         launch(skipOnboarding: false)
         let start = require("onboarding.start")

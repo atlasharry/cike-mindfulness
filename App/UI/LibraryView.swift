@@ -28,10 +28,19 @@ struct LibraryView: View {
             Section {
                 filterLayout {
                     Menu {
-                        Button("全部练习") { family = nil }.accessibilityIdentifier("library.family.all")
+                        Toggle("全部练习", isOn: Binding(
+                            get: { family == nil },
+                            set: { if $0 { family = nil } }
+                        ))
+                        .accessibilityIdentifier("library.family.all")
                         ForEach(PracticeFamily.allCases) { item in
-                            Button(item.title, systemImage: item.symbol) { family = item }
-                                .accessibilityIdentifier("library.family.\(item.rawValue)")
+                            Toggle(isOn: Binding(
+                                get: { family == item },
+                                set: { if $0 { family = item } }
+                            )) {
+                                Label(item.title, systemImage: item.symbol)
+                            }
+                            .accessibilityIdentifier("library.family.\(item.rawValue)")
                         }
                     } label: {
                         HStack(spacing: 6) {
