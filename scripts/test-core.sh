@@ -9,6 +9,7 @@ trap 'rm -rf "$check_directory"' EXIT
 xcrun swift test
 python3 scripts/validate_content.py
 python3 -m unittest discover -s Tests/ContentTests -v
+python3 -m unittest discover -s Tests/PerformanceTests -v
 
 # Compile production state types. The session harness substitutes only
 # AppModel's recording boundary; it does not copy session behavior.

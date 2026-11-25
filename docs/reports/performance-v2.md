@@ -110,8 +110,8 @@ Missing/mismatched values skip before app launch. Native teardown checks `launch
 
 The wrapper also:
 
-- Requires an explicitly assigned SE (`6342493B-31D3-43B1-BE02-FD3EC8180D92`) or QA (`17BB6E55-DB12-4182-BD8C-BD1E43A3AE08`) UUID. Review and eight-hour-soak devices are not allowed.
-- Requires the assigned simulator to be already booted, actual Reduce Motion OFF, and a non-accessibility text size so the artwork is present. It reads these conditions; it does not boot a device or alter settings.
+- Uses the iPhone simulator explicitly selected with `--device`. It checks the hardware type, availability and booted state before launching the test.
+- Requires Reduce Motion OFF and a standard text size so the artwork is present. An absent Reduce Motion preference uses the system default of OFF and is recorded as `reduce_motion_defaulted`. Other preference-read failures abort the run. Device checks read settings, and native preflight confirms that the artwork moves.
 - Requires a final-source hash manifest and rejects any mismatch before launch.
 - Requires a prebuilt manual `.xctestrun`; it never edits the project or builds the app.
 - Writes a **copy** of the run specification, retains only `ManualPerformanceTests`, and resolves `__TESTROOT__` to the original build directory before moving the file.
@@ -132,7 +132,7 @@ These are invocation templates; the actual handed-off Release run specification 
 ```bash
 python3 scripts/performance-probe.py \
   --opt-in --mode profile --duration 300 \
-  --device ASSIGNED_SE_OR_QA_UUID \
+  --device BOOTED_IPHONE_UUID \
   --xctestrun PATH_TO_PREBUILT_MANUAL_XCTESTRUN \
   --source-manifest PATH_TO_FINAL_SOURCE_MANIFEST \
   --output artifacts/performance-v2/profile-RUN_ID \
@@ -140,7 +140,7 @@ python3 scripts/performance-probe.py \
 
 python3 scripts/performance-probe.py \
   --opt-in --mode longstay --duration 3600 \
-  --device ASSIGNED_SE_OR_QA_UUID \
+  --device BOOTED_IPHONE_UUID \
   --xctestrun PATH_TO_PREBUILT_MANUAL_XCTESTRUN \
   --source-manifest PATH_TO_FINAL_SOURCE_MANIFEST \
   --output artifacts/performance-v2/longstay-RUN_ID \

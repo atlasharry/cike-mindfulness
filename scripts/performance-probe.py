@@ -22,10 +22,6 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-ALLOWED_DEVICES = {
-    '6342493B-31D3-43B1-BE02-FD3EC8180D92',  # SE, only after explicit release
-    '17BB6E55-DB12-4182-BD8C-BD1E43A3AE08',  # QA, only after explicit release
-}
 TARGET = 'ManualPerformanceTests'
 BUNDLE = 'com.local.cikemindfulness'
 EVENT_PREFIX = 'MINDFUL_PROBE_EVENT '
@@ -144,19 +140,29 @@ def command(args, timeout=15):
 
 
 def check_device(device):
-    if device not in ALLOWED_DEVICES:
-        raise ValueError('Only the explicitly assigned SE or QA simulator is allowed; no review/soak/default device.')
     listing = json.loads(command(['xcrun', 'simctl', 'list', 'devices', '--json']))
-    match = [d for group in listing['devices'].values() for d in group if d['udid'] == device]
-    if len(match) != 1 or match[0]['state'] != 'Booted' or not match[0].get('isAvailable', False):
-        raise ValueError('The assigned simulator must already be booted and available; this wrapper never boots it.')
-    reduce_motion = command(['xcrun', 'simctl', 'spawn', device, 'defaults', 'read', 'com.apple.Accessibility', 'ReduceMotionEnabled'])
+    match = [d for group in listing['devices'].values() for d in group if d['udid'].lower() == device.lower()]
+    if (len(match) != 1 or match[0]['state'] != 'Booted' or not match[0].get('isAvailable', False)
+            or not match[0].get('deviceTypeIdentifier', '').startswith('com.apple.CoreSimulator.SimDeviceType.iPhone-')):
+        raise ValueError('Select an available, already booted iPhone simulator.')
+
+    setting = subprocess.run(
+        ['xcrun', 'simctl', 'spawn', device, 'defaults', 'read', 'com.apple.Accessibility', 'ReduceMotionEnabled'],
+        cwd=ROOT, text=True, capture_output=True, timeout=15, env={**os.environ, 'LC_ALL': 'C'})
+    missing_setting = {
+        "Error: Could not find key 'ReduceMotionEnabled' in domain 'com.apple.Accessibility'.",
+        "Error: Domain 'com.apple.Accessibility' not found.",
+    }
+    defaulted = setting.returncode == 1 and setting.stderr.strip() in missing_setting
+    if setting.returncode != 0 and not defaulted:
+        raise RuntimeError(f'Could not read Reduce Motion: {setting.stderr.strip()[:1000]}')
+    reduce_motion = '0' if defaulted else setting.stdout.strip()
     content_size = command(['xcrun', 'simctl', 'ui', device, 'content_size'])
     if reduce_motion.strip() != '0':
         raise ValueError('Real OS Reduce Motion must be OFF before an active-art probe; no setting was changed.')
     if content_size.startswith('accessibility-'):
         raise ValueError('Accessibility text size intentionally hides artwork. Assign a normal-text-size device; no setting was changed.')
-    return {'device': device, 'reduce_motion': reduce_motion, 'content_size': content_size,
+    return {'device': device, 'reduce_motion': reduce_motion, 'reduce_motion_defaulted': defaulted, 'content_size': content_size,
             'appearance': command(['xcrun', 'simctl', 'ui', device, 'appearance'])}
 
 
@@ -437,8 +443,6 @@ def main(argv=None):
     args = parser().parse_args(argv)
     deadline = datetime.fromisoformat(args.latest_end.replace('Z', '+00:00'))
     budget = validate_request(args.opt_in, args.mode, args.duration, deadline, utc_now())
-    if args.device not in ALLOWED_DEVICES:
-        raise ValueError('Device is outside the approved SE/QA candidates; exact assignment is required.')
     before = source_hashes(args.source_manifest.resolve())
     run_path = args.xctestrun.resolve()
     prepared, target = prepare_xctestrun(plistlib.loads(run_path.read_bytes()), run_path.parent,
