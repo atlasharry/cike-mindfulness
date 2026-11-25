@@ -104,7 +104,7 @@ Both native methods require all of these test-runner environment values:
 - `MINDFUL_PERF_OPT_IN=1`
 - Matching `MINDFUL_PERF_MODE`: `profile` or `longstay`
 - Exact approved `MINDFUL_PERF_DURATION_SECONDS`: `300` or `3600`
-- A finite `MINDFUL_PERF_DEADLINE_EPOCH`, no later than **2026-11-07 06:50 Asia/Shanghai**
+- A finite `MINDFUL_PERF_DEADLINE_EPOCH` supplied for the current run, allowing measurement, setup and cleanup to finish before that time.
 
 Missing/mismatched values skip before app launch. Native teardown checks `launchedApp`; a skipped test does not explicitly launch or terminate an existing app. The wrapper refuses missing opt-in before any subprocess/device action.
 
@@ -116,7 +116,7 @@ The wrapper also:
 - Requires a prebuilt manual `.xctestrun`; it never edits the project or builds the app.
 - Writes a **copy** of the run specification, retains only `ManualPerformanceTests`, and resolves `__TESTROOT__` to the original build directory before moving the file.
 - Sets explicit native per-test default and maximum execution allowances: **570 seconds for profile**, **3,840 seconds for long stay**, via both the copied run specification and xcodebuild flags. The hour-long case cannot silently inherit a 600-second timeout.
-- Refuses a run without sufficient measurement/setup/cleanup time before 06:50. Emergency cleanup begins 120 seconds before the deadline. Native waits also enforce their deadline and are interruptible in short increments.
+- Requires enough measurement, setup and cleanup time before the explicit `--latest-end` for this run. Emergency cleanup begins 120 seconds before that deadline. Native waits also enforce it and are interruptible in short increments.
 - Cleans up only an app it observed launching, and only if its current PID/executable still matches that launched process. It does not terminate a replacement process or act on a skipped run.
 
 The normal acceptance scheme must not include these manual tests. Even if invoked accidentally, the native opt-in guards prevent the hour-long wait.
@@ -136,7 +136,7 @@ python3 scripts/performance-probe.py \
   --xctestrun PATH_TO_PREBUILT_MANUAL_XCTESTRUN \
   --source-manifest PATH_TO_FINAL_SOURCE_MANIFEST \
   --output artifacts/performance-v2/profile-RUN_ID \
-  --latest-end 2026-11-07T06:50:00+08:00
+  --latest-end "$RUN_LATEST_END"
 
 python3 scripts/performance-probe.py \
   --opt-in --mode longstay --duration 3600 \
@@ -144,8 +144,10 @@ python3 scripts/performance-probe.py \
   --xctestrun PATH_TO_PREBUILT_MANUAL_XCTESTRUN \
   --source-manifest PATH_TO_FINAL_SOURCE_MANIFEST \
   --output artifacts/performance-v2/longstay-RUN_ID \
-  --latest-end 2026-11-07T06:50:00+08:00
+  --latest-end "$RUN_LATEST_END"
 ```
+
+Set `RUN_LATEST_END` to the chosen end time in ISO 8601 format with a timezone offset. The wrapper requires more than 570 seconds remaining for `profile` and more than 3,840 seconds for `longstay`. The original November 7 cutoff applies to the historical runs recorded above. Future runs use their supplied end time.
 
 Adding `--plan-only` validates local inputs and prints the resolved plan without device commands, output creation, launch or profiling. It still requires explicit opt-in/duration and a valid deadline.
 

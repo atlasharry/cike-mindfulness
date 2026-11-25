@@ -22,7 +22,6 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
-HARD_CAP = datetime.fromisoformat('2026-11-07T06:50:00+08:00')
 ALLOWED_DEVICES = {
     '6342493B-31D3-43B1-BE02-FD3EC8180D92',  # SE, only after explicit release
     '17BB6E55-DB12-4182-BD8C-BD1E43A3AE08',  # QA, only after explicit release
@@ -51,8 +50,8 @@ def validate_request(opt_in, mode, duration, deadline, now):
     expected, warmup, _ = MODES[mode]
     if duration != expected:
         raise ValueError(f'{mode} requires explicit --duration {expected}.')
-    if deadline.tzinfo is None or deadline > HARD_CAP:
-        raise ValueError('Latest end must be timezone-aware and no later than 2026-11-07 06:50 Asia/Shanghai.')
+    if deadline.utcoffset() is None:
+        raise ValueError('Latest end must include a timezone offset.')
     budget = duration + warmup + 240  # startup/history plus a 120-second emergency-cleanup reserve
     if (deadline - now).total_seconds() <= budget:
         raise ValueError(f'Insufficient window: need {budget} seconds before the hard latest end.')
@@ -429,7 +428,7 @@ def parser():
     p.add_argument('--xctestrun', required=True, type=Path)
     p.add_argument('--source-manifest', required=True, type=Path)
     p.add_argument('--output', required=True, type=Path)
-    p.add_argument('--latest-end', default=HARD_CAP.isoformat())
+    p.add_argument('--latest-end', required=True, help='Absolute end time for this run, including a timezone offset.')
     p.add_argument('--plan-only', action='store_true', help='Validate local inputs and print plan; no device command, app launch, output write or profiling.')
     return p
 

@@ -107,12 +107,9 @@ final class PracticePerformanceTests: XCTestCase {
               let epoch = Double(environment["MINDFUL_PERF_DEADLINE_EPOCH"] ?? ""), epoch.isFinite else {
             throw XCTSkip("Explicit matching mode, duration and deadline are required; no app was launched.")
         }
-        // Current user-approved session hard cap: 2026-11-07 06:50 Asia/Shanghai.
-        let hardCap = ISO8601DateFormatter().date(from: "2026-11-06T22:50:00Z")!
         let supplied = Date(timeIntervalSince1970: epoch)
-        guard supplied <= hardCap,
-              Date().addingTimeInterval(Double(duration + warmup + 180)) < supplied else {
-            throw XCTSkip("Insufficient time before the approved 06:50 deadline; no app was launched.")
+        guard Date().addingTimeInterval(Double(duration + warmup + 180)) < supplied else {
+            throw XCTSkip("Insufficient time before this run's deadline; no app was launched.")
         }
         mode = requested
         deadline = supplied
