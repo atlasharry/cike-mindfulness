@@ -12,6 +12,11 @@ public struct PracticeCatalog: Sendable {
         self.practices = practices
         self.sources = sources
     }
+    public var availableFamilies: [PracticeFamily] {
+        let included = Set(practices.map(\.family))
+        return PracticeFamily.allCases.filter(included.contains)
+    }
+
     public func practice(id: String) -> Practice? { practices.first { $0.id == id } }
     /// Extension fallback links remain valid when the main app has its healthy catalog.
     public func routablePractice(id: String) -> Practice? {

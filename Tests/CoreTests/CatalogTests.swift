@@ -23,6 +23,18 @@ final class CatalogTests: XCTestCase {
         XCTAssertEqual(catalog.sources(for: practice).map(\.id), ["test-source"])
         XCTAssertNil(catalog.practice(id: "unknown"))
     }
+    func testAvailableFamiliesFollowTheCatalogInStableOrder() throws {
+        XCTAssertEqual(try PracticeCatalog.load().availableFamilies, PracticeFamily.allCases)
+        XCTAssertEqual(PracticeCatalog.fallback.availableFamilies, [.sight])
+
+        var sound = CatalogFixture.practice("sound-one")
+        sound["family"] = "sound"
+        var secondSound = CatalogFixture.practice("sound-two")
+        secondSound["family"] = "sound"
+        let subset = try CatalogFixture.make(practices: [sound, CatalogFixture.practice(), secondSound])
+        XCTAssertEqual(subset.availableFamilies, [.hands, .sound])
+    }
+
     func testDuplicatePracticeAndSourceIDsAreRejected() throws {
         XCTAssertThrowsError(try CatalogFixture.make(practices: [CatalogFixture.practice(), CatalogFixture.practice()]))
         XCTAssertThrowsError(try CatalogFixture.make(sources: [CatalogFixture.source, CatalogFixture.source]))

@@ -97,8 +97,10 @@ struct NowView: View {
                         .accessibilityIdentifier("home.start")
                         .accessibilitySortPriority(1)
                     Spacer(minLength: typeSize.isAccessibilitySize ? 32 : 100)
-                    familySelection
-                        .padding(.top, 24)
+                    if model.catalog.availableFamilies.count > 1 {
+                        familySelection
+                            .padding(.top, 24)
+                    }
                 }
                 .padding(.horizontal, 28)
                 .padding(.top, 12)
@@ -171,7 +173,7 @@ struct NowView: View {
     }
 
     @ViewBuilder private var familyButtons: some View {
-        ForEach(PracticeFamily.allCases) { family in
+        ForEach(model.catalog.availableFamilies) { family in
             let selected = model.suggestion.family == family
             Button {
                 guard !selected else { return }

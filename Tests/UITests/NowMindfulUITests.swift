@@ -257,6 +257,35 @@ final class NowMindfulUITests: XCTestCase {
         XCTAssertFalse(element("practice.hands-contact").exists)
     }
 
+    func testHomeOffersUsablePracticeChoicesWhenContentFallsBack() {
+        launch()
+        let choices = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "home.family."))
+        if ProcessInfo.processInfo.environment["CIKE_EXPECT_FALLBACK"] == "1" {
+            XCTAssertEqual(require("home.anchor").label, "看看眼前一样东西，留意其中的一点颜色。")
+            XCTAssertEqual(choices.count, 0)
+            XCTAssertFalse(app.staticTexts["换一个落点"].exists)
+            capture("home-with-fallback-content")
+        } else {
+            XCTAssertEqual(choices.count, 6)
+        }
+
+        let initial = require("home.anchor").label
+        require("home.start").tap()
+        XCTAssertEqual(require("session.anchor").label, initial)
+        require("session.close").tap()
+
+        let identifiers = choices.allElementsBoundByIndex.map(\.identifier)
+        for identifier in identifiers {
+            let choice = require(identifier)
+            choice.tap()
+            XCTAssertTrue(choice.isSelected)
+            let cue = require("home.anchor").label
+            require("home.start").tap()
+            XCTAssertEqual(require("session.anchor").label, cue)
+            require("session.close").tap()
+        }
+    }
+
     func testAOnboardingNeedsNoOptionalSetupAndPersists() {
         launch(skipOnboarding: false)
         let start = require("onboarding.start")
