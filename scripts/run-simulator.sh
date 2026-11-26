@@ -1,5 +1,27 @@
 #!/bin/bash
 set -euo pipefail
+
+usage() {
+  cat <<'EOF'
+Usage: scripts/run-simulator.sh [SIMULATOR_UDID]
+       scripts/run-simulator.sh --help
+
+Builds and launches 此刻正念 on an iPhone simulator, then opens its simulator app.
+Without a UDID, selects or creates the named iPhone 16 Pro on the newest
+compatible installed iOS runtime. Supply a UDID to use an existing device.
+EOF
+}
+
+if [[ $# -gt 1 ]]; then
+  printf 'Expected at most one simulator UDID.\n' >&2
+  usage >&2
+  exit 2
+fi
+case "${1:-}" in
+  -h|--help) usage; exit 0 ;;
+  -*) printf 'Unknown option: %s\n' "$1" >&2; usage >&2; exit 2 ;;
+esac
+
 project_root="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$project_root"
 developer_directory="$(xcode-select --print-path)"
