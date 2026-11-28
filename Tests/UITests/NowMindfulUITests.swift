@@ -316,6 +316,20 @@ final class NowMindfulUITests: XCTestCase {
         }
     }
 
+    func testOriginalSourceLinkRemainsAvailable() {
+        launch()
+        tab("设置")
+        requireReachable("settings.evidence").tap()
+        require("guide.evidence")
+        let source = app.staticTexts["一平方米的静心 · Real Happiness at Work"]
+        reveal(source)
+        XCTAssertTrue(source.isHittable)
+        source.tap()
+        XCTAssertTrue(app.navigationBars["来源详情"].waitForExistence(timeout: 5))
+        XCTAssertTrue(requireReachable("source.openOriginal").isHittable)
+        capture("original-source-link")
+    }
+
     func testAOnboardingNeedsNoOptionalSetupAndPersists() {
         launch(skipOnboarding: false)
         let start = require("onboarding.start")

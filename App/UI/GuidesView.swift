@@ -202,8 +202,11 @@ struct SourceDetailView: View {
             Section { SourceRow(source: source) }
             Section("参考内容") { Text(source.summary).lineSpacing(5) }
             Section("不能据此推断") { Text(source.limitation).lineSpacing(5) }
-            if let url = URL(string: source.url), ["https", "http"].contains(url.scheme ?? "") {
-                Section { Link(destination: url) { Label("打开原始来源", systemImage: "arrow.up.right.square").frame(minHeight: 44) } }
+            if let url = URL(string: source.url), ["https", "http"].contains(url.scheme?.lowercased() ?? "") {
+                Section {
+                    Link(destination: url) { Label("打开原始来源", systemImage: "arrow.up.right.square").frame(minHeight: 44) }
+                        .accessibilityIdentifier("source.openOriginal")
+                }
                 footer: { Text("将在浏览器中打开外部网页。").foregroundStyle(PaperPalette(scheme).secondary) }
             }
         }.navigationTitle("来源详情").navigationBarTitleDisplayMode(.inline)
