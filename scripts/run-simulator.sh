@@ -45,19 +45,31 @@ if not runtimes:
 runtime=max(runtimes,key=lambda r:tuple(int(n) for n in r['version'].split('.')))['identifier']
 name='此刻正念 · iPhone 16 Pro'
 devices=read('list','devices')['devices'].get(runtime,[])
-match=next((d for d in devices if d.get('isAvailable') and d['name']==name),None)
+match=next((d for d in devices if d.get('isAvailable') and d['name']==name
+            and d.get('deviceTypeIdentifier')=='com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro'),None)
 if match: print(match['udid'])
 else: print(subprocess.check_output(['xcrun','simctl','create',name,'com.apple.CoreSimulator.SimDeviceType.iPhone-16-Pro',runtime],text=True).strip())
 PY
 )"
 fi
+device_id="$(printf '%s' "$device_id" | tr '[:lower:]' '[:upper:]')"
 if [[ "$device_id" == "81825882-00A2-4735-AD69-4844784DF11D" ]]; then
   printf 'Refusing to alter the dedicated eight-hour soak simulator.\n' >&2
   exit 2
 fi
-if ! xcrun simctl list devices booted -j | python3 -c 'import json,sys; uid=sys.argv[1]; ds=json.load(sys.stdin)["devices"]; sys.exit(0 if any(d["udid"]==uid for v in ds.values() for d in v) else 1)' "$device_id"; then
-  xcrun simctl boot "$device_id"
-fi
+device_state="$(xcrun simctl list devices available --json | python3 -c '
+import json, sys
+target = sys.argv[1]
+for devices in json.load(sys.stdin)["devices"].values():
+    for device in devices:
+        if (device["udid"] == target and device.get("isAvailable")
+                and device.get("deviceTypeIdentifier", "").startswith("com.apple.CoreSimulator.SimDeviceType.iPhone-")):
+            print(device["state"])
+            sys.exit(0)
+sys.exit(1)
+' "$device_id")" || { printf 'Simulator must be an available iPhone: %s\n' "$device_id" >&2; exit 2; }
+
+if [[ "$device_state" != "Booted" ]]; then xcrun simctl boot "$device_id"; fi
 xcrun simctl bootstatus "$device_id" -b
 scripts/build-simulator.sh
 xcrun simctl install "$device_id" build/DerivedData/Build/Products/Debug-iphonesimulator/NowMindful.app
