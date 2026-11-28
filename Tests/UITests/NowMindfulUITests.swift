@@ -286,6 +286,36 @@ final class NowMindfulUITests: XCTestCase {
         }
     }
 
+    func testEvidencePagesExplainUnavailableSources() {
+        launch()
+        tab("设置")
+        requireReachable("settings.evidence").tap()
+        require("guide.evidence")
+        if ProcessInfo.processInfo.environment["CIKE_EXPECT_FALLBACK"] == "1" {
+            XCTAssertTrue(require("evidence.sourcesUnavailable").isHittable)
+            XCTAssertFalse(app.staticTexts["书籍、研究与指导"].exists)
+            capture("fallback-evidence-state")
+        } else {
+            XCTAssertFalse(element("evidence.sourcesUnavailable").exists)
+            let sources = app.staticTexts["书籍、研究与指导"]
+            reveal(sources)
+            XCTAssertTrue(sources.exists)
+        }
+        require("sheet.done").tap()
+        tab("此刻")
+        require("home.start").tap()
+        require("session.more").tap()
+        require("session.sourcesButton").tap()
+        require("session.sources")
+        XCTAssertTrue(app.staticTexts["依据与边界"].exists)
+        if ProcessInfo.processInfo.environment["CIKE_EXPECT_FALLBACK"] == "1" {
+            XCTAssertFalse(app.staticTexts["进一步了解"].exists)
+            capture("fallback-practice-sources")
+        } else {
+            XCTAssertTrue(app.staticTexts["进一步了解"].exists)
+        }
+    }
+
     func testAOnboardingNeedsNoOptionalSetupAndPersists() {
         launch(skipOnboarding: false)
         let start = require("onboarding.start")

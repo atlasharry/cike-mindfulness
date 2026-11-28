@@ -138,14 +138,22 @@ struct EvidenceView: View {
                 Text("这些不计时的原创中文提示，邀请你留意日常中的感受。不要求立即放松，也不评判情绪。")
                     .font(.body).lineSpacing(5).accessibilityIdentifier("evidence.scope")
             }
-            Section("怎么理解这些依据") {
-                Text("这里的提示由本产品原创编写。书籍的公开介绍提供理念与灵感，研究提供背景；它们不是书中原句，也没有被单独验证为有效的治疗方法。")
-                    .lineSpacing(5)
-                Text("书籍部分依据作者、出版社的公开介绍与书目信息，未作原书全文核对。这里不提供书中逐字引文或页码。")
-                    .font(.subheadline).foregroundStyle(PaperPalette(scheme).secondary)
-            }
-            Section("书籍、研究与指导") {
-                ForEach(catalog.sources) { source in NavigationLink { SourceDetailView(source: source) } label: { SourceRow(source: source) } }
+            if catalog.sources.isEmpty {
+                Section {
+                    Text("参考资料暂时无法显示。")
+                        .lineSpacing(5)
+                        .accessibilityIdentifier("evidence.sourcesUnavailable")
+                }
+            } else {
+                Section("怎么理解这些依据") {
+                    Text("这里的提示由本产品原创编写。书籍的公开介绍提供理念与灵感，研究提供背景；它们不是书中原句，也没有被单独验证为有效的治疗方法。")
+                        .lineSpacing(5)
+                    Text("书籍部分依据作者、出版社的公开介绍与书目信息，未作原书全文核对。这里不提供书中逐字引文或页码。")
+                        .font(.subheadline).foregroundStyle(PaperPalette(scheme).secondary)
+                }
+                Section("书籍、研究与指导") {
+                    ForEach(catalog.sources) { source in NavigationLink { SourceDetailView(source: source) } label: { SourceRow(source: source) } }
+                }
             }
             Section("你始终可以停下来") {
                 Text("如果练习让你不舒服，可以立即停止，看看周围，回到熟悉的活动。这里不能替代专业医疗或心理支持。")
@@ -159,12 +167,15 @@ struct PracticeSourcesView: View {
     let practice: Practice
     let catalog: PracticeCatalog
     var body: some View {
+        let sources = catalog.sources(for: practice)
         List {
             Section("为什么这样练习") { Text(practice.purpose).lineSpacing(5) }
             Section("适合什么时候") { Text(practice.context).lineSpacing(5) }
             Section("依据与边界") { Text(practice.evidenceNote).lineSpacing(5) }
-            Section("进一步了解") {
-                ForEach(catalog.sources(for: practice)) { source in NavigationLink { SourceDetailView(source: source) } label: { SourceRow(source: source) } }
+            if !sources.isEmpty {
+                Section("进一步了解") {
+                    ForEach(sources) { source in NavigationLink { SourceDetailView(source: source) } label: { SourceRow(source: source) } }
+                }
             }
         }.navigationTitle("练习说明").navigationBarTitleDisplayMode(.inline).accessibilityIdentifier("session.sources")
     }
