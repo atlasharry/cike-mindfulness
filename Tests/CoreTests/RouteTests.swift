@@ -11,6 +11,29 @@ final class RouteTests: XCTestCase {
         XCTAssertEqual(AppRoute(url: URL(string: "CikeMindfulness://practice/hands-contact")!), .practice("hands-contact"))
     }
 
+    func testActionHostsAreCaseInsensitiveWhilePracticeIDsRemainExact() {
+        let routes: [(String, AppRoute)] = [
+            ("cikemindfulness://PRACTICE/hands-contact", .practice("hands-contact")),
+            ("CikeMindfulness://PrAcTiCe/sight-color", .practice("sight-color")),
+            ("cikemindfulness://CoMpAnIoN", .companion),
+            ("CIKEMINDFULNESS://WIDGET-GUIDE", .widgetGuide)
+        ]
+        for (raw, route) in routes {
+            XCTAssertEqual(AppRoute(url: URL(string: raw)!), route, raw)
+        }
+
+        let invalid = [
+            "cikemindfulness://PRACTICE/Hands-contact",
+            "cikemindfulness://%50RACTICE/hands-contact",
+            "cikemindfulness://PRACTICE:/hands-contact",
+            "cikemindfulness://user@COMPANION",
+            "cikemindfulness://WIDGET-GUIDE?x=1"
+        ]
+        for raw in invalid {
+            XCTAssertNil(AppRoute(url: URL(string: raw)!), raw)
+        }
+    }
+
     func testEmptyOrOverflowingPortsAndEscapedActionsAreRejected() {
         let invalid = [
             "cikemindfulness://companion:",

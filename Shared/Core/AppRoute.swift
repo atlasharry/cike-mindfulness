@@ -11,7 +11,7 @@ public enum AppRoute: Equatable, Sendable {
         // The parsed port may be nil for an explicit empty or overflowing port.
         // Match the whole URL so only a literal action host and its path can enter the app.
         guard url.absoluteString == "\(scheme)://\(host)\(path)" else { return nil }
-        switch host {
+        switch host.lowercased() {
         case "practice":
             let id = String(path.dropFirst())
             guard path.hasPrefix("/"), isStableIdentifier(id) else { return nil }

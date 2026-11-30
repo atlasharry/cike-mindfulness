@@ -330,6 +330,21 @@ final class NowMindfulUITests: XCTestCase {
         capture("original-source-link")
     }
 
+    func testMixedCaseLinkActionsOpenTheirIntendedDestinations() {
+        launch()
+        openTrueWarmURL("CiKeMiNdFuLnEsS://PrAcTiCe/hands-contact")
+        assertHandCue()
+        require("session.close").tap()
+        openTrueWarmURL("cikemindfulness://WIDGET-GUIDE")
+        require("guide.widget")
+        require("sheet.done").tap()
+        openTrueWarmURL("cikemindfulness://Companion")
+        XCTAssertTrue(require("companion.widgetGuide").isHittable)
+        require("sheet.done").tap()
+        openHistory()
+        XCTAssertEqual(historyRows.count, 1)
+    }
+
     func testAOnboardingNeedsNoOptionalSetupAndPersists() {
         launch(skipOnboarding: false)
         let start = require("onboarding.start")
