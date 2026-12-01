@@ -367,6 +367,30 @@ final class NowMindfulUITests: XCTestCase {
         XCTAssertTrue(require("library.family").isHittable)
     }
 
+    func testSavedFavoritesSurviveUnavailableBundledContent() {
+        // Fixture runs install modified resources between the seed, unavailable and restored phases.
+        let phase = ProcessInfo.processInfo.environment["CIKE_CATALOG_PHASE"] ?? "seed"
+        launch(reset: phase == "seed")
+        if phase == "seed" {
+            openPracticeFromLibrary()
+            require("session.favorite").tap()
+            require("session.close").tap()
+        }
+        tab("练习")
+        require("library.favorites").tap()
+        if phase == "unavailable" {
+            XCTAssertTrue(require("library.favoritesUnavailable").isHittable)
+            XCTAssertFalse(app.staticTexts["在练习里轻点收藏，下次就容易找到了。"].exists)
+            capture("saved-favorites-with-unavailable-content")
+            app.buttons["看看全部练习"].tap()
+            XCTAssertTrue(require("practice.sight-here").isHittable)
+        } else {
+            XCTAssertFalse(element("library.favoritesUnavailable").exists)
+            require("practice.hands-contact").tap()
+            XCTAssertEqual(require("session.favorite").value as? String, "已收藏")
+        }
+    }
+
     func testAOnboardingNeedsNoOptionalSetupAndPersists() {
         launch(skipOnboarding: false)
         let start = require("onboarding.start")

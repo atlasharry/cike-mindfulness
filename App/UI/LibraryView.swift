@@ -65,8 +65,12 @@ struct LibraryView: View {
 
             if filtered.isEmpty {
                 let hasOtherFavorites = onlyFavorites && !practices.isEmpty
+                let hasUnavailableFavorites = onlyFavorites && practices.isEmpty && !model.preferences.favoriteIDs.isEmpty
                 ContentUnavailableView {
-                    if hasOtherFavorites, let family {
+                    if hasUnavailableFavorites {
+                        Label("收藏的练习暂时无法显示", systemImage: "bookmark")
+                            .accessibilityIdentifier("library.favoritesUnavailable")
+                    } else if hasOtherFavorites, let family {
                         Label("还没收藏「\(family.title)」的练习", systemImage: "bookmark")
                     } else if onlyFavorites {
                         Label("把用得上的留在这里", systemImage: "bookmark")
@@ -74,7 +78,9 @@ struct LibraryView: View {
                         Label("这个落点暂时没有练习", systemImage: "square.stack")
                     }
                 } description: {
-                    if onlyFavorites && practices.isEmpty {
+                    if hasUnavailableFavorites {
+                        Text("收藏记录仍保存在这台设备上。")
+                    } else if onlyFavorites && practices.isEmpty {
                         Text("在练习里轻点收藏，下次就容易找到了。")
                     }
                 } actions: {
