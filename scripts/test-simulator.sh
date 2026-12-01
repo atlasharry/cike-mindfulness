@@ -8,7 +8,8 @@ usage() {
   cat <<'EOF'
 Usage: scripts/test-simulator.sh [SIMULATOR_UDID] [xcodebuild test options...]
 
-Runs native XCUITests on one installed iPhone simulator. If no UDID is given,
+Runs native XCUITests on one installed iPhone simulator compatible with the
+project.yml iOS deployment target. If no UDID is given,
 prefers the designated QA simulator, then an already booted iPhone, then an
 available iPhone 16 Pro. The dedicated long-soak simulator is always excluded. Does not download runtimes,
 create devices, or use signing.
@@ -29,45 +30,45 @@ if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then usage; exit 0; fi
 simulator_udid=""
 if [[ $# -gt 0 && "$1" != -* ]]; then simulator_udid="$1"; shift; fi
 
-if [[ -z "$simulator_udid" ]]; then
-  simulator_udid="$(xcrun simctl list devices available --json | python3 -c '
-import json, sys
+selection="$(xcrun simctl list --json | python3 -c '
+import json, re, sys
+from pathlib import Path
+
+def version(value):
+    return tuple(int(part) for part in (value.split(".") + ["0", "0"])[:3])
+
+minimum = re.search(r"^\s*IPHONEOS_DEPLOYMENT_TARGET:\s*[\x22\x27]?([0-9.]+)",
+                    Path("project.yml").read_text(), re.MULTILINE)
+if minimum is None:
+    sys.exit("Cannot read the iOS deployment target from project.yml.")
+minimum_version = version(minimum.group(1))
 data = json.load(sys.stdin)
+runtimes = {runtime["identifier"] for runtime in data["runtimes"]
+            if runtime.get("isAvailable") and runtime["identifier"].startswith("com.apple.CoreSimulator.SimRuntime.iOS-")
+            and version(runtime["version"]) >= minimum_version}
 iphone_type = "com.apple.CoreSimulator.SimDeviceType.iPhone-"
-phones = [device for devices in data["devices"].values() for device in devices
-          if device.get("isAvailable") and device.get("deviceTypeIdentifier", "").startswith(iphone_type)
-          and device["udid"] != "81825882-00A2-4735-AD69-4844784DF11D"]
+protected = "81825882-00A2-4735-AD69-4844784DF11D"
+phones = [device for runtime, devices in data["devices"].items() if runtime in runtimes
+          for device in devices if device.get("isAvailable")
+          and device.get("deviceTypeIdentifier", "").startswith(iphone_type)
+          and device["udid"] != protected]
+target = sys.argv[1]
+if target.upper() == protected:
+    sys.exit("Refusing to alter the dedicated eight-hour soak simulator.")
+if target:
+    phones = [device for device in phones if device["udid"].lower() == target.lower()]
 phones.sort(key=lambda device: (
     device["udid"] != "17BB6E55-DB12-4182-BD8C-BD1E43A3AE08",
     device["state"] != "Booted",
     device["deviceTypeIdentifier"] != iphone_type + "16-Pro",
     device["name"], device["udid"],
 ))
-if phones: print(phones[0]["udid"])
-')"
-fi
-
-if [[ -z "$simulator_udid" ]]; then
-  printf 'No available iPhone simulator. Install an iOS runtime and create a device in Xcode, then rerun.\n' >&2
-  exit 2
-fi
-
-if [[ "$simulator_udid" == "81825882-00A2-4735-AD69-4844784DF11D" ]]; then
-  printf 'Refusing to alter the dedicated eight-hour soak simulator.\n' >&2
-  exit 2
-fi
-
-device_state="$(xcrun simctl list devices available --json | python3 -c '
-import json, sys
-target = sys.argv[1]
-for devices in json.load(sys.stdin)["devices"].values():
-    for device in devices:
-        if (device["udid"] == target and device.get("isAvailable")
-                and device.get("deviceTypeIdentifier", "").startswith("com.apple.CoreSimulator.SimDeviceType.iPhone-")):
-            print(device["state"])
-            sys.exit(0)
-sys.exit(1)
-' "$simulator_udid")" || { printf 'Simulator must be an available iPhone: %s\n' "$simulator_udid" >&2; exit 2; }
+if not phones:
+    sys.exit("Select an available iPhone running iOS " + minimum.group(1) + " or newer.")
+selected = phones[0]
+print(selected["udid"] + "\t" + selected["state"])
+' "$simulator_udid")" || exit 2
+IFS=$'\t' read -r simulator_udid device_state <<< "$selection"
 
 if [[ "$device_state" != "Booted" ]]; then xcrun simctl boot "$simulator_udid"; fi
 xcrun simctl bootstatus "$simulator_udid" -b
