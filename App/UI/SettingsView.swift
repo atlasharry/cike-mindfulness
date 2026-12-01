@@ -78,8 +78,19 @@ struct HistoryView: View {
     var body: some View {
         List {
             if model.records.isEmpty {
-                ContentUnavailableView("用过的练习，会留在这里", systemImage: "clock.arrow.circlepath")
-                    .listRowBackground(Color.clear)
+                ContentUnavailableView {
+                    Label("用过的练习，会留在这里", systemImage: "clock.arrow.circlepath")
+                } description: {
+                } actions: {
+                    Button("看看练习") {
+                        model.selectedTab = 1
+                        model.sheet = nil
+                    }
+                    .buttonStyle(FastPressStyle(surface: .tinted))
+                    .frame(minHeight: 44)
+                    .accessibilityIdentifier("history.browse")
+                }
+                .listRowBackground(Color.clear)
             } else {
                 Section {
                     ForEach(model.records) { record in

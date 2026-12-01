@@ -345,6 +345,28 @@ final class NowMindfulUITests: XCTestCase {
         XCTAssertEqual(historyRows.count, 1)
     }
 
+    func testEmptyHistoryCanOpenTheLibraryWithoutCreatingAVisit() {
+        launch()
+        openHistory()
+        XCTAssertEqual(historyRows.count, 0)
+        require("history.browse").tap()
+        XCTAssertTrue(require("library.family").isHittable)
+        XCTAssertTrue(app.tabBars.buttons["练习"].isSelected)
+        openHistory()
+        XCTAssertEqual(historyRows.count, 0)
+        require("history.browse").tap()
+        require("practice.hands-contact").tap()
+        assertHandCue()
+        require("session.close").tap()
+        openHistory()
+        let row = historyRows.element(boundBy: 0)
+        let deleteID = row.identifier.replacingOccurrences(of: "history.open.", with: "history.delete.")
+        row.swipeLeft()
+        require(deleteID).tap()
+        require("history.browse").tap()
+        XCTAssertTrue(require("library.family").isHittable)
+    }
+
     func testAOnboardingNeedsNoOptionalSetupAndPersists() {
         launch(skipOnboarding: false)
         let start = require("onboarding.start")
