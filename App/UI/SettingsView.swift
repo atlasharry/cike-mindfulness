@@ -129,14 +129,16 @@ struct RecordRow: View {
             Image(systemName: practice?.family.symbol ?? "circle")
                 .frame(width: 24).foregroundStyle(PaperPalette(scheme).accent).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 6) {
-                Text(practice?.title ?? "一刻练习")
+                Text(practice?.title ?? "练习暂时不可用")
                     .font(.body).foregroundStyle(PaperPalette(scheme).ink)
                 Text(record.date, format: .dateTime.year().month().day().hour().minute())
                     .font(.subheadline).foregroundStyle(PaperPalette(scheme).secondary)
             }
             Spacer(minLength: 0)
-            Image(systemName: "chevron.right").font(.caption.weight(.medium))
-                .foregroundStyle(PaperPalette(scheme).secondary).accessibilityHidden(true)
+            if practice != nil {
+                Image(systemName: "chevron.right").font(.caption.weight(.medium))
+                    .foregroundStyle(PaperPalette(scheme).secondary).accessibilityHidden(true)
+            }
         }.padding(.vertical, 8).frame(minHeight: 44).accessibilityElement(children: .combine)
     }
 }

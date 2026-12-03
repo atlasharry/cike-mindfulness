@@ -391,6 +391,43 @@ final class NowMindfulUITests: XCTestCase {
         }
     }
 
+    func testUnavailableHistoryEntryCanBeDeletedWithoutLosingItsFavorite() {
+        // QA installs a resource-modified app between seed, unavailable and restored runs.
+        let phase = ProcessInfo.processInfo.environment["CIKE_HISTORY_PHASE"] ?? "seed"
+        launch(reset: phase == "seed")
+        if phase == "seed" {
+            openPracticeFromLibrary()
+            require("session.favorite").tap()
+            require("session.close").tap()
+        }
+        openHistory()
+        if phase == "restored" {
+            XCTAssertEqual(historyRows.count, 0)
+            require("history.browse").tap()
+            require("library.favorites").tap()
+            require("practice.hands-contact").tap()
+            XCTAssertEqual(require("session.favorite").value as? String, "已收藏")
+            return
+        }
+
+        XCTAssertEqual(historyRows.count, 1)
+        let row = historyRows.element(boundBy: 0)
+        if phase == "unavailable" {
+            XCTAssertFalse(row.isEnabled)
+            XCTAssertTrue(row.label.contains("练习暂时不可用"), row.label)
+            capture("unavailable-history-entry")
+            let deleteID = row.identifier.replacingOccurrences(of: "history.open.", with: "history.delete.")
+            row.swipeLeft()
+            let remove = require(deleteID)
+            XCTAssertTrue(remove.isEnabled)
+            remove.tap()
+            XCTAssertTrue(app.staticTexts["用过的练习，会留在这里"].waitForExistence(timeout: 5))
+        } else {
+            XCTAssertTrue(row.isEnabled)
+            XCTAssertTrue(row.label.contains("手心的接触"), row.label)
+        }
+    }
+
     func testAOnboardingNeedsNoOptionalSetupAndPersists() {
         launch(skipOnboarding: false)
         let start = require("onboarding.start")
