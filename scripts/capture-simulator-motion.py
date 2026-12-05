@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Record an actual simulator display after a named XCTest screenshot marker."""
 import argparse
+import math
 import os
 from pathlib import Path
 import select
@@ -8,12 +9,23 @@ import signal
 import subprocess
 import time
 
+
+def positive_duration(value):
+    try:
+        duration = float(value)
+    except ValueError as error:
+        raise argparse.ArgumentTypeError("duration must be a finite positive number") from error
+    if not math.isfinite(duration) or duration <= 0:
+        raise argparse.ArgumentTypeError("duration must be a finite positive number")
+    return duration
+
+
 parser = argparse.ArgumentParser()
 parser.add_argument("--log", required=True)
 parser.add_argument("--marker", required=True)
 parser.add_argument("--device", required=True)
 parser.add_argument("--output", required=True)
-parser.add_argument("--duration", type=float, default=7.5)
+parser.add_argument("--duration", type=positive_duration, default=7.5)
 args = parser.parse_args()
 log = Path(args.log)
 deadline = time.monotonic() + 60
