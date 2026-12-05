@@ -30,7 +30,7 @@ if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then usage; exit 0; fi
 simulator_udid=""
 if [[ $# -gt 0 && "$1" != -* ]]; then simulator_udid="$1"; shift; fi
 
-selection="$(xcrun simctl list --json | python3 -c '
+simulator_udid="$(xcrun simctl list --json | python3 -c '
 import json, re, sys
 from pathlib import Path
 
@@ -65,12 +65,10 @@ phones.sort(key=lambda device: (
 ))
 if not phones:
     sys.exit("Select an available iPhone running iOS " + minimum.group(1) + " or newer.")
-selected = phones[0]
-print(selected["udid"] + "\t" + selected["state"])
+print(phones[0]["udid"])
 ' "$simulator_udid")" || exit 2
-IFS=$'\t' read -r simulator_udid device_state <<< "$selection"
 
-if [[ "$device_state" != "Booted" ]]; then xcrun simctl boot "$simulator_udid"; fi
+# Start a new boot or wait for one already in progress.
 xcrun simctl bootstatus "$simulator_udid" -b
 
 run_directory="$project_root/artifacts/untimed-v2-ui/$(date +%Y%m%d-%H%M%S)-$$"

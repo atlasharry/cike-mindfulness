@@ -57,19 +57,18 @@ if [[ "$device_id" == "81825882-00A2-4735-AD69-4844784DF11D" ]]; then
   printf 'Refusing to alter the dedicated eight-hour soak simulator.\n' >&2
   exit 2
 fi
-device_state="$(xcrun simctl list devices available --json | python3 -c '
+xcrun simctl list devices available --json | python3 -c '
 import json, sys
 target = sys.argv[1]
 for devices in json.load(sys.stdin)["devices"].values():
     for device in devices:
         if (device["udid"] == target and device.get("isAvailable")
                 and device.get("deviceTypeIdentifier", "").startswith("com.apple.CoreSimulator.SimDeviceType.iPhone-")):
-            print(device["state"])
             sys.exit(0)
 sys.exit(1)
-' "$device_id")" || { printf 'Simulator must be an available iPhone: %s\n' "$device_id" >&2; exit 2; }
+' "$device_id" || { printf 'Simulator must be an available iPhone: %s\n' "$device_id" >&2; exit 2; }
 
-if [[ "$device_state" != "Booted" ]]; then xcrun simctl boot "$device_id"; fi
+# Start a new boot or wait for one already in progress.
 xcrun simctl bootstatus "$device_id" -b
 scripts/build-simulator.sh
 xcrun simctl install "$device_id" build/DerivedData/Build/Products/Debug-iphonesimulator/NowMindful.app

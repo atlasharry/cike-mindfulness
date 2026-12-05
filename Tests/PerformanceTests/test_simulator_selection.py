@@ -69,7 +69,18 @@ class SimulatorSelectionTests(unittest.TestCase):
         ])
         result, mutations = run_script(data)
         self.assertEqual(result.returncode, 93, result.stderr)
-        self.assertEqual(mutations, [["simctl", "boot", CURRENT]])
+        self.assertEqual(mutations, [["simctl", "bootstatus", CURRENT, "-b"]])
+
+    def test_boot_wait_handles_shutdown_starting_and_booted_devices(self):
+        for state in ("Shutdown", "Booting", "Booted"):
+            for arguments in ((), (CURRENT,)):
+                with self.subTest(state=state, explicit=bool(arguments)):
+                    data = inventory([
+                        ("com.apple.CoreSimulator.SimRuntime.iOS-27-2", "27.2", [phone(CURRENT, state)]),
+                    ])
+                    result, mutations = run_script(data, arguments)
+                    self.assertEqual(result.returncode, 93, result.stderr)
+                    self.assertEqual(mutations, [["simctl", "bootstatus", CURRENT, "-b"]])
 
     def test_preferred_qa_on_an_old_runtime_cannot_displace_a_compatible_phone(self):
         data = inventory([
