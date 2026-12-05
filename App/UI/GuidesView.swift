@@ -106,6 +106,7 @@ struct WidgetGuideView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 Image(systemName: "lock.rectangle.stack").font(.system(.largeTitle)).foregroundStyle(PaperPalette(scheme).moss).padding(.top, 16)
+                    .accessibilityHidden(true)
                 Text("每次点亮屏幕，\n都有一个回来的入口。")
                     .font(.title.weight(.regular))
                 Text("把「此刻正念」放在锁屏。只读一句提醒，也已经足够。")

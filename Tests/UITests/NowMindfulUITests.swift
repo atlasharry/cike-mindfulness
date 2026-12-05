@@ -22,6 +22,21 @@ final class NowMindfulUITests: XCTestCase {
         app = nil
     }
 
+    func testWidgetGuideKeepsVoiceOverFocusedOnInstructions() {
+        launch(extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"])
+        requireReachable("home.companion").tap()
+        requireReachable("companion.widgetGuide").tap()
+        let guide = app.scrollViews["guide.widget"]
+        XCTAssertTrue(guide.waitForExistence(timeout: 5))
+        let instructions = requireReachable("widgetGuide.instructions")
+        XCTAssertTrue(instructions.isHittable)
+        XCTAssertTrue(instructions.label.contains("长按锁屏"))
+        capture("widget-guide-accessibility-content")
+        attachText(guide.debugDescription, name: "widget-guide-accessibility-tree")
+        XCTAssertEqual(guide.images.count, 0,
+                       "The decorative guide icon must not add a VoiceOver stop before the instructions.")
+    }
+
     func testReturningThroughSamePracticeLinkPreservesReadingAndMotionChoices() {
         launch()
         openPracticeFromLibrary()
