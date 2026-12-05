@@ -69,4 +69,9 @@ try:
 finally:
     if proc.poll() is None:
         proc.terminate()
-        proc.communicate(timeout=10)
+        try:
+            proc.communicate(timeout=10)
+        except subprocess.TimeoutExpired:
+            # Escalate only our recorder, with a bound on the final reap as well.
+            proc.kill()
+            proc.communicate(timeout=5)
