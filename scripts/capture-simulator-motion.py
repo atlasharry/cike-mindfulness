@@ -32,12 +32,20 @@ proc = subprocess.Popen(
 try:
     deadline = time.monotonic() + 20
     recording = False
+    ready_marker = b"Recording started"
+    pending = b""
     while time.monotonic() < deadline and proc.poll() is None:
         if select.select([proc.stderr], [], [], 0.25)[0]:
-            line = proc.stderr.readline()
-            if "Recording started" in line:
+            # Read available bytes: readline can buffer the ready line beyond
+            # select's view, or block past the deadline on a partial line.
+            chunk = os.read(proc.stderr.fileno(), 4096)
+            if not chunk:
+                break
+            pending += chunk
+            if ready_marker in pending:
                 recording = True
                 break
+            pending = pending[-(len(ready_marker) - 1):]
     if not recording:
         raise RuntimeError("Simulator did not confirm recording started")
     time.sleep(args.duration)
