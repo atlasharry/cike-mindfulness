@@ -20,6 +20,7 @@ import statistics
 import subprocess
 import sys
 import time
+from xml.parsers.expat import ExpatError
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = 'ManualPerformanceTests'
@@ -447,9 +448,22 @@ def main(argv=None):
     run_path = args.xctestrun.resolve()
     prepared, target = prepare_xctestrun(plistlib.loads(run_path.read_bytes()), run_path.parent,
                                         args.mode, args.duration, deadline, budget)
-    app_bundle = Path(target.get('UITargetAppPath', ''))
+    app_path = target.get('UITargetAppPath')
+    if not isinstance(app_path, str) or not app_path.strip():
+        raise ValueError('Prebuilt UI-test target must declare a non-empty UITargetAppPath.')
+    app_bundle = Path(app_path)
     if not app_bundle.is_dir():
         raise ValueError('Prebuilt target app bundle is missing; wrapper does not build it.')
+    try:
+        app_info = plistlib.loads((app_bundle / 'Info.plist').read_bytes())
+    except (OSError, plistlib.InvalidFileException, ExpatError, ValueError) as error:
+        raise ValueError('Prebuilt target app must contain a readable, valid Info.plist.') from error
+    if not isinstance(app_info, dict) or app_info.get('CFBundleIdentifier') != BUNDLE:
+        raise ValueError(f'Prebuilt target app must declare CFBundleIdentifier {BUNDLE}.')
+    if app_info.get('CFBundleExecutable') != 'NowMindful':
+        raise ValueError('Prebuilt target app must declare CFBundleExecutable NowMindful.')
+    if not (app_bundle / 'NowMindful').is_file():
+        raise ValueError('Prebuilt target app executable NowMindful is missing; wrapper does not build it.')
     plan = {'mode': args.mode, 'duration_seconds': args.duration, 'warmup_seconds': MODES[args.mode][1],
             'execution_timeout_seconds': budget, 'latest_end': deadline.isoformat(), 'device': args.device,
             'only_test': TARGET + '/PracticePerformanceTests/' + MODES[args.mode][2],
