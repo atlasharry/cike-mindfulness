@@ -68,6 +68,10 @@ public struct PracticeCatalog: Sendable {
             try require(filled([source.title, source.author, source.year, source.summary, source.limitation]), "来源字段为空：\(source.id)")
             let url = URLComponents(string: source.url)
             try require(["https", "http"].contains(url?.scheme?.lowercased() ?? "") && !(url?.host?.isEmpty ?? true) && url?.user == nil && url?.password == nil, "来源链接无效：\(source.id)")
+            // An overflowing explicit port also reads as nil, so inspect its range first.
+            if let portRange = url?.rangeOfPort, !portRange.isEmpty {
+                try require((0...65535).contains(url?.port ?? -1), "来源链接端口无效：\(source.id)")
+            }
         }
         for practice in practices {
             try require(isStableIdentifier(practice.id), "练习 ID 无效：\(practice.id)")

@@ -96,6 +96,22 @@ final class CatalogTests: XCTestCase {
             XCTAssertEqual(AppRoute(url: AppRoute.practice(practice.id).url), .practice(practice.id))
         }
     }
+    func testSourceURLPortsMatchTheReleaseValidationRange() throws {
+        for url in ["https://example.org:65536/article",
+                    "https://example.org:999999999999999999999999/article",
+                    "https://[2001:db8::1]:65536/article"] {
+            var source = CatalogFixture.source
+            source["url"] = url
+            XCTAssertThrowsError(try CatalogFixture.make(sources: [source]), url)
+        }
+        for url in ["https://example.org/article", "https://example.org:/article",
+                    "https://example.org:000443/article", "https://example.org:0/article",
+                    "https://example.org:65535/article", "https://[2001:db8::1]:8443/article"] {
+            var source = CatalogFixture.source
+            source["url"] = url
+            XCTAssertNoThrow(try CatalogFixture.make(sources: [source]), url)
+        }
+    }
     func testMissingBundleResourcesThrowWithoutBreakingFallback() {
         XCTAssertThrowsError(try PracticeCatalog.load(bundle: Bundle(for: CatalogTests.self)))
         XCTAssertFalse(PracticeCatalog.fallback.practices.isEmpty)
