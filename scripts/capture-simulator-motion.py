@@ -20,9 +20,15 @@ def positive_duration(value):
     return duration
 
 
+def scene_marker(value):
+    if not value.strip():
+        raise argparse.ArgumentTypeError("provide a non-blank scene marker")
+    return value
+
+
 parser = argparse.ArgumentParser()
 parser.add_argument("--log", required=True)
-parser.add_argument("--marker", required=True)
+parser.add_argument("--marker", required=True, type=scene_marker)
 parser.add_argument("--device", required=True)
 parser.add_argument("--output", required=True)
 parser.add_argument("--duration", type=positive_duration, default=7.5)
