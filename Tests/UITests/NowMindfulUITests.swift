@@ -37,6 +37,46 @@ final class NowMindfulUITests: XCTestCase {
                        "The decorative guide icon must not add a VoiceOver stop before the instructions.")
     }
 
+    func testClearHistoryIsAvailableOnlyWhileRecordsExist() {
+        launch()
+        tab("设置")
+        XCTAssertFalse(requireReachable("settings.clearHistory").isEnabled)
+        capture("empty-history-clear-disabled")
+
+        openPracticeFromLibrary()
+        require("session.favorite").tap()
+        require("session.close").tap()
+        tab("设置")
+        XCTAssertTrue(requireReachable("settings.clearHistory").isEnabled)
+        requireReachable("settings.clearHistory").tap()
+        let confirmClear = app.buttons["清空记录"]
+        XCTAssertTrue(confirmClear.waitForExistence(timeout: 5))
+        let cancel = app.buttons["取消"]
+        if cancel.exists {
+            cancel.tap()
+        } else {
+            // iOS 27 presents a popover without a separate Cancel button.
+            // Tap the visible tab bar outside it to dismiss without deleting.
+            app.tabBars.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+        }
+        let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: confirmClear)
+        XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 3), .completed)
+        XCTAssertTrue(requireReachable("settings.clearHistory").isEnabled)
+        openHistory()
+        XCTAssertEqual(historyRows.count, 1)
+        require("sheet.done").tap()
+
+        requireReachable("settings.clearHistory").tap()
+        app.buttons["清空记录"].tap()
+        XCTAssertFalse(requireReachable("settings.clearHistory").isEnabled)
+        openHistory()
+        XCTAssertEqual(historyRows.count, 0)
+        require("sheet.done").tap()
+        tab("练习")
+        require("library.favorites").tap()
+        XCTAssertTrue(require("practice.hands-contact").exists)
+    }
+
     func testReturningThroughSamePracticeLinkPreservesReadingAndMotionChoices() {
         launch()
         openPracticeFromLibrary()

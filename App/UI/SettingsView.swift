@@ -45,6 +45,7 @@ struct SettingsView: View {
             Section {
                 Button("清空最近打开", role: .destructive) { clearConfirmation = true }
                     .frame(minHeight: 44).accessibilityIdentifier("settings.clearHistory")
+                    .disabled(model.records.isEmpty)
                 Button("还原所有设置与数据", role: .destructive) { resetConfirmation = true }
                     .frame(minHeight: 44).accessibilityIdentifier("settings.reset")
             } footer: { Text("收藏和最近打开只保存在这台设备上。") }
