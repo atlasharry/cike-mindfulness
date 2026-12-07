@@ -13,6 +13,7 @@ project.yml iOS deployment target. If no UDID is given,
 prefers the designated QA simulator, then an already booted iPhone, then an
 available iPhone 16 Pro. The dedicated long-soak simulator is always excluded. Does not download runtimes,
 create devices, or use signing.
+Select a device with SIMULATOR_UDID; forwarded -destination options are not supported.
 
 Examples:
   scripts/test-simulator.sh
@@ -29,6 +30,15 @@ if [[ "${1:-}" == "--help" || "${1:-}" == "-h" ]]; then usage; exit 0; fi
 
 simulator_udid=""
 if [[ $# -gt 0 && "$1" != -* ]]; then simulator_udid="$1"; shift; fi
+
+for argument in "$@"; do
+  case "$argument" in
+    -destination|-destination=*)
+      printf 'Select a device with the first SIMULATOR_UDID argument; -destination is managed by this script.\n' >&2
+      exit 2
+      ;;
+  esac
+done
 
 simulator_udid="$(xcrun simctl list --json | python3 -c '
 import json, re, sys
