@@ -22,6 +22,40 @@ final class NowMindfulUITests: XCTestCase {
         app = nil
     }
 
+    func testLibraryFallbackFamilyFiltersAndSightPractice() {
+        launch()
+        tab("练习")
+        require("library.favorites").tap()
+        require("library.family").tap()
+        XCTAssertTrue(require("library.family.all").isSelected)
+
+        let expectsFallback = ProcessInfo.processInfo.environment["CIKE_EXPECT_FALLBACK"] == "1"
+        for family in ["hands", "feet", "sound", "sight", "breath", "emotion"] {
+            XCTAssertEqual(element("library.family.\(family)").exists,
+                           !expectsFallback || family == "sight",
+                           "Family choices must follow the catalog even when favorites are empty: \(family)")
+        }
+        capture(expectsFallback ? "library-fallback-family-choices" : "library-healthy-family-choices")
+        require("library.family.sight").tap()
+        XCTAssertTrue(require("library.family").label.contains("目光"))
+        XCTAssertEqual(require("library.favorites").value as? String, "1")
+        XCTAssertTrue(app.staticTexts["把用得上的留在这里"].exists)
+
+        require("library.favorites").tap()
+        let practiceID = expectsFallback ? "sight-here" : "sight-color"
+        require("practice.\(practiceID)").tap()
+        let expectedAnchor = expectsFallback
+            ? "看看眼前一样东西，留意其中的一点颜色。"
+            : "看看屏幕旁一件物品，留意其中的一块颜色。"
+        XCTAssertEqual(require("session.anchor").label, expectedAnchor)
+        XCTAssertTrue(require("session.close").isHittable)
+        require("session.favorite").tap()
+        require("session.close").tap()
+        require("library.favorites").tap()
+        XCTAssertTrue(require("library.family").label.contains("目光"))
+        XCTAssertTrue(require("practice.\(practiceID)").isHittable)
+    }
+
     func testWidgetGuideKeepsVoiceOverFocusedOnInstructions() {
         launch(extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryL"])
         requireReachable("home.companion").tap()

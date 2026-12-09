@@ -33,7 +33,7 @@ struct LibraryView: View {
                             set: { if $0 { family = nil } }
                         ))
                         .accessibilityIdentifier("library.family.all")
-                        ForEach(PracticeFamily.allCases) { item in
+                        ForEach(model.catalog.availableFamilies) { item in
                             Toggle(isOn: Binding(
                                 get: { family == item },
                                 set: { if $0 { family = item } }
