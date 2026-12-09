@@ -113,7 +113,7 @@ final class AppModel {
         now = Date()
         suggestionTimer?.invalidate()
         // One foreground timer at the next civil period boundary, including DST.
-        guard let boundary = PracticeSchedule.moments(from: now, days: 2, catalog: catalog).dropFirst().first?.date else { return }
+        guard let boundary = PracticeSchedule.nextBoundary(after: now) else { return }
         let timer = Timer(fire: boundary, interval: 0, repeats: false) { [weak self] _ in
             Task { @MainActor [weak self] in
                 guard let self, self.isForeground else { return }
