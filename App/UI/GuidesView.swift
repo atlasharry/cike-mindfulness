@@ -50,7 +50,7 @@ struct CompanionView: View {
                         Label("陪伴已开启", systemImage: "circle.dotted")
                             .accessibilityIdentifier("companion.status")
                         if let date = model.companion.endsAt {
-                            Text("将在 \(date.formatted(date: .omitted, time: .shortened)) 结束")
+                            Text("将在 \(date, format: .dateTime.month().day().hour().minute()) 结束")
                                 .font(.subheadline).foregroundStyle(palette.secondary)
                                 .accessibilityIdentifier("companion.endsAt")
                         }

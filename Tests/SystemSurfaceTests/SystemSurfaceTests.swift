@@ -50,12 +50,19 @@ final class SystemSurfaceTests: XCTestCase {
         let start = appElement("companion.start")
         let end = appElement("companion.end")
         try XCTSkipUnless(start.isEnabled, "Simulator does not authorize Live Activities.")
+        let earliestEnd = Date.now.addingTimeInterval(8 * 60 * 60)
         start.tap()
         XCTAssertTrue(end.waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts[pinned].waitForExistence(timeout: 5))
         let endsAt = appElement("companion.endsAt")
         XCTAssertTrue(endsAt.exists)
         let originalEndLabel = endsAt.label
+        let latestEnd = Date.now.addingTimeInterval(8 * 60 * 60)
+        let endStyle = Date.FormatStyle.dateTime.month().day().hour().minute().locale(Locale(identifier: "zh_CN"))
+        XCTAssertTrue([earliestEnd, latestEnd].contains { originalEndLabel.contains($0.formatted(endStyle)) },
+                      "The end label must identify the local calendar day and time: \(originalEndLabel)")
+        attachText("companion-end-label", originalEndLabel)
+        capture("companion-end-date-and-time")
         appElement("sheet.done").tap()
 
         otherFamily.tap()
