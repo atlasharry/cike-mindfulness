@@ -88,6 +88,7 @@ struct ReadingBlock: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(title).font(.headline).foregroundStyle(PaperPalette(scheme).ink)
+                .accessibilityAddTraits(.isHeader)
             Text(text).font(.body).lineSpacing(6)
                 .foregroundStyle(PaperPalette(scheme).secondary)
                 .fixedSize(horizontal: false, vertical: true)
