@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """Record an actual simulator display after a named XCTest screenshot marker."""
 import argparse
+import codecs
+import io
+import locale
 import math
 import os
 from pathlib import Path
@@ -27,6 +30,53 @@ def scene_marker(value):
     return value
 
 
+def wait_for_scene_marker(log, marker):
+    """Scan appended text, restarting after observed rotation or truncation."""
+    identity = None
+    modified = None
+    offset = 0
+    pending = ""
+    overlap = len(marker) - 1
+    encoding = locale.getpreferredencoding(False)
+    deadline = time.monotonic() + 60
+    while time.monotonic() < deadline:
+        try:
+            with log.open("rb") as source:
+                status = os.fstat(source.fileno())
+                current_identity = (status.st_dev, status.st_ino)
+                rewritten = status.st_size == offset and status.st_mtime_ns != modified
+                if current_identity != identity or status.st_size < offset or rewritten:
+                    identity = current_identity
+                    offset = 0
+                    pending = ""
+                    decoder = io.IncrementalNewlineDecoder(
+                        codecs.getincrementaldecoder(encoding)(errors="replace"), translate=True)
+                modified = status.st_mtime_ns
+                source.seek(offset)
+                remaining = status.st_size - offset
+                while remaining:
+                    chunk = source.read(min(65536, remaining))
+                    if not chunk:
+                        break
+                    offset += len(chunk)
+                    remaining -= len(chunk)
+                    text = pending + decoder.decode(chunk)
+                    if marker in text:
+                        return
+                    pending = text[-overlap:] if overlap else ""
+                # Match read_text's current EOF view (including replacement of
+                # incomplete characters) without retaining that temporary flush.
+                state = decoder.getstate()
+                ending = decoder.decode(b"", final=True)
+                decoder.setstate(state)
+                if marker in pending + ending:
+                    return
+        except FileNotFoundError:
+            identity = None
+        time.sleep(0.2)
+    raise SystemExit("XCTest scene marker did not arrive within 60 seconds")
+
+
 parser = argparse.ArgumentParser()
 parser.add_argument("--log", required=True)
 parser.add_argument("--marker", required=True, type=scene_marker)
@@ -35,13 +85,7 @@ parser.add_argument("--output", required=True)
 parser.add_argument("--duration", type=positive_duration, default=7.5)
 args = parser.parse_args()
 log = Path(args.log)
-deadline = time.monotonic() + 60
-while time.monotonic() < deadline:
-    if log.exists() and args.marker in log.read_text(errors="replace"):
-        break
-    time.sleep(0.2)
-else:
-    raise SystemExit("XCTest scene marker did not arrive within 60 seconds")
+wait_for_scene_marker(log, args.marker)
 out = Path(args.output)
 out.parent.mkdir(parents=True, exist_ok=True)
 # Keep the original filename for simctl's media-type detection. A private
