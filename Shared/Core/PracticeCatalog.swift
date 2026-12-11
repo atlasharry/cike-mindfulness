@@ -76,7 +76,8 @@ public struct PracticeCatalog: Sendable {
         for practice in practices {
             try require(isStableIdentifier(practice.id), "练习 ID 无效：\(practice.id)")
             try require(filled([practice.title, practice.subtitle, practice.invitation, practice.anchorText, practice.supportText, practice.purpose, practice.context, practice.evidenceNote, practice.closing]), "练习字段为空：\(practice.id)")
-            try require(practice.invitation.count <= 16, "邀请语过长：\(practice.id)")
+            // Match the release validator's Unicode code-point limit.
+            try require(practice.invitation.unicodeScalars.count <= 16, "邀请语过长：\(practice.id)")
             try require((3...4).contains(practice.steps.count), "引导段落数无效：\(practice.id)")
             try require(practice.steps.allSatisfy { filled([$0.text]) }, "引导内容为空：\(practice.id)")
             try require(!practice.sourceIDs.isEmpty && Set(practice.sourceIDs).count == practice.sourceIDs.count && practice.sourceIDs.allSatisfy(sourceIDs.contains), "来源引用无效：\(practice.id)")

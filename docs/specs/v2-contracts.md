@@ -20,6 +20,7 @@ Root: App entry/project/build tooling, Widgets styling, long soak, integration, 
 
 ## Core content
 Practice keeps id/family/title/subtitle/invitation/purpose/context/sourceIDs/evidenceNote/closing.
+Invitation length is at most 16 Unicode code points, without normalization (Swift `unicodeScalars.count`, Python `len`). Combining marks and ZWJ count separately; a non-BMP character counts once.
 Add REQUIRED String anchorText and supportText. Copy baseline is18pairs in docs/specs/practice-v2.md; editorial refinements may improve brevity without erasing acceptance/safe alternatives.
 Remove durationSeconds from Practice and PracticeStep; source catalog is bundled, not persisted user data, so no legacy-catalog schema migration needed.
 PracticeStep keeps text only. steps remains3–4paragraphs for optional guidance, not a sequence to complete.

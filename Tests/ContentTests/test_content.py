@@ -116,9 +116,14 @@ class ContentValidationTests(unittest.TestCase):
         self.practices[0]["closing"] = "再停留30秒。"
         self.assertIn(".closing: must be unnumbered prose", self.errors())
 
-    def test_invitation_length_rejected(self):
-        self.practices[0]["invitation"] = "看" * 17
-        self.assertIn("at most 16", self.errors())
+    def test_invitation_length_uses_unicode_code_points(self):
+        for invitation in ("a" * 16, "看" * 16, "🌿" * 16,
+                           "e\u0301" * 8, "👩\u200d🌾" * 5 + "a"):
+            with self.subTest(invitation=invitation):
+                self.practices[0]["invitation"] = invitation
+                self.assertEqual(self.errors(), "")
+                self.practices[0]["invitation"] = invitation + "a"
+                self.assertIn("at most 16 Unicode code points", self.errors())
 
     def test_invalid_source_kind_and_url_rejected(self):
         self.sources[0]["kind"] = "endorsement"

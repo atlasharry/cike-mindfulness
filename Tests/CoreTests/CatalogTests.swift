@@ -77,6 +77,22 @@ final class CatalogTests: XCTestCase {
         source["url"] = "javascript:alert(1)"
         XCTAssertThrowsError(try CatalogFixture.make(sources: [source]))
     }
+    func testInvitationLengthMatchesTheReleaseCodePointLimit() throws {
+        let boundaryInvitations = [
+            ("ASCII", String(repeating: "a", count: 16)),
+            ("Chinese", String(repeating: "看", count: 16)),
+            ("non-BMP", String(repeating: "🌿", count: 16)),
+            ("combining marks", String(repeating: "e\u{0301}", count: 8)),
+            ("ZWJ emoji", String(repeating: "👩\u{200D}🌾", count: 5) + "a")
+        ]
+        for (label, invitation) in boundaryInvitations {
+            var practice = CatalogFixture.practice()
+            practice["invitation"] = invitation
+            XCTAssertNoThrow(try CatalogFixture.make(practices: [practice]), "16 code points: \(label)")
+            practice["invitation"] = invitation + "a"
+            XCTAssertThrowsError(try CatalogFixture.make(practices: [practice]), "17 code points: \(label)")
+        }
+    }
     func testBundledCatalogHasEighteenPracticesAndLinkedEvidence() throws {
         let catalog = try PracticeCatalog.load()
         let stableIDs: Set<String> = [
