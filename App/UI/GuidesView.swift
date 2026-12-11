@@ -55,12 +55,17 @@ struct CompanionView: View {
                                 .accessibilityIdentifier("companion.endsAt")
                         }
                     }.padding(.vertical, 5)
-                    if let practiceID = model.companion.practiceID {
+                    if let practiceID = model.companion.practiceID,
+                       model.catalog.routablePractice(id: practiceID) != nil {
                         Button("留在这里") {
                             model.handle(url: AppRoute.practice(practiceID).url)
                         }
                         .frame(minHeight: 44).disabled(busy)
                         .accessibilityIdentifier("companion.openPractice")
+                    } else {
+                        Text("这条邀请对应的练习暂时无法打开。")
+                            .font(.subheadline).foregroundStyle(palette.secondary)
+                            .accessibilityIdentifier("companion.practiceUnavailable")
                     }
                     Button("结束陪伴", role: .destructive) {
                         perform { await model.companion.end() }
