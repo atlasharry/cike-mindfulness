@@ -2,146 +2,193 @@ import SwiftUI
 
 struct CompanionView: View {
     @Bindable var model: AppModel
+    var offeredPractice: Practice?
     @State private var busy = false
+    @State private var replacement: Replacement?
     @Environment(\.colorScheme) private var scheme
-    private var palette: PaperPalette { PaperPalette(scheme) }
+    @Environment(\.pageTone) private var tone
+    private var palette: PaperPalette { PaperPalette(scheme, tone) }
+    private var service: CompanionService { model.companion }
+    private var candidate: Practice { offeredPractice ?? model.suggestion }
+    private var pinned: Practice? { service.practiceID.flatMap(model.catalog.routablePractice(id:)) }
+
+    private struct Replacement: Identifiable {
+        let id: UUID
+        let practice: Practice
+    }
 
     var body: some View {
         List {
             Section {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text("看见时，就回来一下。")
-                        .font(.title2.weight(.regular)).lineSpacing(5)
-                    Text("不用打开练习，也可以感受手的接触，或看看眼前的一件东西。")
-                        .font(.body).lineSpacing(5).foregroundStyle(palette.secondary)
-                }.padding(.vertical, 12)
-                    .accessibilityIdentifier("companion.introduction")
-            }.listRowBackground(Color.clear)
-
-            Section {
-                NavigationLink { WidgetGuideView() } label: {
-                    VStack(alignment: .leading, spacing: 7) {
-                        Label("添加锁屏小组件", systemImage: "lock.rectangle")
-                            .font(.body.weight(.medium))
-                        Text("放在锁屏，留一个随时回来的入口。")
-                            .font(.subheadline).foregroundStyle(palette.secondary)
-                    }.padding(.vertical, 6)
-                }.accessibilityIdentifier("companion.widgetGuide")
-            } header: { Text("锁屏小组件") } footer: {
-                Text("由你在系统锁屏中添加；内容刷新由系统安排。")
-            }
-
-            Section {
-                VStack(alignment: .leading, spacing: 12) {
-                    if let invitation = model.companion.isActive
-                        ? model.companion.invitation : model.suggestion.invitation {
-                        Text(invitation)
-                            .font(.body.weight(.medium)).lineSpacing(5)
-                            .accessibilityIdentifier("companion.invitation")
+                VStack(spacing: 15) {
+                    if service.isQuickReturn {
+                        TideMark().frame(width: 42, height: 42).foregroundStyle(palette.accent)
+                    } else if let family = service.isActive ? pinned?.family : candidate.family {
+                        FormStill(family: family)
+                            .frame(width: 60, height: 60).accessibilityHidden(true)
                     }
-                    Text(model.companion.isActive
-                         ? "陪伴正在继续。看见锁屏上的邀请时，就感觉一下此刻。"
-                         : "开启后，锁屏显示这句邀请；支持灵动岛的设备也会显示安静的入口。")
-                        .font(.subheadline).lineSpacing(4).foregroundStyle(palette.secondary)
-                }.padding(.vertical, 8)
-
-                if model.companion.isActive {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Label("陪伴已开启", systemImage: "circle.dotted")
-                            .accessibilityIdentifier("companion.status")
-                        if let date = model.companion.endsAt {
+                    Text(service.isActive ? service.invitation ?? "锁屏陪伴" : candidate.invitation)
+                        .font(.reading(25, relativeTo: .title2)).lineSpacing(6)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("companion.invitation")
+                    if service.isActive {
+                        HStack(spacing: 6) {
+                            Image(systemName: "checkmark.circle").accessibilityHidden(true)
+                            Text("陪伴已开启").accessibilityIdentifier("companion.status")
+                        }
+                        .font(.subheadline.weight(.medium)).foregroundStyle(palette.accent)
+                        if let date = service.endsAt {
                             Text("将在 \(date, format: .dateTime.month().day().hour().minute()) 结束")
                                 .font(.subheadline).foregroundStyle(palette.secondary)
                                 .accessibilityIdentifier("companion.endsAt")
                         }
-                    }.padding(.vertical, 5)
-                    if let practiceID = model.companion.practiceID,
-                       model.catalog.routablePractice(id: practiceID) != nil {
-                        Button("留在这里") {
-                            model.handle(url: AppRoute.practice(practiceID).url)
+                    } else {
+                        Text("轻点锁屏上的「回到正念」，\n随时回到这里。")
+                            .font(.callout).lineSpacing(4).foregroundStyle(palette.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("companion.introduction")
+                    }
+                }
+                .multilineTextAlignment(.center)
+                .padding(.vertical, 14).frame(maxWidth: .infinity)
+            }.listRowBackground(Color.clear)
+
+            Section {
+                Toggle("打开 App 时自动开启", isOn: Binding(get: {
+                    model.preferences.quickReturnEnabled
+                }, set: { model.setQuickReturn($0) }))
+                .accessibilityIdentifier("companion.automatic")
+            } footer: {
+                Text("每次打开 App，如果还没有入口，就在锁屏上留一句「回到正念」。轻点即可回来，不会显示你的记录。")
+            }
+            Section {
+                if service.isActive {
+                    if service.isQuickReturn {
+                        Text("离开应用后，轻点锁屏上的入口就能回来。")
+                            .font(.subheadline).foregroundStyle(palette.secondary)
+                    } else if let pinned {
+                        if offeredPractice == nil {
+                            Button("留在这里") { model.handle(url: AppRoute.practice(pinned.id).url) }
+                                .frame(minHeight: 44).disabled(busy)
+                                .accessibilityIdentifier("companion.openPractice")
                         }
-                        .frame(minHeight: 44).disabled(busy)
-                        .accessibilityIdentifier("companion.openPractice")
                     } else {
                         Text("这条邀请对应的练习暂时无法打开。")
                             .font(.subheadline).foregroundStyle(palette.secondary)
                             .accessibilityIdentifier("companion.practiceUnavailable")
                     }
+                    if let id = service.sessionID, service.practiceID != candidate.id || service.invitation != candidate.invitation {
+                        Button {
+                            replacement = Replacement(id: id, practice: candidate)
+                        } label: {
+                            VStack(alignment: .leading, spacing: 6) {
+                                Label(service.isReplacing ? "正在更换提示…" : (service.isQuickReturn ? "换成这条练习" : "更换锁屏提示"), systemImage: "arrow.triangle.2.circlepath")
+                                Text(candidate.invitation).font(.callout).foregroundStyle(palette.secondary)
+                            }
+                            .frame(minHeight: 52, alignment: .leading).padding(.vertical, 4)
+                        }
+                        .disabled(busy || service.isReplacing).accessibilityIdentifier("companion.replace")
+                    }
                     Button("结束陪伴", role: .destructive) {
-                        perform { await model.companion.end() }
+                        model.preferences.quickReturnEnabled = false
+                        perform { await service.end() }
                     }.frame(minHeight: 44).disabled(busy).accessibilityIdentifier("companion.end")
                 } else {
                     Button {
-                        perform { await model.companion.start(practice: model.suggestion) }
+                        let selected = candidate
+                        perform { await service.start(practice: selected) }
                     } label: {
-                        Text(busy ? "正在开启…" : "开启 8 小时陪伴")
+                        Label(busy ? "正在开启…" : "开启 8 小时陪伴", systemImage: "lock.rectangle")
                             .frame(minHeight: 44)
-                    }.disabled(busy || !model.companion.isSupported)
+                    }.disabled(busy || !service.isSupported)
                         .accessibilityIdentifier("companion.start")
-                    if !model.companion.isSupported {
-                        Text("当前设备或系统设置未允许实时活动。仍可添加上方的锁屏小组件。")
+                    if !service.isSupported {
+                        Text("这台设备暂时没有允许实时活动。也可以添加下面的锁屏小组件。")
                             .font(.subheadline).lineSpacing(4).foregroundStyle(palette.secondary)
                             .accessibilityIdentifier("companion.status")
                     }
                 }
-                if let error = model.companion.errorMessage {
+                if let error = service.errorMessage {
                     Label(error, systemImage: "exclamationmark.circle")
-                        .font(.subheadline).foregroundStyle(palette.secondary)
+                        .font(.subheadline).lineSpacing(4).foregroundStyle(palette.secondary)
                         .accessibilityIdentifier("companion.error")
                 }
-            } header: { Text("安静陪伴") } footer: {
-                Text("由你主动开启，最长约 8 小时，可随时结束。不会自动续期，也不发声音、弹窗或定时通知。系统决定显示位置与保留时长。")
+            } footer: {
+                Text("单次最长约 8 小时，没有提示音。结束陪伴也会关掉自动开启。锁屏显示和首次授权由系统安排。")
+            }
+
+            Section {
+                NavigationLink { WidgetGuideView() } label: {
+                    VStack(alignment: .leading, spacing: 7) {
+                        Label("添加锁屏小组件", systemImage: "rectangle.grid.1x2")
+                            .font(.body.weight(.medium))
+                        Text("随时段换一句。这里也有主屏幕小组件的添加方法。")
+                            .font(.subheadline).lineSpacing(4).foregroundStyle(palette.secondary)
+                    }.padding(.vertical, 6)
+                }.accessibilityIdentifier("companion.widgetGuide")
             }
         }
         .scrollContentBackground(.hidden).background(palette.ground).foregroundStyle(palette.ink)
-        .navigationTitle("锁屏上的一句话").navigationBarTitleDisplayMode(.inline)
-        .task { await model.companion.refresh() }
+        .navigationTitle("锁屏上的入口").navigationBarTitleDisplayMode(.inline)
+        .task { await service.refresh() }
+        .alert(item: $replacement) { choice in
+            Alert(title: Text("更换锁屏提示？"),
+                  message: Text("换成「\(choice.practice.invitation)」，陪伴结束时间不变。"),
+                  primaryButton: .default(Text("更换")) {
+                      perform { await service.replaceInvitation(with: choice.practice, in: choice.id) }
+                  }, secondaryButton: .cancel(Text("取消")))
+        }
     }
 
     private func perform(_ operation: @escaping @MainActor () async -> Void) {
         guard !busy else { return }
         busy = true
+        model.feedback(.selection)
         Task { await operation(); busy = false }
     }
 }
 
 struct WidgetGuideView: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.pageTone) private var tone
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
-                Image(systemName: "lock.rectangle.stack").font(.system(.largeTitle)).foregroundStyle(PaperPalette(scheme).moss).padding(.top, 16)
+                Image(systemName: "lock.rectangle.stack").font(.system(.largeTitle)).foregroundStyle(PaperPalette(scheme, tone).moss).padding(.top, 16)
                     .accessibilityHidden(true)
                 Text("每次点亮屏幕，\n都有一个回来的入口。")
                     .font(.title.weight(.regular))
                 Text("把「此刻正念」放在锁屏。只读一句提醒，也已经足够。")
-                    .font(.body).lineSpacing(6).foregroundStyle(PaperPalette(scheme).secondary)
+                    .font(.body).lineSpacing(6).foregroundStyle(PaperPalette(scheme, tone).secondary)
                 Divider()
                 guideStep("1", title: "长按锁屏", detail: "解锁 iPhone 后，在锁屏空白处长按，选择「自定」。").accessibilityIdentifier("widgetGuide.instructions")
                 guideStep("2", title: "选择锁定屏幕", detail: "轻点时间下方的小组件区域，打开小组件列表；若想添加单行版本，轻点日期旁的区域。")
                 guideStep("3", title: "找到「此刻正念」", detail: "添加矩形小组件，再点「完成」；日期旁也可添加单行版本。如果列表没有出现，可先打开一次 App 后再试。")
                 Divider()
                 ReadingBlock(title: "安静更新，不催促", text: "提醒随一天中的四个时段变化，具体刷新时间由系统安排。小组件不会发通知；轻点它可以进入对应练习。")
+                ReadingBlock(title: "在主屏幕换一句", text: "长按主屏幕上的「此刻正念」图标，选择小号或中号组件。也可以从小组件列表里添加「此刻的一句话」。轻点右下角的换句按钮，或点文字打开练习。")
+                    .accessibilityIdentifier("widgetGuide.home")
                 ReadingBlock(title: "也可以先不设置", text: "小组件由你手动添加，不影响 App 内的任何练习。以后随时可以在「设置」里再看这份说明。")
             }.padding(24)
-        }.background(PaperPalette(scheme).ground).navigationTitle("锁屏小组件").navigationBarTitleDisplayMode(.inline)
+        }.background(PaperPalette(scheme, tone).ground).navigationTitle("锁屏小组件").navigationBarTitleDisplayMode(.inline)
             .accessibilityIdentifier("guide.widget")
     }
     private func guideStep(_ number: String, title: String, detail: String) -> some View {
         HStack(alignment: .top, spacing: 18) {
-            Text(number).font(.title2.monospacedDigit()).foregroundStyle(PaperPalette(scheme).moss).frame(width: 28)
-            VStack(alignment: .leading, spacing: 8) { Text(title).font(.headline); Text(detail).font(.body).lineSpacing(5).foregroundStyle(PaperPalette(scheme).secondary) }
+            Text(number).font(.title2.monospacedDigit()).foregroundStyle(PaperPalette(scheme, tone).moss).frame(width: 28)
+            VStack(alignment: .leading, spacing: 8) { Text(title).font(.headline); Text(detail).font(.body).lineSpacing(5).foregroundStyle(PaperPalette(scheme, tone).secondary) }
         }.accessibilityElement(children: .combine)
     }
 }
 
 struct EvidenceView: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.pageTone) private var tone
     let catalog: PracticeCatalog
     var body: some View {
         List {
             Section {
-                Text("这些不计时的原创中文提示，邀请你留意日常中的感受。不要求立即放松，也不评判情绪。")
+                Text("这些原创中文提示，邀请你留意日常中的感受。不要求立即放松，也不评判情绪。")
                     .font(.body).lineSpacing(5).accessibilityIdentifier("evidence.scope")
             }
             if catalog.sources.isEmpty {
@@ -152,10 +199,10 @@ struct EvidenceView: View {
                 }
             } else {
                 Section("怎么理解这些依据") {
-                    Text("这里的提示由本产品原创编写。书籍的公开介绍提供理念与灵感，研究提供背景；它们不是书中原句，也没有被单独验证为有效的治疗方法。")
+                    Text("练习由我们编写。书籍的公开介绍提供灵感，研究提供背景。默认的一分钟只是方便开始，练习效果没有经过单独验证。")
                         .lineSpacing(5)
                     Text("书籍部分依据作者、出版社的公开介绍与书目信息，未作原书全文核对。这里不提供书中逐字引文或页码。")
-                        .font(.subheadline).foregroundStyle(PaperPalette(scheme).secondary)
+                        .font(.subheadline).foregroundStyle(PaperPalette(scheme, tone).secondary)
                 }
                 Section("书籍、研究与指导") {
                     ForEach(catalog.sources) { source in NavigationLink { SourceDetailView(source: source) } label: { SourceRow(source: source) } }
@@ -165,11 +212,16 @@ struct EvidenceView: View {
                 Text("如果练习让你不舒服，可以立即停止，看看周围，回到熟悉的活动。这里不能替代专业医疗或心理支持。")
                     .lineSpacing(5)
             }
-        }.navigationTitle("练习依据与边界").navigationBarTitleDisplayMode(.inline).accessibilityIdentifier("guide.evidence")
+        }
+        .scrollContentBackground(.hidden).background(PaperPalette(scheme, tone).ground)
+        .foregroundStyle(PaperPalette(scheme, tone).ink)
+        .navigationTitle("练习依据与边界").navigationBarTitleDisplayMode(.inline).accessibilityIdentifier("guide.evidence")
     }
 }
 
 struct PracticeSourcesView: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.pageTone) private var tone
     let practice: Practice
     let catalog: PracticeCatalog
     var body: some View {
@@ -183,25 +235,30 @@ struct PracticeSourcesView: View {
                     ForEach(sources) { source in NavigationLink { SourceDetailView(source: source) } label: { SourceRow(source: source) } }
                 }
             }
-        }.navigationTitle("练习说明").navigationBarTitleDisplayMode(.inline).accessibilityIdentifier("session.sources")
+        }
+        .scrollContentBackground(.hidden).background(PaperPalette(scheme, tone).ground)
+        .foregroundStyle(PaperPalette(scheme, tone).ink)
+        .navigationTitle("练习说明").navigationBarTitleDisplayMode(.inline).accessibilityIdentifier("session.sources")
     }
 }
 
 struct SourceRow: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.pageTone) private var tone
     let source: SourceReference
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(source.title).font(.headline)
-            Text("\(source.author) · \(source.year)").font(.subheadline).foregroundStyle(PaperPalette(scheme).secondary)
+            Text("\(source.author) · \(source.year)").font(.subheadline).foregroundStyle(PaperPalette(scheme, tone).secondary)
             Text(source.kind == "book" ? "书籍 · 练习灵感" : source.kind == "research" ? "研究 · 背景证据" : "指导材料")
-                .font(.caption).foregroundStyle(PaperPalette(scheme).secondary)
+                .font(.caption).foregroundStyle(PaperPalette(scheme, tone).secondary)
         }.padding(.vertical, 6)
     }
 }
 
 struct SourceDetailView: View {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.pageTone) private var tone
     let source: SourceReference
     var body: some View {
         List {
@@ -213,31 +270,43 @@ struct SourceDetailView: View {
                     Link(destination: url) { Label("打开原始来源", systemImage: "arrow.up.right.square").frame(minHeight: 44) }
                         .accessibilityIdentifier("source.openOriginal")
                 }
-                footer: { Text("将在浏览器中打开外部网页。").foregroundStyle(PaperPalette(scheme).secondary) }
+                footer: { Text("将在浏览器中打开外部网页。").foregroundStyle(PaperPalette(scheme, tone).secondary) }
             }
-        }.navigationTitle("来源详情").navigationBarTitleDisplayMode(.inline)
+        }
+        .scrollContentBackground(.hidden).background(PaperPalette(scheme, tone).ground)
+        .foregroundStyle(PaperPalette(scheme, tone).ink)
+        .navigationTitle("来源详情").navigationBarTitleDisplayMode(.inline)
     }
 }
 
 struct PrivacyView: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.pageTone) private var tone
     var body: some View {
         List {
             Section("只留在你的设备") {
-                Text("收藏、最近打开和外观偏好保存在本机应用数据中。无需注册账户；应用不收集分析数据，不包含广告或追踪服务。")
+                Text("收藏、停留记录、最近打开和偏好设置保存在本机。你选择的心情只用来调整当下的推荐，不会写入记录。无需注册，应用不含广告、分析或追踪服务。")
                     .lineSpacing(5).accessibilityIdentifier("privacy.local")
             }
             Section("离线就能使用") {
-                Text("所有练习内容都随应用提供。练习、小组件与本地陪伴不需要网络；只有主动打开来源链接时，才会跳转到外部网页。")
+                Text("练习内容随应用提供，雨声、海浪和林间声在本机合成。女声和男声是预先制作的合成语音，也可以使用系统普通话声音。无需麦克风。只有主动打开来源链接时，才会跳转到外部网页。")
                     .lineSpacing(5)
             }
             Section("由你决定保留什么") {
-                Text("最近打开的 100 条记录保存在本机，只为方便找回练习。你可以在设置中单独清空记录，或删除记录、收藏并还原偏好。系统设备备份是否包含应用数据，由你的系统备份设置决定。")
+                Text("「我的」按实际停留记录开始时间、练习和静坐的时长，以及所选场景或自然声。暂停和后台时间会扣除。设置中可以关闭记录或清空已有数据。最近打开单独保留 100 条，方便找回。系统备份取决于设备设置。")
+                    .lineSpacing(5)
+            }
+            Section("主屏幕小组件") {
+                Text("点「换一句」时，小组件会在本机单独保存所选提示的编号、时间和时区。这个选择只在当前时段生效，不会写入最近打开，也不会更换锁屏上的提示。")
                     .lineSpacing(5)
             }
             Section("关于锁屏") {
-                Text("小组件和实时活动只显示通用练习邀请，不显示你的最近打开与收藏。实时活动由你开启，也可以随时结束。")
+                Text("打开应用后，锁屏默认显示「回到正念」。可在设置中关闭，或主动换成某条练习。入口不会显示个人时长、场景记录、心情或收藏。")
                     .lineSpacing(5)
             }
-        }.navigationTitle("隐私与本地数据").navigationBarTitleDisplayMode(.inline).accessibilityIdentifier("guide.privacy")
+        }
+        .scrollContentBackground(.hidden).background(PaperPalette(scheme, tone).ground)
+        .foregroundStyle(PaperPalette(scheme, tone).ink)
+        .navigationTitle("隐私与本地数据").navigationBarTitleDisplayMode(.inline).accessibilityIdentifier("guide.privacy")
     }
 }

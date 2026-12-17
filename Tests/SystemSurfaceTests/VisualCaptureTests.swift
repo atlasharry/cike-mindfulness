@@ -32,6 +32,47 @@ final class VisualCaptureTests: XCTestCase {
     func testGLandscapeMaximumTypeLight() { audit(landscape: true, largeType: true, dark: false) }
     func testHLandscapeMaximumTypeDark() { audit(landscape: true, largeType: true, dark: true) }
 
+    func testNMaximumTypeKeepsTransportLabelsIntactAndExitAtReadingSize() {
+        XCUIDevice.shared.orientation = .portrait
+        capturePrefix = "largest-transport"
+        app.launchArguments = ["--ui-testing", "--reset-state", "--skip-onboarding",
+                               "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN",
+                               "-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        app.open(URL(string: "cikemindfulness://practice/breath-place")!)
+        let anchor = require("session.anchor").label
+        let exit = require("session.end")
+        XCTAssertTrue(exit.isHittable)
+        XCTAssertGreaterThan(exit.frame.height, 50, "The exit must grow beyond its normal 44-point hit area.")
+        XCTAssertLessThanOrEqual(exit.frame.maxX, app.frame.width)
+        capture("reading")
+        let next = reachable("session.next")
+        let previous = require("session.previous")
+        let listen = require("session.listen")
+        let info = [previous, next, listen, exit].map { "\($0.identifier) \($0.label) \($0.frame)" }
+        attach(info.joined(separator: "\n"), "bounds")
+        for item in [previous, next] {
+            XCTAssertLessThan(item.frame.height, exit.frame.height * 1.5, "A cue button wrapped to a second line.")
+            XCTAssertGreaterThanOrEqual(item.frame.minX, 0)
+            XCTAssertLessThanOrEqual(item.frame.maxX, app.frame.width)
+        }
+        XCTAssertFalse(next.frame.intersects(previous.frame))
+        revealBottom(next, before: exit.frame.minY - 2)
+        capture("transport")
+        next.tap()
+        XCTAssertNotEqual(require("session.anchor").label, anchor)
+        XCTAssertTrue(exit.isHittable)
+        dismissPractice("session.end")
+        tab("静坐")
+        reachable("sit.start").tap()
+        let sitEnd = require("sit.end")
+        XCTAssertTrue(sitEnd.isHittable)
+        XCTAssertGreaterThan(sitEnd.frame.height, 70)
+        XCTAssertLessThanOrEqual(sitEnd.frame.maxX, app.frame.width)
+        capture("quiet-exit")
+        sitEnd.tap()
+        XCTAssertTrue(require("sit.start").isHittable)
+    }
+
     func testIStandardFooterAndEffectiveMotionMenu() {
         capturePrefix = "portrait-standard-motion-availability"
         XCUIDevice.shared.orientation = .portrait
@@ -202,7 +243,7 @@ final class VisualCaptureTests: XCTestCase {
         reachable("home.family.breath").tap()
         scrollToTop("home.companion")
         capture("01-breath-invitation")
-        attach("Home anchor: \(require("home.anchor").frame)\nHome support: \(require("home.support").frame)\nEntry: \(require("home.start").frame)", "reading-bounds")
+        attach("Home anchor: \(require("home.anchor").frame)\nHome title: \(require("home.title").frame)\nEntry: \(require("home.start").frame)", "reading-bounds")
         app.terminate()
 
         capturePrefix = "portrait-AXXXL-dark-hidden-text-observation"
@@ -241,7 +282,7 @@ final class VisualCaptureTests: XCTestCase {
             XCTAssertTrue(choice.waitForExistence(timeout: 5)); choice.tap()
             tab("此刻"); reachable("home.family.breath").tap(); scrollToTop("home.companion")
             capture("01-breath-invitation")
-            attach("Home anchor: \(require("home.anchor").frame)\nHome support: \(require("home.support").frame)\nEntry: \(require("home.start").frame)", "reading-bounds")
+            attach("Home anchor: \(require("home.anchor").frame)\nHome title: \(require("home.title").frame)\nEntry: \(require("home.start").frame)", "reading-bounds")
             app.terminate()
         }
 
@@ -307,7 +348,7 @@ final class VisualCaptureTests: XCTestCase {
         XCTAssertEqual(require("session.anchor").label, cue)
         XCTAssertTrue(require("session.end").isHittable)
         capture("12-final-restored-cue")
-        attach("ROI: x24 y210 width327 height280 points, excluding text/navigation/footer. Moving changed pixels: \(movingChanged). Global off, manual freeze, hidden-again freeze and real OS Reduce Motion changed pixels: 0 each. Global-off distinct RGB colors: \(distinctColors(globalA)); system-reduced colors: \(distinctColors(reducedA)).", "hidden-field-pixel-checks")
+        attach("ROI: instrument frame excluding text/navigation/footer, recorded alongside each capture. Moving changed pixels: \(movingChanged). Global off, manual freeze, hidden-again freeze and real OS Reduce Motion changed pixels: 0 each. Global-off distinct RGB colors: \(distinctColors(globalA)); system-reduced colors: \(distinctColors(reducedA)).", "hidden-field-pixel-checks")
         dismissPractice("session.end")
     }
 
@@ -317,7 +358,10 @@ final class VisualCaptureTests: XCTestCase {
         attachment.name = "\(capturePrefix)-\(name)"; attachment.lifetime = .keepAlways; add(attachment)
         guard let image = shot.image.cgImage else { XCTFail("No native screenshot image"); return [] }
         let scale = CGFloat(image.width) / app.frame.width
-        let rect = CGRect(x: 24 * scale, y: 210 * scale, width: 327 * scale, height: 280 * scale)
+        let instrument = app.instrumentBounds
+        XCTAssertGreaterThan(instrument.height, 100)
+        attach("Instrument: \(instrument)", "\(name)-bounds")
+        let rect = instrument.applying(CGAffineTransform(scaleX: scale, y: scale)).integral
         guard let cropped = image.cropping(to: rect) else { XCTFail("No native field crop"); return [] }
         var bytes = [UInt8](repeating: 0, count: cropped.width * cropped.height * 4)
         let success = bytes.withUnsafeMutableBytes { buffer -> Bool in
@@ -463,10 +507,10 @@ final class VisualCaptureTests: XCTestCase {
         scrollToTop("library.family")
         reachable("library.family").tap()
         reachable("library.family.emotion").tap()
-        let lastPractice = reachable("practice.emotion-next", maxSwipes: 16)
+        let lastPractice = reachable("practice.emotion-pleasant", maxSwipes: 24)
         capture("08-library-last-row-reached")
         lastPractice.tap()
-        XCTAssertTrue(require("session.anchor").label.contains("心绪"))
+        XCTAssertEqual(require("session.anchor").label, "此刻有没有什么，让你觉得有一点点舒服？")
         dismissPractice("session.close")
 
         tab("设置")

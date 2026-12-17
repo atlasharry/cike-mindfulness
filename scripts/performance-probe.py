@@ -31,7 +31,8 @@ MODES = {
     'longstay': (3600, 0, 'testSixtyMinuteUntimedForegroundStay'),
 }
 CRITICAL_SOURCES = {
-    'App/UI/PresenceField.swift', 'App/Shaders/PresenceLight.metal',
+    'App/UI/PresenceField.swift', 'App/UI/LakeLandscape.swift', 'Shared/Visuals/Silk.swift',
+    'Shared/Core/PresenceRhythm.swift', 'App/UI/ContactSurface.swift',
     'App/Services/MotionDriver.swift', 'App/UI/PracticeView.swift',
     'App/UI/RootView.swift', 'App/State/AppModel.swift', 'Shared/Resources/practices.json',
 }

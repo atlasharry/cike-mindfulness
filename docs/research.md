@@ -1,8 +1,8 @@
 # 此刻正念：来源与证据边界
 
-来源核对日期：2026-11-06。本文记录项目已有的内容依据，不是系统综述，也不是临床有效性评估。本次 v2 内容修订继承这些来源关系与限制，没有新增外部检索或临床结论。
+来源核对日期：2026-11-06。本文记录项目已有的内容依据，不是系统综述，也不是临床有效性评估。2.0 的练习沿用下面的书目与研究范围。交互、平台和字体的核对另列在文末。
 
-本应用提供十八个不计时的原创中文提示。每个提示有具体的注意落点，也允许感受模糊、心绪仍在或注意转移；需要时可以主动展开补充引导，随时离开。我们没有开展这些提示及其交互方式的效果或安全性试验。打开过练习、停留较久或主观上舒服，都不构成疗效证明。应用提供一次可选择的觉察机会，不保证减压、提高效率、改善睡眠或改变情绪。
+本应用提供六十六个原创中文练习。每个提示有具体的注意落点，也允许感受模糊、心绪仍在或注意转移；需要时可以主动展开补充引导，随时离开。我们没有开展这些提示及其交互方式的效果或安全性试验。打开过练习、停留较久或主观上舒服，都不构成疗效证明。应用提供一次可选择的觉察机会，不保证减压、提高效率、改善睡眠或改变情绪。
 
 ## 三种来源，各自承担什么
 
@@ -38,13 +38,13 @@
 
 *Brief mindfulness training for negative affectivity: A systematic review and meta-analysis*，Journal of Consulting and Clinical Psychology，86(7)，569–583。DOI：10.1037/ccp0000324。[论文摘要与元数据](https://pubmed.ncbi.nlm.nih.gov/29939051/)；[出版社补充材料入口](https://supp.apa.org/psycarticles/supplemental/ccp0000324/ccp0000324_supp.html)
 
-摘要报告六十五项随机试验、5,489 人，训练包含单次至两周的多种方案。负性情绪的合并标准化效应较小（g = 0.21），对发表偏倚作校正后为 g = 0.04。不能只选未校正的结果作为宣传；也不能把统计显著性理解为每个人都能觉察到改善。综述没有验证本应用的十八段文案。
+摘要报告六十五项随机试验、5,489 人，训练包含单次至两周的多种方案。负性情绪的合并标准化效应较小（g = 0.21），对发表偏倚作校正后为 g = 0.04。不能只选未校正的结果作为宣传；也不能把统计显著性理解为每个人都能觉察到改善。综述没有验证本应用的具体文案。
 
 ### Norris、Creem、Hendler 与 Kober（2018）
 
 *Brief Mindfulness Meditation Improves Attention in Novices: Evidence From ERPs and Moderation by Neuroticism*，Frontiers in Human Neuroscience，12，315。DOI：10.3389/fnhum.2018.00315。[公开论文](https://pmc.ncbi.nlm.nih.gov/articles/PMC6088366/)；[作者机构提供的论文 PDF](https://canlab.yale.edu/sites/default/files/Norris_2018_Mindfulness_Meditation_Attention.pdf)
 
-两项实验以没有冥想经验的大学生为样本，使用**十分钟**引导与对照活动，考察实验注意任务及事件相关电位。部分任务指标出现组间差异，结果也受到个体特征影响。这支持继续研究较短训练的可能性，不能直接推导本产品的提示改善注意或提高工作效率。不计时也不表示用户接受了与研究相同的干预。
+两项实验以没有冥想经验的大学生为样本，使用**十分钟**引导与对照活动，考察实验注意任务及事件相关电位。部分任务指标出现组间差异，结果也受到个体特征影响。这支持继续研究较短训练的可能性，不能直接推导本产品的提示改善注意或提高工作效率。选择同样的时长也不能视作接受了相同的干预。
 
 ### Lindsay、Young、Smyth、Brown 与 Creswell（2018）
 
@@ -56,7 +56,7 @@
 
 ## 公共健康指导与可选择的练习
 
-WHO 的 *Doing What Matters in Times of Stress: An Illustrated Guide*（2020）面向公众提供应对压力的自助方向，建议日常花几分钟练习。应用选择其中与感官落地、留意当下和困难感受相近的方向，编写原创中文提示。**完整英文指南在项目来源核对时下载返回 403，因此没有宣称逐页核对了指南**；当时直接核对的是官方出版介绍。不计时的停留方式是产品设计选择，不是该指南验证的剂量。[WHO 官方出版介绍与指南入口](https://www.who.int/publications/i/item/9789240003927)
+WHO 的 *Doing What Matters in Times of Stress: An Illustrated Guide*（2020）面向公众提供应对压力的自助方向，建议日常花几分钟练习。应用选择其中与感官落地、留意当下和困难感受相近的方向，编写原创中文提示。**完整英文指南在项目来源核对时下载返回 403，因此没有宣称逐页核对了指南**；当时直接核对的是官方出版介绍。应用默认的一分钟仅出于使用便利，指南未验证这一时长。[WHO 官方出版介绍与指南入口](https://www.who.int/publications/i/item/9789240003927)
 
 NCCIH 的公开概述指出，研究对潜在不良体验的考察有限，不能作确定的安全保证；也提醒不要用正念代替常规照护。应用因此保留停止或更换落点的选择，不要求闭眼、刻意深呼吸、屏息或配合节奏。若注意呼吸不舒服，可选择手、脚或目光；心绪练习不要求回忆最难受的经历。[NCCIH 效果与安全性资料](https://www.nccih.nih.gov/health/meditation-and-mindfulness-effectiveness-and-safety)
 
@@ -64,10 +64,26 @@ NCCIH 的公开概述指出，研究对潜在不良体验的考察有限，不�
 
 ## 原创改编与验证范围
 
-六类入口分别为双手、脚下、声音、目光、自然呼吸与心绪。每类三个练习，保留原有十八个稳定 ID 与来源关系。首屏的 `anchorText` 和 `supportText` 同时出现，分别给出具体落点与接纳、回返或必要替代方式。内容保持稳定，不自动换句、到点结束，也不要求配合画面呼吸。分心、感受模糊、没有放松都不算失败。动作可以在安全坐稳的工位上尝试，身体感官不便时提供替代落点。
+双手、脚下、声音、目光、自然呼吸与心绪各有十一条练习。等候、散会、用餐和运动这四组共二十四条，沿用此前四十二条的编辑方法。原有标识和来源关系保留。用餐组的筷子、碗沿、饭菜香和心里催促自己的话，都是为这个应用创作的情境。
 
-`steps` 只保留三至四段可主动打开的补充引导；段落没有编号或时长，任选用得上的一句即可。`closing` 仍保留在内容模型与目录中，但当前练习页和补充引导均不显示它；它不驱动退出状态，也不存在离开后的收束页。保留该字段不表示用户已经达标或心绪已经改变。目录及其段落不再包含 `durationSeconds`，这与旧用户历史中仅为兼容而保留的时间字段无关。
+锁屏使用十六字以内的 `invitation`。首页的 `homeText` 先抛出一个日常细节。进入练习后，`anchorText` 给出动作，`supportText` 提供容许分心、停下或更换感官的选择。呼吸保持自然，无需配合画面。各条练习另有三至四段 `steps`，可自行切句、从目录选句或开启普通话朗读。
 
-内容校验脚本只验证数据契约：JSON 数组根、精确字段、十八个稳定 ID、六类数量、两个非空纯文本首屏字段、不计时且无编号的引导、短邀请、非空来源限制与来源引用。负向测试包含空文案、控制字符、Markdown、计时措辞、旧目录时长字段、丢失或重复来源、未知 ID、异常嵌套对象与重复 JSON 键。测试同时保留十分钟、十五课及书籍未通读的证据边界检查。不把自动化校验通过解释为科学或临床验证；文案自然度、辅助功能下的实际可读性与自主选择感仍需人工审阅。
+每次停留采用用户选择的时长，默认一分钟。计时独立于文字，落花和流水只表示经过的时间。到时显示 `closing`，可以重新开始或离开。不限时时由读者决定何时结束。历史只记录打开，旧时间字段用于兼容。
 
-注意、接纳与温和回返是内容设计取向，不是对本产品效果的证明。取消计时也未被证明能改善正念质量；自主停留较久，不能等同于研究中的标准化训练。
+内容校验检查六十六个稳定标识、六类数量、首页短句、无固定时长和编号的正文、锁屏字数及来源关系。通过校验只代表内容符合数据格式。默认时长、触感和画面均未经临床效果验证。
+
+## 2.0 的字体与组件
+
+中文标题和练习主句使用随应用提供的本地字形。源字体为 [Google Fonts 的 Noto Serif SC](https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifsc/METADATA.pb)，按 [SIL Open Font License 1.1](https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifsc/OFL.txt) 提供。项目把可变字体固定到 480 字重，截取实际用字，改名为 Cike Reading。字体版权信息保留在字库中，授权文件随应用一起分发，见 [OFL-NotoSerifSC.txt](../App/Fonts/OFL-NotoSerifSC.txt)。
+
+需要更新字形时，可在独立的 Python 环境安装 `fonttools==4.60.1`，下载[原始可变字体](https://raw.githubusercontent.com/google/fonts/main/ofl/notoserifsc/NotoSerifSC%5Bwght%5D.ttf)，执行 `python3 scripts/subset-reading-font.py /path/to/NotoSerifSC.ttf`。脚本先核对原文件的 SHA-256。App 运行及常规构建都无需 Python 字体工具或额外下载。
+
+主屏幕的换句按钮使用 [WidgetKit 与 App Intents](https://developer.apple.com/documentation/widgetkit/adding-interactivity-to-widgets-and-live-activities)。锁屏小组件按时段提供预先准备的提示，系统安排[实际刷新](https://developer.apple.com/documentation/widgetkit/keeping-a-widget-up-to-date)。应用请求的锁屏入口是独立的[实时活动](https://developer.apple.com/documentation/activitykit/displaying-live-data-with-live-activities)。这些平台资料只用于核对交互与系统限制。
+
+## 语音、场景与时间
+
+第 10 版使用 [Qwen3-TTS CustomVoice](https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-CustomVoice) 的 Serena 与 Uncle Fu 两个预设音色，在本机通过 [MLX 转换版](https://huggingface.co/mlx-community/Qwen3-TTS-12Hz-1.7B-CustomVoice-8bit) 制作普通话引导。没有采集真人样本或克隆用户声音。随应用提供的是音频文件，模型权重不进入应用。音色标明为合成语音，不以真人教师名义呈现。
+
+数据可视化参考 Apple 对[图表信息层次与可读性](https://developer.apple.com/design/human-interface-guidelines/charting-data)的设计建议。日、周、月视图提供时间和单位，颜色之外再用分段、位置和文字说明。记录为应用在前台的实际片段，不推断用户情绪或身心状态，不写入 Apple 健康。
+
+锁屏入口参考 Apple 的[实时活动生命周期与启动条件](https://developer.apple.com/documentation/activitykit/displaying-live-data-with-live-activities)。应用在前台请求一次有结束时间的活动，不安排后台循环续期。

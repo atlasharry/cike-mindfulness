@@ -6,6 +6,7 @@ import WidgetKit
 struct NowMindfulWidgetBundle: WidgetBundle {
     var body: some Widget {
         MindfulInvitationWidget()
+        HomeInvitationWidget()
         MindfulnessLiveActivityWidget()
     }
 }
@@ -13,9 +14,18 @@ struct NowMindfulWidgetBundle: WidgetBundle {
 struct InvitationEntry: TimelineEntry {
     let date: Date
     let practice: Practice
+    var canChange = false
 }
 
 struct InvitationProvider: TimelineProvider {
+    var onHomeScreen = false
+
+    private func entry(at date: Date, in catalog: PracticeCatalog, choice: WidgetInvitation?,
+                       scheduled: Practice? = nil) -> InvitationEntry {
+        let practice = choice?.resolve(in: catalog, at: date) ?? scheduled ?? catalog.suggested(at: date)
+        return InvitationEntry(date: date, practice: practice, canChange: onHomeScreen && catalog.practices.count > 1)
+    }
+
     func placeholder(in context: Context) -> InvitationEntry {
         InvitationEntry(date: Date(), practice: PracticeCatalog.fallback.suggested(at: Date()))
     }
@@ -23,18 +33,17 @@ struct InvitationProvider: TimelineProvider {
     func getSnapshot(in context: Context, completion: @escaping (InvitationEntry) -> Void) {
         let date = Date()
         let catalog = loadCatalog()
-        completion(InvitationEntry(date: date, practice: catalog.suggested(at: date)))
+        completion(entry(at: date, in: catalog, choice: onHomeScreen ? HomeWidgetChoice.read() : nil))
     }
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<InvitationEntry>) -> Void) {
         let date = Date()
         let catalog = loadCatalog()
+        let choice = onHomeScreen ? HomeWidgetChoice.read() : nil
         let entries = PracticeSchedule.moments(from: date, days: 3, catalog: catalog).map { moment in
-            InvitationEntry(date: moment.date, practice: catalog.practice(id: moment.practiceID) ?? catalog.suggested(at: moment.date))
+            entry(at: moment.date, in: catalog, choice: choice, scheduled: catalog.practice(id: moment.practiceID))
         }
-        let usableEntries = entries.isEmpty
-            ? [InvitationEntry(date: date, practice: catalog.suggested(at: date))]
-            : entries
+        let usableEntries = entries.isEmpty ? [entry(at: date, in: catalog, choice: choice)] : entries
         // Timeline dates are civil-calendar 00/06/12/18 boundaries. WidgetKit controls
         // actual refresh; opening/unlocking the phone does not trigger a promised change.
         completion(Timeline(entries: usableEntries, policy: .atEnd))
@@ -91,14 +100,14 @@ struct MindfulnessLiveActivityWidget: Widget {
     var body: some WidgetConfiguration {
         ActivityConfiguration(for: MindfulnessAttributes.self) { context in
             CompanionLockScreenView(context: context)
-                .widgetURL(AppRoute.practice(context.state.practiceID).url)
+                .widgetURL(context.state.destination)
                 .activitySystemActionForegroundColor(.primary)
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Image(systemName: "circle.lefthalf.filled")
+                    Image(systemName: "circle.dotted")
                         .font(.title3)
-                        .foregroundStyle(Color(red: 0.655, green: 0.788, blue: 0.933))
+                        .foregroundStyle(Color(hex: 0xC8E5EF))
                         .accessibilityHidden(true)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
@@ -118,19 +127,19 @@ struct MindfulnessLiveActivityWidget: Widget {
                     .padding(.bottom, 4)
                 }
             } compactLeading: {
-                Image(systemName: "circle.lefthalf.filled")
-                    .foregroundStyle(Color(red: 0.655, green: 0.788, blue: 0.933))
+                Image(systemName: "circle.dotted")
+                    .foregroundStyle(Color(hex: 0xC8E5EF))
                     .accessibilityLabel("此刻正念陪伴")
             } compactTrailing: {
-                Text("此刻")
+                Text(context.state.practiceID.isEmpty ? "正念" : "此刻")
                     .font(.caption2)
                     .foregroundStyle(.white)
             } minimal: {
-                Image(systemName: "circle.lefthalf.filled")
-                    .foregroundStyle(Color(red: 0.655, green: 0.788, blue: 0.933))
+                Image(systemName: "circle.dotted")
+                    .foregroundStyle(Color(hex: 0xC8E5EF))
                     .accessibilityLabel("此刻正念陪伴")
             }
-            .widgetURL(AppRoute.practice(context.state.practiceID).url)
+            .widgetURL(context.state.destination)
             .keylineTint(.white.opacity(0.65))
         }
     }
@@ -140,8 +149,39 @@ struct CompanionLockScreenView: View {
     let context: ActivityViewContext<MindfulnessAttributes>
 
     var body: some View {
+        if context.state.practiceID.isEmpty {
+            HStack(spacing: 14) {
+                Image(systemName: "circle.dotted")
+                    .font(.system(size: 26, weight: .regular))
+                    .foregroundStyle(.primary)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text("回到正念").font(.headline)
+                    if context.isStale {
+                        Text("轻点打开此刻正念").font(.caption).foregroundStyle(.secondary)
+                    } else {
+                        HStack(spacing: 3) {
+                            Text("此刻正念 · 陪伴至")
+                            Text(context.attributes.endsAt, style: .time)
+                        }.font(.caption).foregroundStyle(.secondary)
+                    }
+                }
+                Spacer(minLength: 2)
+                Image(systemName: "chevron.right").font(.footnote.weight(.medium))
+                    .foregroundStyle(.secondary).accessibilityHidden(true)
+            }
+            .padding(.vertical, 14).padding(.horizontal, 20)
+            .activityBackgroundTint(nil)
+            .accessibilityElement(children: .combine)
+            .accessibilityLabel("回到正念，轻点打开此刻正念")
+        } else {
+            invitation
+        }
+    }
+
+    private var invitation: some View {
         HStack(alignment: .center, spacing: 14) {
-            Image(systemName: "circle.lefthalf.filled")
+            Image(systemName: "circle.dotted")
                 .font(.title2.weight(.light))
                 .frame(width: 32)
                 .accessibilityHidden(true)

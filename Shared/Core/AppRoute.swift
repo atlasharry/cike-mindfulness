@@ -1,7 +1,7 @@
 import Foundation
 
 public enum AppRoute: Equatable, Sendable {
-    case practice(String), companion, widgetGuide
+    case practice(String), companion, widgetGuide, now
 
     public init?(url: URL) {
         guard let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
@@ -16,6 +16,8 @@ public enum AppRoute: Equatable, Sendable {
             let id = String(path.dropFirst())
             guard path.hasPrefix("/"), isStableIdentifier(id) else { return nil }
             self = .practice(id)
+        case "now" where path.isEmpty:
+            self = .now
         case "companion" where path.isEmpty:
             self = .companion
         case "widget-guide" where path.isEmpty:
@@ -32,6 +34,8 @@ public enum AppRoute: Equatable, Sendable {
         case .practice(let id):
             parts.host = "practice"
             parts.path = "/" + id
+        case .now:
+            parts.host = "now"
         case .companion:
             parts.host = "companion"
         case .widgetGuide:

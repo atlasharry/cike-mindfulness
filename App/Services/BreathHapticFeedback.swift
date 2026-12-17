@@ -8,6 +8,7 @@ import UIKit
 final class BreathHapticFeedback: NSObject {
     private var engine: CHHapticEngine?
     private var player: (any CHHapticPatternPlayer)?
+    private var quietUntil: TimeInterval = 0
 
     override init() {
         super.init()
@@ -22,6 +23,9 @@ final class BreathHapticFeedback: NSObject {
     }
 
     func play(opening: Bool) {
+        // A manual impact takes priority over a coincident reversal. Never
+        // schedule a delayed catch-up that would fall out of sync with the bloom.
+        guard ProcessInfo.processInfo.systemUptime >= quietUntil else { return }
         guard UIApplication.shared.applicationState == .active,
               CHHapticEngine.capabilitiesForHardware().supportsHaptics else {
             stop()
@@ -44,6 +48,12 @@ final class BreathHapticFeedback: NSObject {
             // Unsupported hardware, interruptions and engine errors simply omit feedback.
             stop()
         }
+    }
+
+    func yieldToTouch() {
+        quietUntil = ProcessInfo.processInfo.systemUptime + 0.28
+        try? player?.stop(atTime: CHHapticTimeImmediate)
+        player = nil
     }
 
     func stop() {

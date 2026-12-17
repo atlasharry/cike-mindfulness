@@ -1,5 +1,6 @@
 import json
 import os
+import plistlib
 from pathlib import Path
 import shutil
 import subprocess
@@ -34,7 +35,8 @@ def inventory(groups):
 
 def run_launcher(listed_state="Shutdown", actual_state=None, bootstatus_exit=0, automatic=False,
                  script=SCRIPT, data=None, minimum="17.0", arguments=None,
-                 simulator_apps=("Simulator.app",)):
+                 simulator_apps=("Simulator.app",), packaged=False, platform="iPhoneSimulator",
+                 bundle_id="com.local.cikemindfulness"):
     with tempfile.TemporaryDirectory(prefix="cike launcher boot ") as directory:
         root = Path(directory)
         (root / "scripts").mkdir()
@@ -43,7 +45,14 @@ def run_launcher(listed_state="Shutdown", actual_state=None, bootstatus_exit=0, 
         developer.mkdir(parents=True)
         for app in simulator_apps:
             (developer.parent / "Applications" / app).mkdir(parents=True, exist_ok=True)
-        shutil.copy2(script, root / "scripts/run-simulator.sh")
+        executable = root / ("在模拟器中打开.command" if packaged else "scripts/run-simulator.sh")
+        shutil.copy2(script, executable)
+        if packaged:
+            product = root / "NowMindful.app"
+            product.mkdir()
+            (product / "NowMindful").touch(mode=0o755)
+            info = {"CFBundleIdentifier": bundle_id, "CFBundleSupportedPlatforms": [platform], "MinimumOSVersion": "17.0"}
+            (product / "Info.plist").write_bytes(plistlib.dumps(info))
         (root / "project.yml").write_text(
             'settings:\n  base:\n    IPHONEOS_DEPLOYMENT_TARGET: "' + minimum + '"\n'
             if minimum is not None else "settings: {}\n")
@@ -96,7 +105,7 @@ elif name == "xcrun":
         if arguments is None:
             arguments = [] if automatic else [DEVICE]
         result = subprocess.run(
-            ["/bin/bash", str(root / "scripts/run-simulator.sh"), *arguments],
+            ["/bin/bash", str(executable), *arguments],
             cwd=root, text=True, capture_output=True, timeout=15,
             env={**os.environ, "PATH": str(root / "bin") + os.pathsep + os.environ["PATH"],
                  "CIKE_BOOT_FIXTURE": str(root)},
@@ -117,6 +126,33 @@ class LauncherBootTests(unittest.TestCase):
         self.assertFalse(any(call[0] in ("build-simulator.sh", "open")
                              or call[0] == "xcrun" and call[1:3] != ["simctl", "list"]
                              for call in calls), calls)
+
+    def test_prebuilt_archive_uses_its_own_simulator_and_skips_build(self):
+        result, calls = run_launcher(packaged=True, automatic=True, minimum=None)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertNotIn(["build-simulator.sh"], calls)
+        create = next(call for call in calls if call[:3] == ["xcrun", "simctl", "create"])
+        self.assertEqual(create[3], "此刻正念 · 2.0 体验")
+        install = next(call for call in calls if call[:3] == ["xcrun", "simctl", "install"])
+        self.assertEqual(install[3], CREATED)
+        self.assertEqual(Path(install[4]).name, "NowMindful.app")
+        self.assertIn(["xcrun", "simctl", "launch", "--terminate-running-process",
+                       CREATED, "com.local.cikemindfulness"], calls)
+
+    def test_prebuilt_rejects_device_or_unrelated_bundles_before_boot(self):
+        for option in [{"platform": "iPhoneOS"}, {"bundle_id": "example.unrelated"}]:
+            with self.subTest(option=option):
+                result, calls = run_launcher(packaged=True, **option)
+                self.assertNotEqual(result.returncode, 0)
+                self.assert_no_mutations(calls)
+
+    def test_prebuilt_minimum_comes_from_bundle_and_protected_device_is_excluded(self):
+        result, calls = run_launcher(packaged=True, minimum="16.0", data=inventory([("16.6", [phone()])]))
+        self.assertNotEqual(result.returncode, 0)
+        self.assert_no_mutations(calls)
+        result, calls = run_launcher(packaged=True, arguments=[SOAK])
+        self.assertNotEqual(result.returncode, 0)
+        self.assert_no_mutations(calls)
 
     def test_already_starting_device_finishes_launch(self):
         self.assert_launched(*run_launcher("Booting"))

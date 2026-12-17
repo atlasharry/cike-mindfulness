@@ -14,7 +14,11 @@ final class HomePracticeSelectionTests: XCTestCase {
 
     func testReturningToScheduledFamilyKeepsItsNonFirstInvitation() throws {
         let catalog = try PracticeCatalog.load()
-        let now = date(10)
+        // Adding a day to the rotation must not move the test to a first
+        // invitation. Locate the same non-first sight practice in any cycle.
+        let now = try XCTUnwrap((0..<PracticeCatalog.dailyChoices.count)
+            .compactMap { calendar.date(byAdding: .day, value: $0, to: date(10)) }
+            .first { catalog.suggested(at: $0, calendar: calendar).id == "sight-room" })
         var selection = HomePracticeSelection()
         let initial = selection.suggestion(in: catalog, at: now, calendar: calendar)
         XCTAssertEqual(initial.id, "sight-room")

@@ -19,6 +19,12 @@ final class LongSoakTests: XCTestCase {
         app.launch()
         let home = element("home.start")
         XCTAssertTrue(home.waitForExistence(timeout: 12))
+        let changingInvitation = environment["CIKE_SOAK_REPLACE_INVITATION"] == "1"
+        if changingInvitation {
+            element("home.choose").tap()
+            element("home.feeling.tense").tap()
+            element("home.choose.done").tap()
+        }
         let companion = element("home.companion")
         for _ in 0..<5 where !companion.isHittable { app.swipeUp() }
         companion.tap()
@@ -31,7 +37,27 @@ final class LongSoakTests: XCTestCase {
         XCTAssertTrue(element("companion.end").waitForExistence(timeout: 12))
         let after = Date()
         let endLabel = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "将在")).firstMatch.label
+        let original = element("companion.invitation").label
+        if changingInvitation {
+            XCTAssertEqual(original, "留意双手被托住的感觉")
+            element("sheet.done").tap()
+            app.tabBars.buttons["练习"].tap()
+            element("practice.hands-contact").tap()
+            element("session.more").tap()
+            element("session.companion").tap()
+            let change = element("companion.replace")
+            XCTAssertTrue(change.waitForExistence(timeout: 10))
+            change.tap()
+            app.alerts.buttons["更换"].tap()
+            let updated = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "感受手与桌面的接触"),
+                                                    object: element("companion.invitation"))
+            XCTAssertEqual(XCTWaiter.wait(for: [updated], timeout: 10), .completed)
+            XCTAssertEqual(element("companion.endsAt").label, endLabel)
+        }
         let payload: [String: Any] = [
+            "originalInvitation": original,
+            "visibleInvitation": element("companion.invitation").label,
+            "observedAfterUpdate": Date().timeIntervalSince1970,
             "requestedAfter": before.timeIntervalSince1970,
             "requestedBefore": after.timeIntervalSince1970,
             "expectedCapAfter": before.addingTimeInterval(8 * 3600).timeIntervalSince1970,

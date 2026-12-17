@@ -46,6 +46,10 @@ public struct PracticeCatalog: Sendable {
         let reference = calendar.startOfDay(for: Date(timeIntervalSince1970: 0))
         let day = calendar.dateComponents([.day], from: reference, to: calendar.startOfDay(for: date)).day ?? 0
         let period = calendar.component(.hour, from: date) / 6
+        let cycle = Self.dailyChoices.count
+        let row = Self.dailyChoices[((day % cycle) + cycle) % cycle]
+        if row.indices.contains(period), let choice = practice(id: row[period]) { return choice }
+        // A partial or fallback catalog may not have the curated ID.
         let count = practices.count
         let dayIndex = ((day % count) + count) % count
         return practices[(dayIndex * 4 + period) % count]
@@ -129,11 +133,42 @@ public struct HomePracticeSelection {
         selectedPracticeID.flatMap { catalog.practice(id: $0) } ?? catalog.suggested(at: date, calendar: calendar)
     }
 
+    public var hasManualChoice: Bool { selectedPracticeID != nil }
+
     public mutating func select(_ family: PracticeFamily, in catalog: PracticeCatalog,
-                                at date: Date, calendar: Calendar = .current) {
+                                at date: Date, calendar: Calendar = .current, feeling: Feeling? = nil) {
+        // Keep emotion-based suggestions separate from the ordinary family history.
+        // A second tap may offer another cue for this sense, but never a different mood.
+        if let feeling {
+            let choices = catalog.suggestions(for: feeling).filter { $0.family == family }
+            guard let first = choices.first else { return }
+            if let index = choices.firstIndex(where: { $0.id == selectedPracticeID }) {
+                selectedPracticeID = choices[(index + 1) % choices.count].id
+            } else {
+                selectedPracticeID = first.id
+            }
+            return
+        }
         guard let first = catalog.practices(in: family).first else { return }
         let outgoing = suggestion(in: catalog, at: date, calendar: calendar)
         rememberedIDs[outgoing.family] = outgoing.id
         selectedPracticeID = rememberedIDs[family] ?? first.id
+    }
+}
+
+extension HomePracticeSelection {
+    public mutating func choose(_ feeling: Feeling?, in catalog: PracticeCatalog) {
+        selectedPracticeID = feeling == nil ? nil : catalog.suggestions(for: feeling).first?.id
+    }
+
+    public mutating func advance(feeling: Feeling?, in catalog: PracticeCatalog, at date: Date,
+                                 direction: Int = 1) {
+        guard direction != 0 else { return }
+        let options = catalog.suggestions(for: feeling)
+        guard !options.isEmpty else { return }
+        let current = suggestion(in: catalog, at: date)
+        let step = direction < 0 ? -1 : 1
+        let index = options.firstIndex(of: current) ?? (step > 0 ? -1 : 0)
+        selectedPracticeID = options[(index + step + options.count) % options.count].id
     }
 }

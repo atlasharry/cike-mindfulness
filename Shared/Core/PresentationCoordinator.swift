@@ -7,11 +7,13 @@ public enum AppSheet: String, Identifiable, Sendable {
 
 public enum AppPresentation: Equatable, Identifiable, Sendable {
     case onboarding
+    case sit
     case practice(String)
     case sheet(AppSheet)
     public var id: String {
         switch self {
         case .onboarding: "onboarding"
+        case .sit: "sit"
         case .practice(let id): "practice-\(id)"
         case .sheet(let sheet): "sheet-\(sheet.id)"
         }

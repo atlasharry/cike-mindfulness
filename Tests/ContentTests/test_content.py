@@ -1,4 +1,4 @@
-"""Exercise the untimed catalog contract and guard its evidence boundaries."""
+"""Exercise the duration-independent catalog contract and guard its evidence boundaries."""
 
 import importlib.util
 from pathlib import Path
@@ -13,6 +13,14 @@ EXPECTED_IDS = {
     "hands-contact", "hands-weight", "hands-move", "feet-ground", "feet-pressure", "feet-shift",
     "sound-near", "sound-layers", "sound-return", "sight-color", "sight-edge", "sight-room",
     "breath-arrival", "breath-place", "breath-return", "emotion-name", "emotion-room", "emotion-next",
+    "hands-cup", "hands-message", "feet-commute", "feet-bed", "sound-gap", "sound-night",
+    "sight-window", "sight-first", "breath-rest", "breath-begin", "emotion-weather", "emotion-tomorrow",
+    "hands-seam", "hands-scroll", "feet-shoes", "feet-scan", "sound-rhythm", "sound-open",
+    "sight-space", "sight-detail", "breath-sound", "breath-speech", "emotion-kindness", "emotion-pleasant",
+    "hands-wait", "feet-queue", "sound-wait", "sight-loading", "breath-wait", "emotion-wait",
+    "hands-meeting", "feet-meeting", "sound-meeting", "sight-meeting", "breath-meeting", "emotion-meeting",
+    "hands-meal", "feet-meal", "sound-meal", "sight-meal", "breath-meal", "emotion-meal",
+    "hands-exercise", "feet-exercise", "sound-exercise", "sight-exercise", "breath-exercise", "emotion-exercise",
 }
 
 
@@ -50,6 +58,23 @@ class ContentValidationTests(unittest.TestCase):
                 self.assertIn("不舒服", p.get("supportText", ""))
                 self.assertIn("停下", p.get("supportText", ""))
 
+    def test_spoken_prompts_are_complete_and_do_not_repeat_a_cue(self):
+        # The first utterance joins anchor and support. Each needs its own
+        # sentence boundary, even when the two labels look separate on screen.
+        for p in self.practices:
+            with self.subTest(practice=p["id"]):
+                lines = [p["anchorText"], p["supportText"]]
+                lines.extend(step["text"] for step in p["steps"])
+                lines.append(p["closing"])
+                for line in lines:
+                    self.assertRegex(line, r"[。！？][”」]?$")
+                self.assertEqual(len(lines), len(set(lines)))
+
+    def test_swiping_to_another_practice_has_a_distinct_prompt(self):
+        for field in ("title", "invitation", "homeText", "anchorText"):
+            with self.subTest(field=field):
+                self.assertEqual(len({p[field] for p in self.practices}), len(self.practices))
+
     def test_roots_must_be_arrays(self):
         self.assertIn("root must be an array", "\n".join(VALIDATOR.validate_content({}, self.sources)))
 
@@ -58,8 +83,8 @@ class ContentValidationTests(unittest.TestCase):
         self.practices[0]["claim"] = "unexpected"
         self.assertIn("schema mismatch", self.errors())
 
-    def test_both_first_screen_fields_required(self):
-        for field in ("anchorText", "supportText"):
+    def test_home_and_first_screen_fields_required(self):
+        for field in ("homeText", "anchorText", "supportText"):
             self.practices[0][field] = " "
             self.assertIn(f".{field}: must be a nonempty string", self.errors())
 
@@ -80,8 +105,8 @@ class ContentValidationTests(unittest.TestCase):
 
     def test_same_total_with_wrong_family_distribution_rejected(self):
         self.practices[0]["family"] = "feet"
-        self.assertIn("family hands must contain exactly 3", self.errors())
-        self.assertIn("family feet must contain exactly 3", self.errors())
+        self.assertIn("family hands must contain exactly 11", self.errors())
+        self.assertIn("family feet must contain exactly 11", self.errors())
 
     def test_duplicate_practice_and_source_ids_rejected(self):
         self.practices[1]["id"] = self.practices[0]["id"]

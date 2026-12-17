@@ -1,7 +1,7 @@
 import XCTest
 import UIKit
 
-/// Native V2 pixel/video evidence. Uses shipped UI, real time, and real OS accessibility settings.
+/// Native pixel/video evidence. Uses shipped UI, real time, and real OS accessibility settings.
 @MainActor
 final class UntimedMotionTests: XCTestCase {
     private let app = XCUIApplication(bundleIdentifier: "com.local.cikemindfulness")
@@ -58,7 +58,7 @@ final class UntimedMotionTests: XCTestCase {
         capture("v2-favorite-changed")
         favorite.tap()
         XCTAssertEqual(favorite.value as? String, before)
-        require("session.end").tap()
+        require("session.close").tap()
         XCTAssertTrue(require("home.start").isHittable)
         capture("v2-immediate-exit")
     }
@@ -71,14 +71,13 @@ final class UntimedMotionTests: XCTestCase {
         settings.buttons["MOTION_TITLE"].tap()
         let control = settings.switches["REDUCE_MOTION"]
         XCTAssertTrue(control.waitForExistence(timeout: 5))
+        let original = try XCTUnwrap(control.value as? String)
         defer {
             settings.activate()
             _ = settings.wait(for: .runningForeground, timeout: 5)
             Thread.sleep(forTimeInterval: 1)
-            if (control.value as? String) == "1" {
-                toggleSystemSwitch(control)
-                XCTAssertTrue(waitForSwitch(control, value: "0"))
-            }
+            if control.value as? String != original { toggleSystemSwitch(control) }
+            XCTAssertTrue(waitForSwitch(control, value: original))
             settings.terminate()
         }
         if (control.value as? String) != "1" { toggleSystemSwitch(control) }
@@ -129,7 +128,11 @@ final class UntimedMotionTests: XCTestCase {
                                "-AppleLanguages", "(zh-Hans)", "-AppleLocale", "zh_CN"]
         app.launch()
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
-        let familyButton = require("home.family.\(family)")
+        require("home.duration").tap()
+        require("duration.0").tap()
+        require("duration.apply").tap()
+        require("home.choose").tap()
+        let familyButton = element("home.family.\(family)")
         reveal(familyButton)
         familyButton.tap()
         capture("v2-selected-\(family)")
@@ -181,16 +184,12 @@ final class UntimedMotionTests: XCTestCase {
         return screenshot
     }
     private func pixels(_ name: String) throws -> [UInt8] {
-        let supportBottom = require("session.support").frame.maxY
-        let controlsTop = require("session.guidance").frame.minY
+        let instrument = app.instrumentBounds
         let screenshot = capture(name)
         let image = try XCTUnwrap(screenshot.image.cgImage)
         let scale = CGFloat(image.width) / app.frame.width
-        let top = max(supportBottom + 32, app.frame.height * 0.39)
-        let bottom = controlsTop - 32
-        XCTAssertGreaterThan(bottom - top, 150)
-        let region = CGRect(x: 20 * scale, y: top * scale, width: (app.frame.width - 40) * scale,
-                            height: (bottom - top) * scale).integral
+        XCTAssertGreaterThan(instrument.height, 150)
+        let region = instrument.applying(CGAffineTransform(scaleX: scale, y: scale)).integral
         XCTContext.runActivity(named: "\(name)-region") { activity in
             let text = XCTAttachment(string: "{\"x\":\(region.minX),\"y\":\(region.minY),\"width\":\(region.width),\"height\":\(region.height)}")
             text.name = "\(name)-region"

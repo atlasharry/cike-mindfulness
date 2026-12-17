@@ -46,6 +46,7 @@ public struct Practice: Codable, Hashable, Identifiable, Sendable {
     public let title: String
     public let subtitle: String
     public let invitation: String
+    public let homeText: String?
     public let anchorText: String
     public let supportText: String
     public let steps: [PracticeStep]
@@ -54,12 +55,13 @@ public struct Practice: Codable, Hashable, Identifiable, Sendable {
     public let sourceIDs: [String]
     public let evidenceNote: String
     public let closing: String
-    public init(id: String, family: PracticeFamily, title: String, subtitle: String, invitation: String, anchorText: String, supportText: String, steps: [PracticeStep], purpose: String, context: String, sourceIDs: [String], evidenceNote: String, closing: String) {
+    public init(id: String, family: PracticeFamily, title: String, subtitle: String, invitation: String, anchorText: String, supportText: String, steps: [PracticeStep], purpose: String, context: String, sourceIDs: [String], evidenceNote: String, closing: String, homeText: String? = nil) {
         self.id = id
         self.family = family
         self.title = title
         self.subtitle = subtitle
         self.invitation = invitation
+        self.homeText = homeText
         self.anchorText = anchorText
         self.supportText = supportText
         self.steps = steps

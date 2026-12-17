@@ -125,7 +125,11 @@ final class PracticePerformanceTests: XCTestCase {
         launchedApp = true
         event("app-launched")
         XCTAssertTrue(app.wait(for: .runningForeground, timeout: 10))
-        let breath = require("home.family.breath")
+        require("home.duration").tap()
+        require("duration.0").tap()
+        require("duration.apply").tap()
+        require("home.choose").tap()
+        let breath = element("home.family.breath")
         reveal(breath)
         breath.tap()
         let start = require("home.start")
@@ -154,7 +158,7 @@ final class PracticePerformanceTests: XCTestCase {
         XCTAssertEqual(app.state, .runningForeground, "A nonforeground interval is invalid, not a motion failure.")
         XCTAssertEqual(require("session.anchor").label, expectedCue[0])
         XCTAssertEqual(require("session.support").label, expectedCue[1])
-        XCTAssertTrue(require("session.end").isHittable)
+        XCTAssertTrue(require("session.close").isHittable)
         for old in ["session.progress", "session.pause", "session.completed", "session.done"] {
             XCTAssertFalse(element(old).exists)
         }
@@ -162,7 +166,7 @@ final class PracticePerformanceTests: XCTestCase {
 
     private func exitAndAssertOneVisit() throws {
         try checkDeadline()
-        require("session.end").tap()
+        require("session.close").tap()
         let gone = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: element("session.close"))
         XCTAssertEqual(XCTWaiter.wait(for: [gone], timeout: 2), .completed)
         XCTAssertTrue(app.tabBars.firstMatch.isHittable)
@@ -186,16 +190,18 @@ final class PracticePerformanceTests: XCTestCase {
 
     private func artworkPair(name: String, shouldMove: Bool) throws {
         try sampleForeground(force: true)
-        let support = require("session.support").frame.maxY
-        let footer = require("session.guidance").frame.minY
+        // The accessible surface now follows the instrument square exactly.
+        // The hint and the reflective background are both outside this region.
+        let instrument = require("session.touch").frame
+        let textTop = require("session.anchor").frame.minY
         let screen = XCUIScreen.main.screenshot()
         let image = try XCTUnwrap(screen.image.cgImage)
         let scale = CGFloat(image.width) / app.frame.width
-        let top = max(support + 32, app.frame.height * 0.39)
-        let bottom = footer - 32
-        XCTAssertGreaterThan(bottom - top, 80, "Artwork ROI must exclude all text and footer controls.")
-        let region = CGRect(x: 20 * scale, y: top * scale, width: (app.frame.width - 40) * scale,
-                            height: (bottom - top) * scale).integral
+        XCTAssertEqual(instrument.width, instrument.height, accuracy: 1)
+        let side = min(instrument.width, instrument.height, textTop - instrument.minY)
+        XCTAssertGreaterThan(side, 80, "Artwork ROI must exclude all text and footer controls.")
+        let region = CGRect(x: (instrument.midX - side / 2) * scale, y: instrument.minY * scale,
+                            width: side * scale, height: side * scale).integral
         attach(screen, name: name + "-a")
         let first = try packedPixels(image, region: region)
         try waitRealSeconds(2)

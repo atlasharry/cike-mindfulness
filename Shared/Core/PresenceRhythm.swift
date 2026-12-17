@@ -31,3 +31,12 @@ public enum PresenceRhythm {
         )
     }
 }
+
+/// Petals travel at slightly different speeds but arrive together at the
+/// visual and tactile reversal. The eased offset vanishes at both ends.
+extension PresenceRhythm.BreathSample {
+    func petalAmount(slot: Int, inner: Bool) -> Double {
+        let offset = sin(Double(slot) * .pi / 4 + (inner ? 1.9 : 0))
+        return openingAmount + 0.28 * offset * openingAmount * (1 - openingAmount)
+    }
+}

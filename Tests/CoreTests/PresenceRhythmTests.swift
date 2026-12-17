@@ -85,3 +85,55 @@ final class PresenceRhythmTests: XCTestCase {
         }
     }
 }
+
+extension PresenceRhythmTests {
+    func testLayeredPetalsKeepFullTravelAndReverseWithTheHaptics() {
+        var middle = Set<Double>()
+        for slot in 0..<8 {
+            for inner in [false, true] {
+                let sample = { (t: Double) in PresenceRhythm.breath(at: t).petalAmount(slot: slot, inner: inner) }
+                XCTAssertEqual(sample(0), 0)
+                XCTAssertEqual(sample(4), 1)
+                XCTAssertEqual(sample(8), 0)
+                middle.insert(sample(2))
+                for tick in 1...240 {
+                    let a = Double(tick - 1) / 60
+                    let b = Double(tick) / 60
+                    XCTAssertGreaterThan(sample(b), sample(a))
+                    XCTAssertLessThan(sample(b + 4), sample(a + 4))
+                    XCTAssertLessThan(sample(b) - sample(a), 0.009)
+                }
+            }
+        }
+        XCTAssertGreaterThan(middle.count, 5)
+    }
+
+    func testTouchTravelLeavesJitterAndRapidRecrossingsSilent() {
+        var stroke = StrokeTravel()
+        stroke.begin(at: .zero, time: 1)
+        for i in 1...16 {
+            XCTAssertNil(stroke.accent(at: CGPoint(x: i % 2 == 0 ? 1.2 : -1.2, y: 0),
+                                       time: 1 + Double(i)*0.05, stride: 21))
+        }
+        XCTAssertNotNil(stroke.accent(at: CGPoint(x: 25, y: 0), time: 2, stride: 21))
+        XCTAssertNil(stroke.accent(at: CGPoint(x: 50, y: 0), time: 2.04, stride: 21))
+        XCTAssertNotNil(stroke.accent(at: CGPoint(x: 76, y: 0), time: 2.19, stride: 21))
+        XCTAssertFalse(stroke.permitsLift(at: 2.21))
+        XCTAssertTrue(stroke.permitsLift(at: 2.45))
+    }
+
+    func testReleaseBeginsAtTheDeformedSurfaceAndDoesNotFollowACancel() {
+        var finger = SurfaceContact()
+        finger.begin(.zero, at: 0)
+        finger.move(CGPoint(x: 50, y: 32), at: 0.45)
+        let before = finger.sample(at: 0.51)
+        finger.lift(at: 0.51, cancelled: false)
+        XCTAssertEqual(finger.sample(at: 0.51).pressure, before.pressure, accuracy: 0.001)
+        XCTAssertEqual(finger.sample(at: 0.51).drag, before.drag)
+        XCTAssertLessThan(finger.sample(at: 2.5).pressure, 0.002)
+        let previous = finger.ripple
+        finger.begin(.zero, at: 3)
+        finger.lift(at: 3.3, cancelled: true)
+        XCTAssertEqual(finger.ripple, previous)
+    }
+}

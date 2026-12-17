@@ -15,7 +15,7 @@ from urllib.parse import urlsplit
 
 FAMILIES = ("hands", "feet", "sound", "sight", "breath", "emotion")
 PRACTICE_FIELDS = {
-    "id", "family", "title", "subtitle", "invitation", "anchorText", "supportText",
+    "id", "family", "title", "subtitle", "invitation", "homeText", "anchorText", "supportText",
     "steps", "purpose", "context", "sourceIDs", "evidenceNote", "closing",
 }
 SOURCE_FIELDS = {"id", "kind", "title", "author", "year", "url", "summary", "limitation"}
@@ -24,6 +24,14 @@ PRACTICE_IDS = {
     "hands-contact", "hands-weight", "hands-move", "feet-ground", "feet-pressure", "feet-shift",
     "sound-near", "sound-layers", "sound-return", "sight-color", "sight-edge", "sight-room",
     "breath-arrival", "breath-place", "breath-return", "emotion-name", "emotion-room", "emotion-next",
+    "hands-cup", "hands-message", "feet-commute", "feet-bed", "sound-gap", "sound-night",
+    "sight-window", "sight-first", "breath-rest", "breath-begin", "emotion-weather", "emotion-tomorrow",
+    "hands-seam", "hands-scroll", "feet-shoes", "feet-scan", "sound-rhythm", "sound-open",
+    "sight-space", "sight-detail", "breath-sound", "breath-speech", "emotion-kindness", "emotion-pleasant",
+    "hands-wait", "feet-queue", "sound-wait", "sight-loading", "breath-wait", "emotion-wait",
+    "hands-meeting", "feet-meeting", "sound-meeting", "sight-meeting", "breath-meeting", "emotion-meeting",
+    "hands-meal", "feet-meal", "sound-meal", "sight-meal", "breath-meal", "emotion-meal",
+    "hands-exercise", "feet-exercise", "sound-exercise", "sight-exercise", "breath-exercise", "emotion-exercise",
 }
 MARKUP_PATTERN = re.compile(r"[*_`#<>\[\]\\]|^\s*[-+>]\s")
 NUMBERING_PATTERN = re.compile(r"^\s*(?:第[一二三四五六七八九十\d]+步|[一二三四五六七八九十\d]+[.、．)）])")
@@ -92,8 +100,8 @@ def validate_content(practices: object, sources: object) -> list[str]:
         problem("sources", "root must be an array")
     if errors:
         return errors
-    if len(practices) != 18:
-        problem("practices", "must contain exactly 18 practices")
+    if len(practices) != len(PRACTICE_IDS):
+        problem("practices", f"must contain exactly {len(PRACTICE_IDS)} practices")
     if not sources:
         problem("sources", "must not be empty")
 
@@ -129,9 +137,9 @@ def validate_content(practices: object, sources: object) -> list[str]:
         path = f"practices[{index}]"
         if not record(practice, PRACTICE_FIELDS, path):
             continue
-        for field in PRACTICE_FIELDS - {"id", "steps", "sourceIDs", "anchorText", "supportText", "closing"}:
+        for field in PRACTICE_FIELDS - {"id", "steps", "sourceIDs", "homeText", "anchorText", "supportText", "closing"}:
             text(practice.get(field), f"{path}.{field}")
-        for field in ("anchorText", "supportText"):
+        for field in ("homeText", "anchorText", "supportText"):
             prose(practice.get(field), f"{path}.{field}", first_screen=True)
         prose(practice.get("closing"), f"{path}.closing")
         value = practice.get("id")
@@ -174,8 +182,8 @@ def validate_content(practices: object, sources: object) -> list[str]:
     if practice_ids != PRACTICE_IDS:
         problem("practices", f"stable practice IDs differ; missing={sorted(PRACTICE_IDS - practice_ids)}, extra={sorted(practice_ids - PRACTICE_IDS)}")
     for family in FAMILIES:
-        if family_counts[family] != 3:
-            problem("practices", f"family {family} must contain exactly 3 practices; found {family_counts[family]}")
+        if family_counts[family] != 11:
+            problem("practices", f"family {family} must contain exactly 11 practices; found {family_counts[family]}")
     return errors
 
 
@@ -193,7 +201,7 @@ def main(argv: list[str] | None = None) -> int:
     if errors:
         print("Content validation failed:\n" + "\n".join(errors), file=sys.stderr)
         return 1
-    print(f"Content valid: {len(practices)} untimed practices, 3 per family, {len(sources)} sources; anchor/support, guidance and references checked.")
+    print(f"Content valid: {len(practices)} practices, 11 per family, {len(sources)} sources; home, guidance and references checked.")
     return 0
 
 

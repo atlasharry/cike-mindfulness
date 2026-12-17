@@ -3,19 +3,33 @@ import XCTest
 @testable import NowMindfulCore
 
 final class LocalStoreTests: XCTestCase {
+    func testTouchStrengthSurvivesMutingButDoesNotControlBreathRhythm() throws {
+        var preferences = try JSONDecoder().decode(UserPreferences.self, from: Data(#"{"hapticsEnabled":true}"#.utf8))
+        XCTAssertEqual(preferences.surfaceFeedback, .balanced)
+        preferences.touchStrength = .distinct
+        preferences.breathingHapticsEnabled = true
+        preferences.hapticsEnabled = false
+        let saved = try JSONEncoder().encode(preferences)
+        var restored = try JSONDecoder().decode(UserPreferences.self, from: saved)
+        XCTAssertNil(restored.surfaceFeedback)
+        XCTAssertTrue(restored.breathingHapticsEnabled)
+        restored.hapticsEnabled = true
+        XCTAssertEqual(restored.surfaceFeedback, .distinct)
+    }
+
     @MainActor func testPreferencesPersistAcrossStoreInstances() throws {
         let defaults = freshDefaults()
         let store = LocalStore(defaults: defaults)
         XCTAssertFalse(store.preferences.hasCompletedOnboarding)
-        XCTAssertFalse(store.preferences.hapticsEnabled)
+        XCTAssertTrue(store.preferences.hapticsEnabled)
         XCTAssertEqual(store.preferences.appearance, .system)
         store.preferences.hasCompletedOnboarding = true
-        store.preferences.hapticsEnabled = true
+        store.preferences.hapticsEnabled = false
         store.preferences.appearance = .dark
         store.preferences.favoriteIDs.insert("hands-contact")
         let loaded = LocalStore(defaults: defaults)
         XCTAssertTrue(loaded.preferences.hasCompletedOnboarding)
-        XCTAssertTrue(loaded.preferences.hapticsEnabled)
+        XCTAssertFalse(loaded.preferences.hapticsEnabled)
         XCTAssertEqual(loaded.preferences.appearance, .dark)
         XCTAssertEqual(loaded.preferences.favoriteIDs, ["hands-contact"])
     }

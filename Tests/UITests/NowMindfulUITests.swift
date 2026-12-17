@@ -1,10 +1,13 @@
 import XCTest
 
-/// Acceptance of the shipped, untimed v2 experience on a real native UI.
+/// Native acceptance tests for the home, practice, quiet sit and discovery flows.
 /// The UI-test suite isolates preferences/history; no timers or content are accelerated.
 @MainActor
 final class NowMindfulUITests: XCTestCase {
     private var app: XCUIApplication!
+    private let families = ["hands", "feet", "sound", "sight", "breath", "emotion"]
+    private let firstHandCue = "把一只手放在桌面或腿上，找到一个接触点。"
+    private let secondHandCue = "留意那里是温、凉、软，还是有一点压力。感觉模糊也可以。"
     private let handAnchor = "把手放在方便的位置，留意一处接触的感觉。"
     private let handSupport = "温、凉、模糊都可以。走神了，再回到这里。"
 
@@ -30,7 +33,7 @@ final class NowMindfulUITests: XCTestCase {
         XCTAssertTrue(require("library.family.all").isSelected)
 
         let expectsFallback = ProcessInfo.processInfo.environment["CIKE_EXPECT_FALLBACK"] == "1"
-        for family in ["hands", "feet", "sound", "sight", "breath", "emotion"] {
+        for family in families {
             XCTAssertEqual(element("library.family.\(family)").exists,
                            !expectsFallback || family == "sight",
                            "Family choices must follow the catalog even when favorites are empty: \(family)")
@@ -49,7 +52,7 @@ final class NowMindfulUITests: XCTestCase {
             : "看看屏幕旁一件物品，留意其中的一块颜色。"
         XCTAssertEqual(require("session.anchor").label, expectedAnchor)
         XCTAssertTrue(require("session.close").isHittable)
-        require("session.favorite").tap()
+        openPracticeOption("session.favorite")
         require("session.close").tap()
         require("library.favorites").tap()
         XCTAssertTrue(require("library.family").label.contains("目光"))
@@ -78,7 +81,7 @@ final class NowMindfulUITests: XCTestCase {
         capture("empty-history-clear-disabled")
 
         openPracticeFromLibrary()
-        require("session.favorite").tap()
+        openPracticeOption("session.favorite")
         require("session.close").tap()
         tab("设置")
         XCTAssertTrue(requireReachable("settings.clearHistory").isEnabled)
@@ -144,19 +147,34 @@ final class NowMindfulUITests: XCTestCase {
         require("library.favorites").tap()
         XCTAssertFalse(element("practice.hands-contact").exists)
 
-        tab("设置")
-        requireReachable("settings.reset").tap()
+        // Avoid scrolling the library if an in-flight list transition swallowed
+        // the tab press. Only tap a second time when the library is still visible.
+        func openResetConfirmation() -> XCUIElement {
+            tab("设置")
+            let navigation = element("settings.duration")
+            if !navigation.waitForExistence(timeout: 3), app.tabBars.buttons["练习"].isSelected {
+                app.tabBars.buttons["设置"].coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+            }
+            XCTAssertTrue(navigation.waitForExistence(timeout: 5), "Expected Settings before scrolling")
+            requireReachable("settings.reset").tap()
+            let confirm = app.buttons["还原全部"]
+            XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+            return confirm
+        }
+        let confirm = openResetConfirmation()
         if app.buttons["取消"].exists {
             app.buttons["取消"].tap()
         } else {
-            require("PopoverDismissRegion").tap()
+            app.tabBars.firstMatch.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
         }
+        let dismissed = XCTNSPredicateExpectation(predicate: NSPredicate(format: "exists == false"), object: confirm)
+        XCTAssertEqual(XCTWaiter.wait(for: [dismissed], timeout: 3), .completed)
         tab("练习")
+        XCTAssertEqual(require("library.favorites").value as? String, "1")
+        XCTAssertTrue(require("library.family").label.contains("双手"))
         XCTAssertFalse(element("practice.hands-contact").exists,
                        "Cancelling a reset keeps the current filters.")
-        tab("设置")
-        requireReachable("settings.reset").tap()
-        app.buttons["还原全部"].tap()
+        openResetConfirmation().tap()
         require("onboarding.start").tap()
         require("home.start")
         tab("练习")
@@ -189,7 +207,7 @@ final class NowMindfulUITests: XCTestCase {
 
         require("session.more").tap()
         require("session.toggleText").tap()
-        require("session.guidance").tap()
+        openPracticeOption("session.guidance")
         require("session.guidance.content")
         openTrueWarmURL("cikemindfulness://practice/missing-practice")
         XCTAssertTrue(app.alerts["暂时无法打开"].waitForExistence(timeout: 5))
@@ -210,7 +228,7 @@ final class NowMindfulUITests: XCTestCase {
         require("session.close").tap()
         tab("设置")
         XCTAssertEqual(requireReachable("settings.breathingHaptics").value as? String, "1")
-        XCTAssertEqual(require("settings.haptics").value as? String, "0")
+        XCTAssertEqual(require("settings.haptics").value as? String, "1")
 
         openTrueWarmURL("cikemindfulness://practice/breath-arrival")
         require("session.more").tap()
@@ -285,7 +303,7 @@ final class NowMindfulUITests: XCTestCase {
     func testDeletingOneRecentVisitPersistsAndKeepsItsFavorite() {
         launch()
         openPracticeFromLibrary()
-        require("session.favorite").tap()
+        openPracticeOption("session.favorite")
         require("session.close").tap()
         require("practice.hands-contact").tap()
         require("session.close").tap()
@@ -348,29 +366,27 @@ final class NowMindfulUITests: XCTestCase {
 
     func testHomeOffersUsablePracticeChoicesWhenContentFallsBack() {
         launch()
-        let choices = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "home.family."))
         if ProcessInfo.processInfo.environment["CIKE_EXPECT_FALLBACK"] == "1" {
-            XCTAssertEqual(require("home.anchor").label, "看看眼前一样东西，留意其中的一点颜色。")
-            XCTAssertEqual(choices.count, 0)
-            XCTAssertFalse(app.staticTexts["换一个落点"].exists)
+            XCTAssertEqual(require("home.anchor").label, "看看眼前的一样东西")
+            XCTAssertFalse(element("home.change").exists)
+            XCTAssertFalse(element("home.feeling.tense").exists)
+            XCTAssertEqual(app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "home.family.")).count, 0)
             capture("home-with-fallback-content")
-        } else {
-            XCTAssertEqual(choices.count, 6)
         }
 
         let initial = require("home.anchor").label
         require("home.start").tap()
-        XCTAssertEqual(require("session.anchor").label, initial)
+        XCTAssertNotEqual(require("session.anchor").label, initial, "首页邀请和实际动作应各自成句")
         require("session.close").tap()
 
-        let identifiers = choices.allElementsBoundByIndex.map(\.identifier)
-        for identifier in identifiers {
-            let choice = require(identifier)
+        guard ProcessInfo.processInfo.environment["CIKE_EXPECT_FALLBACK"] != "1" else { return }
+        for family in families {
+            let choice = requireReachable("home.family.\(family)")
             choice.tap()
-            XCTAssertTrue(choice.isSelected)
-            let cue = require("home.anchor").label
+            XCTAssertTrue(requireReachable("home.family.\(family)").isSelected)
+            let cue = homeHero("home.anchor").label
             require("home.start").tap()
-            XCTAssertEqual(require("session.anchor").label, cue)
+            XCTAssertNotEqual(require("session.anchor").label, cue, "首页邀请和实际动作应各自成句")
             require("session.close").tap()
         }
     }
@@ -462,21 +478,21 @@ final class NowMindfulUITests: XCTestCase {
         launch(reset: phase == "seed")
         if phase == "seed" {
             openPracticeFromLibrary()
-            require("session.favorite").tap()
+            openPracticeOption("session.favorite")
             require("session.close").tap()
         }
         tab("练习")
         require("library.favorites").tap()
         if phase == "unavailable" {
             XCTAssertTrue(require("library.favoritesUnavailable").isHittable)
-            XCTAssertFalse(app.staticTexts["在练习里轻点收藏，下次就容易找到了。"].exists)
+            XCTAssertFalse(app.staticTexts["轻点练习右侧的书签，下次就能在这里找到。"].exists)
             capture("saved-favorites-with-unavailable-content")
             app.buttons["看看全部练习"].tap()
             XCTAssertTrue(require("practice.sight-here").isHittable)
         } else {
             XCTAssertFalse(element("library.favoritesUnavailable").exists)
             require("practice.hands-contact").tap()
-            XCTAssertEqual(require("session.favorite").value as? String, "已收藏")
+            assertFavorite(true)
         }
     }
 
@@ -486,7 +502,7 @@ final class NowMindfulUITests: XCTestCase {
         launch(reset: phase == "seed")
         if phase == "seed" {
             openPracticeFromLibrary()
-            require("session.favorite").tap()
+            openPracticeOption("session.favorite")
             require("session.close").tap()
         }
         openHistory()
@@ -495,7 +511,7 @@ final class NowMindfulUITests: XCTestCase {
             require("history.browse").tap()
             require("library.favorites").tap()
             require("practice.hands-contact").tap()
-            XCTAssertEqual(require("session.favorite").value as? String, "已收藏")
+            assertFavorite(true)
             return
         }
 
@@ -536,24 +552,23 @@ final class NowMindfulUITests: XCTestCase {
     func testBInvitationFamilyChoiceStableAndDoesNotCreateHistory() {
         launch()
         XCTAssertTrue(require("home.anchor").isHittable)
-        XCTAssertTrue(require("home.support").isHittable)
+        XCTAssertTrue(require("home.title").isHittable)
         XCTAssertTrue(require("home.companion").isHittable, "Lockscreen help must be reachable in the first viewport.")
         let initialAnchor = require("home.anchor").label
-        let initialSupport = require("home.support").label
-        let families = ["hands", "feet", "sound", "sight", "breath", "emotion"]
-        guard let initialFamily = families.first(where: { element("home.family.\($0)").isSelected }),
+        let initialTitle = require("home.title").label
+        guard let initialFamily = families.first(where: { requireReachable("home.family.\($0)").isSelected }),
               let otherFamily = families.first(where: { $0 != initialFamily }) else {
             return XCTFail("Home must expose its selected family.")
         }
-        require("home.family.\(otherFamily)").tap()
-        let otherAnchor = require("home.anchor").label
+        requireReachable("home.family.\(otherFamily)").tap()
+        let otherAnchor = homeHero("home.anchor").label
         XCTAssertNotEqual(otherAnchor, initialAnchor)
-        require("home.family.\(initialFamily)").tap()
+        requireReachable("home.family.\(initialFamily)").tap()
         XCTAssertEqual(require("home.anchor").label, initialAnchor)
-        XCTAssertEqual(require("home.support").label, initialSupport)
-        require("home.family.\(otherFamily)").tap()
+        XCTAssertEqual(require("home.title").label, initialTitle)
+        requireReachable("home.family.\(otherFamily)").tap()
         XCTAssertEqual(require("home.anchor").label, otherAnchor)
-        require("home.family.\(initialFamily)").tap()
+        requireReachable("home.family.\(initialFamily)").tap()
         capture("03-home-original-family-restored")
         openHistory()
         XCTAssertEqual(historyRows.count, 0)
@@ -562,16 +577,19 @@ final class NowMindfulUITests: XCTestCase {
         require("sheet.done").tap()
         tab("此刻")
         require("home.start").tap()
-        XCTAssertEqual(require("session.anchor").label, initialAnchor)
-        XCTAssertEqual(require("session.support").label, initialSupport)
+        XCTAssertNotEqual(require("session.anchor").label, initialAnchor, "首页邀请和实际动作应各自成句")
+        XCTAssertFalse(require("session.support").label.isEmpty)
     }
 
-    func testCAnchorAndSupportRemainUnchangedAfterRealSeventyFiveSeconds() {
+    func testCUnlimitedAnchorAndSupportRemainUnchangedAfterRealSeventyFiveSeconds() {
         launch()
+        require("home.duration").tap()
+        require("duration.0").tap()
+        require("duration.apply").tap()
         openPracticeFromLibrary()
         assertHandCue()
         assertNoPracticeTaskSemantics()
-        for identifier in ["session.close", "session.favorite", "session.more", "session.guidance", "session.end"] {
+        for identifier in ["session.close", "session.more", "session.duration"] {
             assertAccessibleControl(identifier)
         }
         capture("05-practice-at-entry")
@@ -581,24 +599,27 @@ final class NowMindfulUITests: XCTestCase {
             Thread.sleep(forTimeInterval: 25)
             assertHandCue()
             assertNoPracticeTaskSemantics()
+            XCTAssertFalse(element("session.pause").exists)
+            XCTAssertFalse(element("session.timePicture").exists)
             XCTAssertTrue(require("session.close").isHittable)
-            XCTAssertTrue(require("session.end").isHittable)
+            XCTAssertTrue(require("session.duration").isHittable)
         }
         XCTAssertGreaterThanOrEqual(ProcessInfo.processInfo.systemUptime - started, 75)
         attachText("Actual monotonic elapsed seconds: \(ProcessInfo.processInfo.systemUptime - started)", name: "real-dwell-duration")
         capture("06-practice-after-real-75-seconds")
         attachText(app.debugDescription, name: "practice-after-75s-accessibility-tree")
-        require("session.end").tap()
+        require("session.close").tap()
         assertExitedImmediately()
     }
 
     func testDOptionalUnnumberedGuidanceReturnsToSameCue() {
         launch(); openPracticeFromLibrary()
-        require("session.guidance").tap()
+        openPracticeOption("session.guidance")
         require("session.guidance.content")
-        let labels = app.staticTexts.allElementsBoundByIndex.map(\.label)
-        XCTAssertTrue(labels.contains("把一只手放在桌面或腿上，找到一个接触点。"))
-        XCTAssertTrue(labels.contains("留意那里是温、凉、软，还是有一点压力。感觉模糊也可以。"))
+        let labels = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@", "session.cue."))
+            .allElementsBoundByIndex.map(\.label)
+        XCTAssertTrue(labels.contains { $0.contains(firstHandCue) })
+        XCTAssertTrue(labels.contains { $0.contains(secondHandCue) })
         for label in labels {
             XCTAssertNil(label.range(of: #"^\s*([0-9一二三四]+[、.．]|第[0-9一二三四]+步)"#, options: .regularExpression), "Guidance must be prose, not numbered tasks: \(label)")
         }
@@ -638,7 +659,7 @@ final class NowMindfulUITests: XCTestCase {
 
     func testFOneOpenedVisitAcrossSheetsBackgroundAndImmediateClose() {
         launch(); openPracticeFromLibrary()
-        require("session.guidance").tap(); require("session.guidance.content")
+        openPracticeOption("session.guidance"); require("session.guidance.content")
         require("session.detail.close").tap(); assertHandCue()
         require("session.more").tap(); require("session.sourcesButton").tap()
         require("session.sources"); capture("10-practice-local-sources")
@@ -662,31 +683,31 @@ final class NowMindfulUITests: XCTestCase {
         }
         capture("12-one-opened-history-title-date")
         require("sheet.done").tap()
-        tab("练习"); require("practice.hands-contact").tap(); require("session.end").tap(); assertExitedImmediately()
+        tab("练习"); require("practice.hands-contact").tap(); require("session.close").tap(); assertExitedImmediately()
         openHistory()
         XCTAssertEqual(historyRows.count, 2, "A genuinely new presentation should add exactly one new opened record.")
     }
 
     func testGFavoritesAppearanceMotionAndHapticsPersistAndHistoryClearsSeparately() {
         launch(); openPracticeFromLibrary()
-        require("session.favorite").tap()
-        XCTAssertEqual(require("session.favorite").value as? String, "已收藏")
+        openPracticeOption("session.favorite")
+        assertFavorite(true)
         require("session.close").tap(); tab("设置")
         let motion = require("settings.motion")
         XCTAssertEqual(motion.value as? String, "1")
         tapNativeSwitch(motion)
         XCTAssertEqual(motion.value as? String, "0")
         let haptics = require("settings.haptics")
-        XCTAssertEqual(haptics.value as? String, "0")
-        tapNativeSwitch(haptics)
         XCTAssertEqual(haptics.value as? String, "1")
+        tapNativeSwitch(haptics)
+        XCTAssertEqual(haptics.value as? String, "0")
         require("settings.appearance").tap(); app.buttons["深色"].tap()
         capture("13-dark-global-motion-off")
         tab("此刻"); require("home.start"); capture("13b-home-dark-cta")
         app.terminate(); launch(reset: false)
         tab("设置")
         XCTAssertEqual(require("settings.motion").value as? String, "0")
-        XCTAssertEqual(require("settings.haptics").value as? String, "1")
+        XCTAssertEqual(require("settings.haptics").value as? String, "0")
         let appearance = require("settings.appearance")
         XCTAssertTrue((appearance.label + " " + (appearance.value as? String ?? "")).contains("深色"))
         let clear = requireReachable("settings.clearHistory"); clear.tap()
@@ -696,7 +717,7 @@ final class NowMindfulUITests: XCTestCase {
         require("sheet.done").tap()
         tab("练习"); require("library.favorites").tap()
         require("practice.hands-contact").tap()
-        XCTAssertEqual(require("session.favorite").value as? String, "已收藏")
+        assertFavorite(true)
         capture("14-favorite-restored-after-clear")
     }
 
@@ -715,7 +736,7 @@ final class NowMindfulUITests: XCTestCase {
         openTrueWarmURL("cikemindfulness://practice/hands-contact")
         assertHandCue()
         XCTAssertFalse(element("guide.privacy").exists)
-        require("session.guidance").tap(); require("session.guidance.content")
+        openPracticeOption("session.guidance"); require("session.guidance.content")
         openTrueWarmURL("cikemindfulness://widget-guide")
         require("guide.widget")
         XCTAssertFalse(element("session.close").exists)
@@ -739,27 +760,30 @@ final class NowMindfulUITests: XCTestCase {
 
     func testJMaximumAccessibilityTypeKeepsInstructionAndExitReadableAndReachable() {
         launch(extraArguments: ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"])
-        let anchor = require("home.anchor")
-        XCTAssertFalse(anchor.label.isEmpty); XCTAssertTrue(anchor.isHittable)
+        let title = require("home.title")
+        XCTAssertFalse(title.label.isEmpty); XCTAssertTrue(title.isHittable)
         capture("17a-home-instruction-max-accessibility-type")
-        let support = require("home.support"); reveal(support)
-        XCTAssertTrue(support.isHittable)
+        let anchor = requireReachable("home.anchor")
+        XCTAssertFalse(anchor.label.isEmpty)
+        let expected = anchor.label
         let start = require("home.start"); reveal(start); XCTAssertTrue(start.isHittable)
         capture("17-home-max-accessibility-type")
         start.tap()
         let sessionAnchor = require("session.anchor")
         XCTAssertTrue(sessionAnchor.isHittable)
+        XCTAssertFalse(sessionAnchor.label.isEmpty)
+        XCTAssertNotEqual(sessionAnchor.label, expected)
         let sessionSupport = require("session.support"); reveal(sessionSupport)
         XCTAssertTrue(sessionSupport.isHittable)
         XCTAssertTrue(require("session.close").isHittable)
-        XCTAssertTrue(require("session.end").isHittable)
-        for identifier in ["session.close", "session.guidance", "session.end"] { assertAccessibleControl(identifier) }
+        XCTAssertTrue(require("session.duration").isHittable)
+        for identifier in ["session.close", "session.more", "session.duration"] { assertAccessibleControl(identifier) }
         capture("18-practice-max-accessibility-type")
-        require("session.guidance").tap()
+        openPracticeOption("session.guidance")
         let back = requireReachable("session.guidance.return")
         XCTAssertTrue(back.isHittable)
         capture("19-guidance-max-accessibility-type")
-        back.tap(); require("session.end").tap(); assertExitedImmediately()
+        back.tap(); require("session.close").tap(); assertExitedImmediately()
     }
 
     func testKLocalLibraryEvidencePrivacyAndUnifiedLockscreenHelp() {
@@ -790,7 +814,7 @@ final class NowMindfulUITests: XCTestCase {
         browse.tap()
 
         require("practice.hands-contact").tap()
-        require("session.favorite").tap()
+        openPracticeOption("session.favorite")
         require("session.close").tap()
         require("library.favorites").tap()
         require("library.family").tap()
@@ -806,14 +830,14 @@ final class NowMindfulUITests: XCTestCase {
     func testWidgetFallbackPracticeCanBeFoundInFavoritesAndHistory() {
         launch()
         openTrueWarmURL("cikemindfulness://practice/sight-here")
-        XCTAssertTrue(app.navigationBars["看看此刻"].waitForExistence(timeout: 5))
-        require("session.favorite").tap()
+        XCTAssertEqual(require("session.anchor").label, "看看眼前一样东西，留意其中的一点颜色。")
+        openPracticeOption("session.favorite")
         require("session.close").tap()
         tab("练习")
         require("library.favorites").tap()
         require("practice.sight-here").tap()
-        XCTAssertEqual(require("session.favorite").value as? String, "已收藏")
-        require("session.favorite").tap()
+        assertFavorite(true)
+        openPracticeOption("session.favorite")
         require("session.close").tap()
         XCTAssertFalse(element("practice.sight-here").exists)
 
@@ -822,8 +846,301 @@ final class NowMindfulUITests: XCTestCase {
         let row = historyRows.element(boundBy: 0)
         XCTAssertTrue(row.label.contains("看看此刻"), row.label)
         row.tap()
-        XCTAssertTrue(app.navigationBars["看看此刻"].waitForExistence(timeout: 5))
-        XCTAssertEqual(require("session.favorite").value as? String, "未收藏")
+        XCTAssertEqual(require("session.anchor").label, "看看眼前一样东西，留意其中的一点颜色。")
+        assertFavorite(false)
+    }
+
+    func testLakePauseReturnsToTheSameInvitationAndNeverCreatesAVisit() {
+        launch()
+        let original = require("home.anchor").label
+        let lake = requireReachable("home.lake")
+        let title = require("home.title").label
+        require("home.choose").tap()
+        for name in families {
+            XCTAssertTrue(require("home.family.\(name)").isHittable)
+        }
+        require("home.choose.done").tap()
+        capture("lake-home")
+        lake.press(forDuration: 1.05)
+        let released = require("home.anchor").label
+        XCTAssertNotEqual(released, original)
+        XCTAssertFalse(released.contains("指腹和屏幕相贴"))
+        XCTAssertEqual(require("home.title").label, title)
+        capture("lake-after-pause")
+        let start = lake.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.72))
+        let end = lake.coordinate(withNormalizedOffset: CGVector(dx: 0.74, dy: 0.76))
+        start.press(forDuration: 0.85, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.35)
+        XCTAssertEqual(require("home.title").label, title)
+        lake.swipeLeft()
+        XCTAssertNotEqual(require("home.anchor").label, original)
+        XCTAssertNotEqual(require("home.anchor").label, released)
+        lake.swipeRight()
+        XCTAssertEqual(require("home.anchor").label, original)
+        require("home.history").tap()
+        require("history.content")
+        XCTAssertEqual(historyRows.count, 0)
+    }
+
+    func testCurrentPracticeOffersItsOwnLockScreenInvitationAndKeepsReadingPosition() {
+        launch()
+        requireReachable("home.feeling.tense").tap()
+        XCTAssertEqual(homeHero("home.title").label, "让双手歇一歇")
+        openPracticeFromLibrary()
+        require("session.next").tap()
+        require("session.more").tap()
+        require("session.companion").tap()
+        XCTAssertEqual(require("companion.invitation").label, "感受手与桌面的接触")
+        XCTAssertTrue(require("companion.start").exists)
+        capture("practice-lock-screen-offer")
+        require("session.detail.close").tap()
+        XCTAssertEqual(require("session.anchor").label, firstHandCue)
+        require("session.close").tap()
+        tab("此刻")
+        XCTAssertEqual(homeHero("home.title").label, "让双手歇一歇")
+        require("home.companion").tap()
+        XCTAssertEqual(require("companion.invitation").label, "留意双手被托住的感觉")
+        require("sheet.done").tap()
+        require("home.history").tap()
+        require("history.content")
+        XCTAssertEqual(historyRows.count, 1)
+    }
+
+    func testFirstTouchAndLakeSwipesChangeOnlyTheInvitation() {
+        launch(skipOnboarding: false)
+        let initialResponse = require("onboarding.response").label
+        requireReachable("onboarding.touch").tap()
+        XCTAssertNotEqual(require("onboarding.response").label, initialResponse)
+        requireReachable("onboarding.start").tap()
+        let initial = require("home.anchor").label
+        requireReachable("home.lake").tap()
+        XCTAssertEqual(require("home.anchor").label, initial)
+        require("home.lake").swipeLeft()
+        XCTAssertNotEqual(require("home.anchor").label, initial)
+        require("home.lake").swipeRight()
+        XCTAssertEqual(require("home.anchor").label, initial)
+        openHistory()
+        XCTAssertEqual(historyRows.count, 0)
+    }
+
+    func testFeelingChangesRecommendationAndClearsWithoutAddingVisits() {
+        launch()
+        let baseline = require("home.anchor").label
+        requireReachable("home.feeling.tense").tap()
+        XCTAssertTrue(requireReachable("home.feeling.tense").isSelected)
+        XCTAssertEqual(homeHero("home.title").label, "让双手歇一歇")
+        requireReachable("home.change").tap()
+        XCTAssertEqual(homeHero("home.title").label, "脚下有支撑")
+        requireReachable("home.feeling.tense").tap()
+        XCTAssertFalse(requireReachable("home.feeling.tense").isSelected)
+        XCTAssertEqual(homeHero("home.anchor").label, baseline)
+        openHistory()
+        XCTAssertEqual(historyRows.count, 0)
+    }
+
+    func testFeelingAndSenseCanBeCombinedAndReset() {
+        launch()
+        let baseline = require("home.anchor").label
+        XCTAssertFalse(element("home.restore").exists)
+        requireReachable("home.feeling.tense").tap()
+        requireReachable("home.family.breath").tap()
+        XCTAssertTrue(requireReachable("home.feeling.tense").isSelected)
+        XCTAssertEqual(homeHero("home.anchor").label, "衣料一松一紧，呼吸就在这里。")
+        requireReachable("home.start").tap()
+        XCTAssertEqual(require("session.anchor").label, "坐得舒服一点，感觉衣服随自然呼吸轻轻移动。")
+        require("session.close").tap()
+        requireReachable("home.restore").tap()
+        XCTAssertEqual(homeHero("home.anchor").label, baseline)
+        XCTAssertFalse(requireReachable("home.feeling.tense").isSelected)
+    }
+
+    func testOccasionSearchAndInlineBookmarkRespectFilters() {
+        launch()
+        tab("练习")
+        require("library.occasion.morning").tap()
+        XCTAssertTrue(require("library.occasion.morning").isSelected)
+        XCTAssertTrue(require("practice.sight-first").isHittable)
+        XCTAssertFalse(element("practice.hands-contact").exists)
+        require("library.search").tap()
+        let query = require("library.query")
+        query.tap()
+        query.typeText("杯子\n")
+        let bookmark = requireReachable("library.bookmark.hands-cup")
+        XCTAssertFalse(element("practice.sight-first").exists)
+        bookmark.tap()
+        XCTAssertTrue(require("library.bookmark.hands-cup").label.contains("取消收藏"))
+        require("library.reset").tap()
+        XCTAssertFalse(element("library.query").exists)
+        XCTAssertFalse(require("library.occasion.morning").isSelected)
+        require("library.favorites").tap()
+        XCTAssertTrue(require("practice.hands-cup").isHittable)
+        XCTAssertFalse(element("practice.hands-contact").exists)
+        require("practice.hands-cup").tap()
+        XCTAssertEqual(require("session.anchor").label, "找只温度合适的杯子，让指腹贴一贴杯壁。")
+    }
+
+    func testManualCueTransportSwipeAndSelectionStayInOneVisit() {
+        launch()
+        openPracticeFromLibrary()
+        XCTAssertFalse(require("session.previous").isEnabled)
+        XCTAssertTrue(requireReachable("session.listen").isEnabled)
+        requireReachable("session.next").tap()
+        XCTAssertEqual(require("session.anchor").label, firstHandCue)
+        requireReachable("session.previous").tap()
+        assertHandCue()
+        requireReachable("session.anchor").swipeLeft()
+        XCTAssertEqual(require("session.anchor").label, firstHandCue)
+        openPracticeOption("session.guidance")
+        XCTAssertTrue(require("session.cue.1").isSelected)
+        requireReachable("session.cue.2").tap()
+        XCTAssertEqual(require("session.anchor").label, secondHandCue)
+        require("session.hideText").tap()
+        XCTAssertFalse(element("session.anchor").exists)
+        require("session.showText").tap()
+        XCTAssertEqual(require("session.anchor").label, secondHandCue)
+        require("session.close").tap()
+        openHistory()
+        XCTAssertEqual(historyRows.count, 1)
+    }
+
+    func testSelectingAClosingLineOffersListeningWithoutJumpingToTheBeginning() {
+        launch()
+        openPracticeFromLibrary()
+        openPracticeOption("session.guidance")
+        requireReachable("session.cue.4").tap()
+        let closing = require("session.anchor").label
+        XCTAssertTrue(closing.contains("下一次抬手时"))
+        XCTAssertEqual(require("session.listen").label, "听这句")
+        XCTAssertTrue(require("session.next").label.contains("从头读"))
+        require("session.next").tap()
+        assertHandCue()
+        XCTAssertEqual(require("session.listen").label, "听引导")
+    }
+
+    func testSoundMixerStartsSilentAndKeepsCurrentCue() {
+        launch()
+        openPracticeFromLibrary()
+        require("session.next").tap()
+        XCTAssertEqual(require("sound.choose").value as? String, "已关闭")
+        require("sound.choose").tap()
+        XCTAssertTrue(require("sound.silent").isSelected)
+        XCTAssertFalse(require("sound.volume").isEnabled)
+        for item in ["rain", "shore", "forest"] {
+            XCTAssertTrue(requireReachable("sound.\(item)").isEnabled)
+        }
+        require("sound.done").tap()
+        XCTAssertEqual(require("session.anchor").label, firstHandCue)
+        XCTAssertEqual(require("sound.choose").value as? String, "已关闭")
+    }
+
+    func testTimedSitChangesSceneryWithoutRestartingAndKeepsTimeOptional() {
+        launch()
+        tab("静坐")
+        requireReachable("sit.duration").tap()
+        XCTAssertTrue(require("duration.60").isSelected)
+        require("duration.apply").tap()
+        XCTAssertEqual(requireReachable("sit.bell").value as? String, "已关闭")
+        requireReachable("sit.start").tap()
+        XCTAssertTrue(require("sit.timePicture").label.contains("落花"))
+        require("sit.pause").tap()
+        XCTAssertEqual(require("sit.status").label, "已暂停")
+        require("sit.soundMenu").tap()
+        XCTAssertFalse(element("sit.sound.rain").exists, "Do not expose the setup row behind the active sound menu.")
+        app.collectionViews.buttons["雨打树叶"].tap()
+        XCTAssertEqual(require("sit.soundMenu").value as? String, "雨打树叶")
+        XCTAssertEqual(require("sit.status").label, "已暂停")
+        // Mute the local bed only. Never change system volume or route.
+        requireReachable("sound.volume").adjust(toNormalizedSliderPosition: 0)
+        require("sit.pause").tap()
+        let resumed = ProcessInfo.processInfo.systemUptime
+        let playingRain = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "雨打树叶"),
+                                                    object: element("sit.status"))
+        XCTAssertEqual(XCTWaiter.wait(for: [playingRain], timeout: 12), .completed)
+        capture("sit-pond-running")
+        XCTAssertTrue(require("sit.timePicture").label.contains("落花"))
+        require("sit.focus").tap()
+        XCTAssertFalse(element("sit.timePicture").exists)
+        XCTAssertFalse(element("sound.volume").exists)
+        XCTAssertTrue(require("sit.exit").isHittable)
+        capture("sit-pond-focus")
+        require("sit.focus").tap()
+        XCTAssertTrue(require("sit.timePicture").label.contains("落花"))
+        for (item, label) in [("shore", "海边远浪"), ("forest", "林间风鸟"), ("silent", "安静")] {
+            require("sit.soundMenu").tap()
+            app.collectionViews.buttons[label].tap()
+            XCTAssertEqual(require("sit.soundMenu").value as? String, label)
+            capture("sit-inline-\(item)")
+        }
+        XCTAssertEqual(require("sit.status").label, "静坐")
+        XCTAssertFalse(element("sound.volume").exists)
+        let finish = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "慢慢回到这里"),
+                                               object: element("sit.status"))
+        // Use a real one-minute sit. Changing sound or hiding controls must
+        // neither restart the timer nor turn it into a visible countdown.
+        XCTAssertEqual(XCTWaiter.wait(for: [finish], timeout: 64), .completed)
+        let elapsed = ProcessInfo.processInfo.systemUptime - resumed
+        XCTAssertGreaterThan(elapsed, 48)
+        XCTAssertLessThan(elapsed, 64)
+        XCTAssertFalse(element("sit.timePicture").exists)
+        XCTAssertFalse(element("sit.pause").exists)
+        require("sit.end").tap()
+        openHistory()
+        XCTAssertEqual(historyRows.count, 0)
+    }
+
+    func testQuietSitSelectsScenesThenPausesResumesAndExitsWithoutAVisit() {
+        launch()
+        tab("静坐")
+        XCTAssertTrue(require("sit.sound.silent").isSelected)
+        for scene in ["rain", "shore", "forest", "silent"] {
+            let button = requireReachable("sit.sound.\(scene)")
+            button.tap()
+            XCTAssertTrue(button.isSelected)
+        }
+        requireReachable("sit.duration").tap()
+        require("duration.0").tap()
+        require("duration.apply").tap()
+        XCTAssertFalse(element("sit.bell").exists)
+        requireReachable("sit.start").tap()
+        XCTAssertEqual(require("sit.status").label, "静坐")
+        require("sit.focus").tap()
+        XCTAssertFalse(element("sit.pause").exists && element("sit.pause").isHittable)
+        XCTAssertTrue(require("sit.exit").isHittable)
+        require("sit.focus").tap()
+        require("sit.pause").tap()
+        XCTAssertEqual(require("sit.status").label, "已暂停")
+        require("sit.pause").tap()
+        XCTAssertEqual(require("sit.status").label, "静坐")
+        XCUIDevice.shared.press(.home)
+        XCTAssertTrue(app.wait(for: .runningBackground, timeout: 5) || app.state == .runningBackgroundSuspended)
+        app.activate()
+        XCTAssertEqual(require("sit.status").label, "已暂停")
+        require("sit.end").tap()
+        XCTAssertTrue(require("sit.start").isHittable)
+        openHistory()
+        XCTAssertEqual(historyRows.count, 0)
+    }
+
+    private func openPracticeOption(_ identifier: String) {
+        require("session.more").tap()
+        require(identifier).tap()
+    }
+
+    private func assertFavorite(_ saved: Bool) {
+        require("session.more").tap()
+        let action = require("session.favorite")
+        XCTAssertEqual(action.label, saved ? "取消收藏" : "收藏练习")
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.06, dy: 0.9)).tap()
+    }
+
+    private func homeHero(_ identifier: String) -> XCUIElement {
+        if element("home.choose.done").exists { require("home.choose.done").tap() }
+        let hero = element(identifier)
+        for _ in 0..<5 {
+            if hero.isHittable { break }
+            app.swipeDown()
+        }
+        XCTAssertTrue(hero.isHittable)
+        return require(identifier)
     }
 
     private var historyRows: XCUIElementQuery {
@@ -833,11 +1150,11 @@ final class NowMindfulUITests: XCTestCase {
     private func assertHandCue(file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertEqual(require("session.anchor").label, handAnchor, file: file, line: line)
         XCTAssertEqual(require("session.support").label, handSupport, file: file, line: line)
-        XCTAssertTrue(app.navigationBars["手心的接触"].exists, file: file, line: line)
+        XCTAssertTrue(require("session.close").isHittable, file: file, line: line)
     }
 
     private func assertNoPracticeTaskSemantics(file: StaticString = #filePath, line: UInt = #line) {
-        for obsolete in ["session.progress", "session.pause", "session.completed", "session.done", "session.step"] {
+        for obsolete in ["session.progress", "session.completed", "session.done", "session.step"] {
             XCTAssertFalse(element(obsolete).exists, "Obsolete timed accessibility element: \(obsolete)", file: file, line: line)
         }
         XCTAssertEqual(app.progressIndicators.count, 0, file: file, line: line)
@@ -846,9 +1163,9 @@ final class NowMindfulUITests: XCTestCase {
         // of repeated IPC queries that can add a minute to each dwell checkpoint.
         let tree = app.debugDescription
         for forbidden in ["倒计时", "剩余", "完成", "得分", "进度", "第 1 步", "第一步", "继续练习", "恢复练习"] {
-            XCTAssertFalse(tree.contains(forbidden), "Timed/task semantics leaked into accessibility: \(forbidden)", file: file, line: line)
+            XCTAssertFalse(tree.contains(forbidden), "Scoring or ticking countdown leaked into accessibility: \(forbidden)", file: file, line: line)
         }
-        XCTAssertNil(tree.range(of: #"[0-9]+\s*(秒|分钟)|[0-9]+\s*/\s*[0-9]+"#, options: .regularExpression), "Numeric duration/step leaked into accessibility.", file: file, line: line)
+        XCTAssertNil(tree.range(of: #"[0-9]+\s*(秒)|[0-9]+\s*/\s*[0-9]+"#, options: .regularExpression), "Numeric countdown/step leaked into accessibility.", file: file, line: line)
     }
 
     private func assertAccessibleControl(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) {
@@ -870,7 +1187,7 @@ final class NowMindfulUITests: XCTestCase {
     }
 
     private func openPracticeFromLibrary() {
-        tab("练习"); require("practice.hands-contact").tap(); require("session.close")
+        tab("练习"); requireReachable("practice.hands-contact").tap(); require("session.close")
     }
 
     private func openHistory() {
@@ -924,12 +1241,17 @@ final class NowMindfulUITests: XCTestCase {
     @discardableResult
     private func require(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
         let result = element(identifier)
-        XCTAssertTrue(result.waitForExistence(timeout: 8), "Missing native element: \(identifier)", file: file, line: line)
+        XCTAssertTrue(result.exists || result.waitForExistence(timeout: 8), "Missing native element: \(identifier)", file: file, line: line)
         return result
     }
 
     @discardableResult
     private func requireReachable(_ identifier: String, file: StaticString = #filePath, line: UInt = #line) -> XCUIElement {
+        if (identifier.hasPrefix("home.family.") || identifier.hasPrefix("home.feeling.") || identifier == "home.restore"),
+           !element("home.choose.done").exists {
+            require("home.choose").tap()
+            require("home.choose.done")
+        }
         // Native Form/List rows can be absent from AX until scrolled onscreen.
         let target = element(identifier)
         reveal(target)
@@ -937,16 +1259,16 @@ final class NowMindfulUITests: XCTestCase {
     }
 
     private func reveal(_ target: XCUIElement) {
-        if target.isHittable { return }
+        if target.exists && target.isHittable { return }
         for _ in 0..<10 {
             app.swipeUp()
-            if target.isHittable { return }
+            if target.exists && target.isHittable { return }
         }
         for _ in 0..<10 {
             app.swipeDown()
-            if target.isHittable { return }
+            if target.exists && target.isHittable { return }
         }
-        XCTAssertTrue(target.isHittable, "Element must be reachable by scrolling: \(target.identifier)")
+        XCTFail("Could not reveal the requested control after scrolling in both directions.")
     }
 
     private func capture(_ name: String) {

@@ -1,7 +1,7 @@
 import XCTest
 import UIKit
 
-/// Living-motion v4 acceptance uses shipped UI and real monotonic waits.
+/// Living-motion acceptance uses shipped UI and real monotonic waits.
 /// The numeric gates reject trivial drift; only full-size native movie review
 /// can accept first-second perceptibility, gesture feedback and motion quality.
 @MainActor
@@ -25,13 +25,13 @@ final class LivingMotionTests: XCTestCase {
         mark("ACTION-launch-early-review", surface: "home", family: "initial")
         launch()
         for family in ["hands", "feet", "sound"] {
-            let button = require("home.family.\(family)")
+            let button = reachable("home.family.\(family)")
             mark("ACTION-review-family-press", surface: "home", family: family)
             button.tap()
             Thread.sleep(forTimeInterval: 0.8) // Real viewing time for each selected material.
             mark("ACTION-review-family-settled", surface: "home", family: family)
         }
-        let breath = require("home.family.breath")
+        let breath = reachable("home.family.breath")
         mark("WINDOW-BEGIN", surface: "home", family: "breath")
         mark("ACTION-family-press", surface: "home", family: "breath")
         breath.tap()
@@ -56,7 +56,7 @@ final class LivingMotionTests: XCTestCase {
 
     func testErrorAlertPausesMotionAndKeepsTheManualFreezeChoice() throws {
         launch()
-        require("home.family.breath").tap()
+        reachable("home.family.breath").tap()
         let homeRegion = try artworkRegion(surface: "home")
         try assertMovingOverTwoSeconds(region: homeRegion, name: "alert-home-moving-before")
         try assertErrorBackdropFrozen(region: homeRegion, name: "alert-home-frozen")
@@ -101,18 +101,18 @@ final class LivingMotionTests: XCTestCase {
     func testAHomeSixFamiliesTwentySecondWindows() throws {
         mark("ACTION-launch-home", surface: "home", family: "initial")
         launch()
-        require("home.family.emotion").tap() // Every recorded selection changes family.
+        reachable("home.family.emotion").tap() // Every recorded selection changes family.
         for family in families {
-            let button = require("home.family.\(family)")
+            let button = reachable("home.family.\(family)")
             mark("WINDOW-BEGIN", surface: "home", family: family)
             mark("ACTION-family-press", surface: "home", family: family)
             button.tap()
             let cue = currentCue("home")
-            XCTAssertTrue(element("home.family.\(family)").isSelected)
             try observeTwentySeconds(surface: "home", family: family)
             XCTAssertEqual(currentCue("home"), cue)
             assertUntimed()
             mark("WINDOW-END", surface: "home", family: family)
+            XCTAssertTrue(reachable("home.family.\(family)").isSelected)
         }
         XCTAssertEqual(historyIDs().count, 0, "Watching and switching Home must not invent practice visits.")
     }
@@ -120,7 +120,7 @@ final class LivingMotionTests: XCTestCase {
     func testBPracticeSixFamiliesTwentySecondWindows() throws {
         launch()
         for family in families {
-            require("home.family.\(family)").tap()
+            reachable("home.family.\(family)").tap()
             let cue = currentCue("home")
             let start = require("home.start")
             mark("WINDOW-BEGIN", surface: "practice", family: family)
@@ -143,19 +143,20 @@ final class LivingMotionTests: XCTestCase {
     func testCQuickSwitchesManualFreezeAndForegroundWake() throws {
         launch()
         let sequence = ["hands", "sound", "feet", "sight", "breath", "emotion", "hands", "breath"]
-        let controls = sequence.map { element("home.family.\($0)") }
         var timing: [[String: Any]] = []
-        for (family, control) in zip(sequence, controls) {
+        for family in sequence {
+            let control = reachable("home.family.\(family)")
             let begin = ProcessInfo.processInfo.systemUptime
             mark("ACTION-quick-family-press", surface: "home", family: family)
             control.tap()
             timing.append(["family": family, "begin_uptime": begin,
                            "returned_uptime": ProcessInfo.processInfo.systemUptime])
         }
-        // Public XCTest synchronizes with idleness. Actual timings/video decide
-        // whether these inputs overlap the 0.4s handoff; do not label them faster.
+        // The grid scrolls back to the selected invitation. Report actual interaction
+        // times including the return to the grid, without assuming overlapping taps.
         attachJSON(timing, "living-quick-switch-actual-timing")
-        XCTAssertTrue(element("home.family.breath").isSelected)
+        XCTAssertTrue(reachable("home.family.breath").isSelected)
+        for _ in 0..<5 where !element("home.title").isHittable { app.swipeDown() }
         let cue = currentCue("home")
         mark("ACTION-enter", surface: "practice", family: "breath")
         require("home.start").tap(); require("session.close")
@@ -176,9 +177,10 @@ final class LivingMotionTests: XCTestCase {
         require("session.more").tap(); require("session.toggleText").tap()
         require("session.showText")
         Thread.sleep(forTimeInterval: 0.3)
-        let hiddenA = try sample(region: region)
+        let hiddenRegion = try artworkRegion(surface: "practice")
+        let hiddenA = try sample(region: hiddenRegion)
         Thread.sleep(forTimeInterval: 2)
-        let hiddenB = try sample(region: region)
+        let hiddenB = try sample(region: hiddenRegion)
         XCTAssertEqual(changedBytes(hiddenA, hiddenB), 0, "Hiding text must not wake manually frozen artwork.")
         require("session.showText").tap()
         XCTAssertEqual(currentCue("session"), cue)
@@ -207,10 +209,10 @@ final class LivingMotionTests: XCTestCase {
         launch(); tab("设置")
         let breathHaptics = reachable("settings.breathingHaptics")
         XCTAssertEqual(breathHaptics.value as? String, "0", "Breathing haptics must be independently opt-in.")
-        XCTAssertEqual(require("settings.haptics").value as? String, "0")
+        XCTAssertEqual(require("settings.haptics").value as? String, "1")
         tapSwitch(breathHaptics)
         XCTAssertEqual(breathHaptics.value as? String, "1")
-        XCTAssertEqual(element("settings.haptics").value as? String, "0")
+        XCTAssertEqual(element("settings.haptics").value as? String, "1")
         app.terminate(); launch(reset: false); tab("设置")
         let restored = reachable("settings.breathingHaptics")
         XCTAssertEqual(restored.value as? String, "1")
@@ -232,7 +234,7 @@ final class LivingMotionTests: XCTestCase {
         mark("OS-reduce-motion-on", surface: "practice", family: "emotion")
         capture("living-real-system-reduce-motion-on")
         app.activate(); tab("此刻")
-        require("home.family.emotion").tap()
+        reachable("home.family.emotion").tap()
         let cue = currentCue("home")
         mark("ACTION-enter-reduced", surface: "practice", family: "emotion")
         require("home.start").tap(); require("session.close")
@@ -281,6 +283,7 @@ final class LivingMotionTests: XCTestCase {
     private func observeTwentySeconds(surface: String, family: String) throws {
         let region = try artworkRegion(surface: surface)
         let initial = try sample(region: region, name: "living-\(surface)-\(family)-reference", preserveScreenshot: true)
+        let support = surface == "home" ? nil : require("session.support").label
         let origin = initial.completedCaptureAt
         var samples = [initial]
         // Actual monotonic deadlines. Screen RPC overhead is measured, not
@@ -290,6 +293,7 @@ final class LivingMotionTests: XCTestCase {
             if remaining > 0 { Thread.sleep(forTimeInterval: remaining) }
             samples.append(try sample(region: region))
         }
+        if let support { XCTAssertEqual(require("session.support").label, support) }
         let early = difference(samples[0], samples[2])
         let late = [difference(samples[3], samples[4]), difference(samples[4], samples[5]), difference(samples[3], samples[5])]
             .max { $0.changedPixelFraction < $1.changedPixelFraction }!
@@ -344,21 +348,21 @@ final class LivingMotionTests: XCTestCase {
                           meanAbsoluteRGB: Double(absolute) / Double(max(1, count) * 3))
     }
     private func artworkRegion(surface: String) throws -> CGRect {
-        let top: CGFloat
-        let bottom: CGFloat
+        let rectangle: CGRect
         if surface == "home" {
-            top = max(element("home.start").frame.maxY + 24, app.frame.height * 0.44)
-            bottom = element("home.family.hands").frame.minY - 20
+            let lake = require("home.lake").frame
+            XCTAssertGreaterThan(lake.height, 100)
+            // Only the lake surface, skiff and reflections move in this part of the
+            // composition. Keep the static skyline and the home controls out.
+            rectangle = CGRect(x: lake.minX + lake.width * 0.23, y: lake.minY + lake.height * 0.60,
+                               width: lake.width * 0.52, height: lake.height * 0.27)
         } else {
-            top = max(element("session.support").frame.maxY + 32, app.frame.height * 0.44)
-            bottom = element("session.guidance").frame.minY - 32
+            rectangle = app.instrumentBounds
+            XCTAssertGreaterThan(rectangle.height, 100)
         }
-        XCTAssertGreaterThan(bottom - top, 100, "The real standard-type artwork ROI must exclude reading and controls.")
-        let screenshot = XCUIScreen.main.screenshot()
-        let image = try XCTUnwrap(screenshot.image.cgImage)
+        let image = try XCTUnwrap(XCUIScreen.main.screenshot().image.cgImage)
         let scale = CGFloat(image.width) / app.frame.width
-        return CGRect(x: 20 * scale, y: top * scale, width: (app.frame.width - 40) * scale,
-                      height: (bottom - top) * scale).integral
+        return rectangle.applying(CGAffineTransform(scaleX: scale, y: scale)).integral
     }
     private func sample(region: CGRect, name: String = "", preserveScreenshot: Bool = false) throws -> FrameSample {
         let requested = ProcessInfo.processInfo.systemUptime
@@ -382,13 +386,7 @@ final class LivingMotionTests: XCTestCase {
         app.launch(); require("home.start")
     }
     private func currentCue(_ surface: String) -> [String] {
-        let prefix = surface == "home" ? "home" : "session"
-        let anchor = element("\(prefix).anchor")
-        let support = element("\(prefix).support")
-        XCTAssertTrue(anchor.exists); XCTAssertTrue(support.exists)
-        let value = [anchor.label, support.label]
-        XCTAssertFalse(value[0].isEmpty); XCTAssertFalse(value[1].isEmpty)
-        return value
+        app.invitationSnapshot(onHome: surface == "home")
     }
     private func assertUntimed() {
         for id in ["session.pause", "session.progress", "session.completed", "session.done"] { XCTAssertFalse(element(id).exists) }
@@ -447,5 +445,40 @@ final class LivingMotionTests: XCTestCase {
     private func attachJSON(_ value: Any, _ name: String) {
         let data = try! JSONSerialization.data(withJSONObject: value, options: [.sortedKeys])
         attach(String(data: data, encoding: .utf8)!, name)
+    }
+}
+
+/// Shared by the native visual, motion and transition probes. Measure the actual
+/// instrument rather than inferring it from the order of surrounding controls.
+@MainActor
+extension XCUIApplication {
+    var instrumentBounds: CGRect {
+        let target = descendants(matching: .any).matching(identifier: "session.touch").firstMatch
+        XCTAssertTrue(target.waitForExistence(timeout: 5))
+        let frame = target.frame
+        let text = descendants(matching: .any).matching(identifier: "session.anchor").firstMatch
+        XCTAssertTrue(self.frame.contains(frame), "VoiceOver must stay inside the screen: \(frame)")
+        XCTAssertEqual(frame.width, frame.height, accuracy: 1, "The interaction frame must exclude the caption and water reflection.")
+        let side = min(frame.width, frame.height)
+        let square = CGRect(x: frame.midX - side / 2, y: frame.minY, width: side, height: side)
+        XCTAssertTrue(self.frame.contains(square))
+        if text.exists { XCTAssertLessThanOrEqual(square.maxY, text.frame.minY) }
+        return square
+    }
+
+    func invitationSnapshot(onHome: Bool) -> [String] {
+        func label(_ id: String) -> String {
+            let target = descendants(matching: .any).matching(identifier: id).firstMatch
+            XCTAssertTrue(target.waitForExistence(timeout: 8), "Missing \(id)")
+            XCTAssertFalse(target.label.isEmpty)
+            return target.label
+        }
+        if onHome { return [label("home.title"), label("home.anchor")] }
+        let anchor = label("session.anchor")
+        let navigation = navigationBars.containing(.button, identifier: "session.close").firstMatch
+        XCTAssertTrue(navigation.exists)
+        XCTAssertFalse(navigation.identifier.isEmpty)
+        _ = label("session.support")
+        return [navigation.identifier, anchor]
     }
 }

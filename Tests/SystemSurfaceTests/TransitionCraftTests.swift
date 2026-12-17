@@ -18,7 +18,7 @@ final class TransitionCraftTests: XCTestCase {
 
     func testAOrdinaryHomePetalFlowRestorationAndEntryComparison() {
         launch()
-        chooseFamily("hands")
+        chooseContact()
         let handCue = cue("home")
         capture("transition-A-recording-begin-home-petal")
         require("home.start").tap()
@@ -63,7 +63,7 @@ final class TransitionCraftTests: XCTestCase {
     }
 
     func testBOrdinaryQueuedDifferentAndSamePracticeURLsDismissNestedSheet() {
-        launch(); chooseFamily("hands")
+        launch(); chooseContact()
         let homeCue = cue("home")
         capture("transition-B-home-before")
         require("home.start").tap(); assertCue(homeCue)
@@ -85,7 +85,7 @@ final class TransitionCraftTests: XCTestCase {
         capture("transition-B-same-url-ordinary")
         require("session.close").tap(); require("home.start")
         XCTAssertEqual(cue("home"), homeCue)
-        XCTAssertEqual(historyIDs().count, 4, "Two Home covers and two queued routes must remain four genuine visits, including same-ID routing.")
+        XCTAssertEqual(historyIDs().count, 3, "Two Home presentations and one different-ID route open visits. Returning to the same ID must reuse its visit.")
     }
 
     func testCHiddenFavoriteAndFrozenStateSurviveGuidanceAndBackground() {
@@ -216,12 +216,19 @@ final class TransitionCraftTests: XCTestCase {
     }
     private func launch() { configure(); app.launch(); require("home.start") }
     private func chooseFamily(_ family: String) { reachable("home.family.\(family)").tap(); require("home.anchor") }
-    private func cue(_ prefix: String) -> [String] { [require("\(prefix).anchor").label, require("\(prefix).support").label] }
+    private func chooseContact() {
+        // Start outside the hands family so a time-of-day suggestion from that
+        // family cannot replace the hands-contact fixture with a remembered item.
+        reachable("home.feeling.scattered").tap()
+        chooseFamily("hands")
+        XCTAssertEqual(require("home.title").label, "手心的接触")
+    }
+    private func cue(_ prefix: String) -> [String] { app.invitationSnapshot(onHome: prefix == "home") }
     private func assertCue(_ expected: [String], file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertEqual(cue("session"), expected, file: file, line: line)
     }
     private func assertFooter() {
-        for id in ["session.guidance", "session.end"] {
+        for id in ["session.guidance", "sound.choose", "session.hideText", "session.end"] {
             let button = require(id)
             XCTAssertTrue(button.isHittable)
             XCTAssertGreaterThanOrEqual(button.frame.height, 44)

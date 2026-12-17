@@ -2,28 +2,36 @@ import ActivityKit
 import Foundation
 import Observation
 
-/// User-started local Live Activity. Widget timelines work independently of this service.
+/// A quiet, time-limited Live Activity. A manually pinned practice takes priority.
 @MainActor @Observable final class CompanionService {
     private(set) var isActive = false
     private(set) var endsAt: Date?
     private(set) var invitation: String?
     private(set) var practiceID: String?
+    var isQuickReturn: Bool { isActive && practiceID == "" }
+    var sessionID: UUID? { currentActivity?.attributes.sessionID }
     private(set) var errorMessage: String?
     private(set) var isSupported: Bool
 
     @ObservationIgnored private var currentActivity: Activity<MindfulnessAttributes>?
     @ObservationIgnored private var stateTask: Task<Void, Never>?
+    @ObservationIgnored private var contentTask: Task<Void, Never>?
+    @ObservationIgnored private var verificationTask: Task<Void, Never>?
+    private var requestedContent: MindfulnessAttributes.ContentState?
+    var isReplacing: Bool { requestedContent != nil }
     @ObservationIgnored private var expiryTask: Task<Void, Never>?
     @ObservationIgnored private var isPerformingOperation = false
     @ObservationIgnored private var operationWaiters: [CheckedContinuation<Void, Never>] = []
 
     init() {
         isSupported = ActivityAuthorizationInfo().areActivitiesEnabled
-        // Reconciliation is asynchronous; do not manufacture a new session on launch.
+        // AppModel requests an entry after the app becomes active.
     }
 
     deinit {
         stateTask?.cancel()
+        contentTask?.cancel()
+        verificationTask?.cancel()
         expiryTask?.cancel()
     }
 
@@ -35,6 +43,14 @@ import Observation
     }
 
     func start(practice: Practice) async {
+        await start(.init(invitation: practice.invitation, practiceID: practice.id))
+    }
+
+    func ensureReturn() async {
+        await start(.quickReturn)
+    }
+
+    private func start(_ entry: MindfulnessAttributes.ContentState) async {
         await beginOperation()
         defer { finishOperation() }
         guard !Task.isCancelled else { return }
@@ -50,7 +66,7 @@ import Observation
         let end = CompanionSessionPolicy.endDate(startingAt: start)
         let attributes = MindfulnessAttributes(sessionID: UUID(), startedAt: start, endsAt: end)
         let content = ActivityContent(
-            state: MindfulnessAttributes.ContentState(invitation: practice.invitation, practiceID: practice.id),
+            state: entry,
             staleDate: end
         )
         do {
@@ -60,6 +76,36 @@ import Observation
             clearActivity()
             isSupported = ActivityAuthorizationInfo().areActivitiesEnabled
             errorMessage = "这次未能开启陪伴。请保持应用在前台，稍后再试。"
+        }
+    }
+
+    /// Only change the activity the reader explicitly chose. If it ended while
+    /// the confirmation was open, never start or overwrite another activity.
+    func replaceInvitation(with practice: Practice, in session: UUID) async {
+        await beginOperation()
+        defer { finishOperation() }
+        guard !Task.isCancelled else { return }
+        errorMessage = nil
+        await reconcile()
+        guard !Task.isCancelled, let activity = currentActivity,
+              activity.attributes.sessionID == session, activity.attributes.endsAt > Date() else {
+            errorMessage = "刚才的陪伴已经结束或更换。请确认锁屏上当前的提示。"
+            return
+        }
+        let replacement = MindfulnessAttributes.ContentState(invitation: practice.invitation, practiceID: practice.id)
+        guard activity.content.state != replacement, !isReplacing else { return }
+        requestedContent = replacement
+        await activity.update(ActivityContent(state: replacement, staleDate: activity.attributes.endsAt))
+        // update() can return before the new content is observable. The stream
+        // is authoritative. Recheck only if delivery never reaches the app.
+        guard sessionID == session, requestedContent == replacement else { return }
+        verificationTask = Task { [weak self] in
+            do { try await Task.sleep(for: .seconds(5)) } catch { return }
+            await self?.refresh()
+            guard !Task.isCancelled, let self, self.sessionID == session,
+                  self.requestedContent == replacement else { return }
+            self.requestedContent = nil
+            self.errorMessage = "还没有收到新的锁屏提示，请稍后再试。"
         }
     }
 
@@ -112,8 +158,7 @@ import Observation
             else {
                 isActive = true
                 endsAt = retained.attributes.endsAt
-                invitation = retained.content.state.invitation
-                practiceID = retained.content.state.practiceID
+                receive(retained.content.state)
             }
         } else {
             clearActivity()
@@ -129,12 +174,20 @@ import Observation
 
     private func observe(_ activity: Activity<MindfulnessAttributes>) {
         stateTask?.cancel()
+        contentTask?.cancel()
+        verificationTask?.cancel()
+        requestedContent = nil
         expiryTask?.cancel()
         currentActivity = activity
         isActive = true
         endsAt = activity.attributes.endsAt
-        invitation = activity.content.state.invitation
-        practiceID = activity.content.state.practiceID
+        receive(activity.content.state)
+        contentTask = Task { [weak self] in
+            for await content in activity.contentUpdates {
+                guard !Task.isCancelled, let self, self.currentActivity?.id == activity.id else { return }
+                self.receive(content.state)
+            }
+        }
         stateTask = Task { [weak self] in
             for await state in activity.activityStateUpdates {
                 guard !Task.isCancelled, let self, self.currentActivity?.id == activity.id else { return }
@@ -154,10 +207,26 @@ import Observation
         }
     }
 
+    private func receive(_ state: MindfulnessAttributes.ContentState) {
+        if invitation != state.invitation || practiceID != state.practiceID { errorMessage = nil }
+        invitation = state.invitation
+        practiceID = state.practiceID
+        if requestedContent == state {
+            requestedContent = nil
+            verificationTask?.cancel()
+            verificationTask = nil
+        }
+    }
+
     private func clearActivity() {
         stateTask?.cancel()
+        contentTask?.cancel()
+        verificationTask?.cancel()
+        requestedContent = nil
         expiryTask?.cancel()
         stateTask = nil
+        contentTask = nil
+        verificationTask = nil
         expiryTask = nil
         currentActivity = nil
         isActive = false

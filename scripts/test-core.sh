@@ -20,3 +20,9 @@ xcrun swiftc -swift-version 6 Shared/Core/*.swift \
 xcrun swiftc -swift-version 6 App/Services/MotionDriver.swift \
   Tests/StateTests/MotionDriverChecks.swift -o "$check_directory/motion-driver"
 "$check_directory/motion-driver"
+
+# Run the app's reset and audio controllers on macOS with a simulated device boundary.
+xcrun swiftc -swift-version 5 -O Shared/Core/*.swift \
+  App/Services/Ambience.swift App/Services/SpokenGuide.swift App/State/AppModel.swift Tests/AudioTests/*.swift \
+  -o "$check_directory/audio-checks"
+"$check_directory/audio-checks"

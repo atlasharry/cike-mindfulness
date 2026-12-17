@@ -69,6 +69,37 @@ private struct StoredElement<Value: Decodable>: Decodable {
 }
 
 public enum AppAppearance: String, Codable, CaseIterable, Sendable { case system, light, dark }
+enum TouchStrength: String, Codable, CaseIterable, Sendable {
+    case gentle, balanced, distinct
+
+    var title: String {
+        switch self {
+        case .gentle: "轻柔"
+        case .balanced: "适中"
+        case .distinct: "清晰"
+        }
+    }
+
+    var gain: Float {
+        switch self {
+        case .gentle: 0.62
+        case .balanced: 1
+        case .distinct: 1.42
+        }
+    }
+}
+
+enum GuideVoice: String, Codable, CaseIterable, Sendable {
+    case soft, deep, system
+    var title: String {
+        switch self {
+        case .soft: "轻柔女声"
+        case .deep: "温和男声"
+        case .system: "系统朗读"
+        }
+    }
+}
+
 public struct UserPreferences: Codable, Sendable {
     public var hasCompletedOnboarding: Bool
     public var hapticsEnabled: Bool
@@ -76,8 +107,16 @@ public struct UserPreferences: Codable, Sendable {
     public var appearance: AppAppearance
     public var favoriteIDs: Set<String>
     public var motionEnabled: Bool
+    var practiceLength: PracticeLength = .minute
+    var timePicture: TimePicture = .petals
+    var guideVoice: GuideVoice = .soft
+    var quickReturnEnabled = true
+    var recordTime = true
+    private var feedbackDefaultsVersion = 2
+    var touchStrength: TouchStrength = .balanced
+    var surfaceFeedback: TouchStrength? { hapticsEnabled ? touchStrength : nil }
 
-    public init(hasCompletedOnboarding: Bool = false, hapticsEnabled: Bool = false, appearance: AppAppearance = .system, favoriteIDs: Set<String> = [], motionEnabled: Bool = true, breathingHapticsEnabled: Bool = false) {
+    public init(hasCompletedOnboarding: Bool = false, hapticsEnabled: Bool = true, appearance: AppAppearance = .system, favoriteIDs: Set<String> = [], motionEnabled: Bool = true, breathingHapticsEnabled: Bool = true) {
         self.hasCompletedOnboarding = hasCompletedOnboarding
         self.hapticsEnabled = hapticsEnabled
         self.breathingHapticsEnabled = breathingHapticsEnabled
@@ -87,7 +126,8 @@ public struct UserPreferences: Codable, Sendable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case hasCompletedOnboarding, hapticsEnabled, breathingHapticsEnabled, appearance, favoriteIDs, motionEnabled
+        case hasCompletedOnboarding, hapticsEnabled, breathingHapticsEnabled, appearance, favoriteIDs, motionEnabled, practiceLength, timePicture, touchStrength
+        case guideVoice, quickReturnEnabled, recordTime, feedbackDefaultsVersion
     }
 
     public init(from decoder: Decoder) throws {
@@ -98,10 +138,22 @@ public struct UserPreferences: Codable, Sendable {
         }
 
         hasCompletedOnboarding = read(.hasCompletedOnboarding, default: defaults.hasCompletedOnboarding)
-        hapticsEnabled = read(.hapticsEnabled, default: defaults.hapticsEnabled)
+        hapticsEnabled = read(.hapticsEnabled, default: !values.contains(.hapticsEnabled))
         breathingHapticsEnabled = read(.breathingHapticsEnabled, default: defaults.breathingHapticsEnabled)
         appearance = read(.appearance, default: defaults.appearance)
         motionEnabled = read(.motionEnabled, default: defaults.motionEnabled)
+        // Existing installs had the rhythm off by default. Adopt the new
+        // default once; keep disabled motion/feedback and later opt-outs.
+        if !values.contains(.feedbackDefaultsVersion) {
+            breathingHapticsEnabled = motionEnabled && hapticsEnabled
+                ? true : read(.breathingHapticsEnabled, default: false)
+        }
+        quickReturnEnabled = read(.quickReturnEnabled, default: true)
+        recordTime = read(.recordTime, default: true)
+        guideVoice = read(.guideVoice, default: .soft)
+        practiceLength = read(.practiceLength, default: defaults.practiceLength)
+        timePicture = read(.timePicture, default: defaults.timePicture)
+        touchStrength = read(.touchStrength, default: defaults.touchStrength)
         let favorites = read(.favoriteIDs, default: [StoredElement<String>]())
         favoriteIDs = Set(favorites.compactMap(\.value))
     }
@@ -112,6 +164,7 @@ public struct UserPreferences: Codable, Sendable {
         static let records = "com.local.cikemindfulness.records.v1"
     }
     private let defaults: UserDefaults
+    let journal: PracticeJournal
     public var preferences: UserPreferences {
         didSet { save(preferences, key: Key.preferences) }
     }
@@ -119,6 +172,7 @@ public struct UserPreferences: Codable, Sendable {
 
     public init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        journal = PracticeJournal(defaults: defaults)
         self.preferences = Self.restore(UserPreferences.self, key: Key.preferences, defaults: defaults) ?? UserPreferences()
         let entries = Self.restore([StoredElement<PracticeRecord>].self, key: Key.records, defaults: defaults) ?? []
         let saved = entries.compactMap(\.value)
@@ -147,6 +201,7 @@ public struct UserPreferences: Codable, Sendable {
     }
 
     public func reset() {
+        journal.clear()
         preferences = UserPreferences()
         records = []
         defaults.removeObject(forKey: Key.preferences)

@@ -93,16 +93,24 @@ final class CatalogTests: XCTestCase {
             XCTAssertThrowsError(try CatalogFixture.make(practices: [practice]), "17 code points: \(label)")
         }
     }
-    func testBundledCatalogHasEighteenPracticesAndLinkedEvidence() throws {
+    func testBundledCatalogHasSixtySixPracticesAndLinkedEvidence() throws {
         let catalog = try PracticeCatalog.load()
         let stableIDs: Set<String> = [
             "hands-contact", "hands-weight", "hands-move", "feet-ground", "feet-pressure", "feet-shift",
             "sound-near", "sound-layers", "sound-return", "sight-color", "sight-edge", "sight-room",
-            "breath-arrival", "breath-place", "breath-return", "emotion-name", "emotion-room", "emotion-next"
+            "breath-arrival", "breath-place", "breath-return", "emotion-name", "emotion-room", "emotion-next",
+            "hands-cup", "hands-message", "feet-commute", "feet-bed", "sound-gap", "sound-night",
+            "sight-window", "sight-first", "breath-rest", "breath-begin", "emotion-weather", "emotion-tomorrow",
+            "hands-seam", "hands-scroll", "feet-shoes", "feet-scan", "sound-rhythm", "sound-open",
+            "sight-space", "sight-detail", "breath-sound", "breath-speech", "emotion-kindness", "emotion-pleasant",
+            "hands-wait", "feet-queue", "sound-wait", "sight-loading", "breath-wait", "emotion-wait",
+            "hands-meeting", "feet-meeting", "sound-meeting", "sight-meeting", "breath-meeting", "emotion-meeting",
+            "hands-meal", "feet-meal", "sound-meal", "sight-meal", "breath-meal", "emotion-meal",
+            "hands-exercise", "feet-exercise", "sound-exercise", "sight-exercise", "breath-exercise", "emotion-exercise",
         ]
         XCTAssertEqual(Set(catalog.practices.map(\.id)), stableIDs)
         for family in PracticeFamily.allCases {
-            XCTAssertEqual(catalog.practices(in: family).count, 3)
+            XCTAssertEqual(catalog.practices(in: family).count, 11)
         }
         for practice in catalog.practices {
             XCTAssertFalse(practice.anchorText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)

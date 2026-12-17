@@ -1,64 +1,75 @@
 # 此刻正念
 
-一款安静留在锁屏上的原生 iPhone 正念 App。看见一句邀请，感受一下此刻；打开后可以自然停留，也可以随时回到手边的事。
+等页面打开，刚挂断电话，或者坐到了饭桌前。留意一下手指还在不在用力，听听房间里还有什么声音。屏幕可以随时放下。
 
-## 目前包含
-- 锁屏矩形和单行小组件：按一天四个时段轮换原创提示，轻点进入对应练习。
-- 用户主动开启的八小时实时活动：支持锁屏及灵动岛，无小时弹窗、声音、角标或自动续期。
-- 六类、18个原创练习：双手、脚下、声音、目光、自然呼吸和心绪；花瓣持续展开／回拢，承托面滚动，波前与光幕穿行，心绪光场流动交叠。
-- 练习没有倒计时、进度、自动翻页或完成页。一句邀请保持不变，补充引导按需展开，退出立即生效。
-- 分类切换、按压、进入与阅读层切换均有即时动效反馈；练习文字保持稳定。
-- 独立可选的呼吸节奏触感，默认关闭；只在前台呼吸画面允许运动时跟随实际花瓣阶段，模拟器不能验证手感。
-- 收藏、最近100次打开记录、练习依据与来源、深色模式、大字体和辅助功能标签；系统“减少动态效果”及应用内开关均可停下画面。
-- 离线内容、本地存储，无账号、广告、分析追踪或远程推送。
+「此刻正念」是一个离线的中文 iPhone App。首页给出一句此刻能试的动作。点「开始练习」后，一段时间按落花或流水的方式经过。
 
-提醒的形式由系统决定。小组件需要用户手动添加；灵动岛不是永久悬浮层，单次实时活动最长八小时。研究剂量与本产品微练习有明确区别，应用不承诺临床疗效。
+## 2.0.0（10）
+
+**此刻**　按住花瓣、卵石或曲带，向任意方向拖动。松手后物体保持新朝向，表面的形变慢慢消退。再次拖动从现有角度继续。换练习用开始按钮右侧的换一换图标，右上角柱状图直达今天的记录。
+
+**练习**　按吃饭、运动、工作学习、通勤、起床、睡前、午休、等候、回消息和散会十个场景选择。六类共 66 条，每个场景也能按感官和收藏筛选。试着搜「吃饭目光」「运动呼吸」「等消息心绪」。
+
+**听引导**　默认使用随应用提供的轻柔女声，也可选温和男声或系统朗读。在「我的 → 设置」试听，或在练习中的更多选项直接切换。两套内置音频都是预先制作的合成语音，运行时无需调用网络服务或下载模型。只有主动点听引导或试听才会播放。
+
+**看时间经过**　默认一分钟、落花。可选半分钟、1、2、3、5、10、15、20 或 30 分钟，也可以不限时。落花依次落进水里，流水中一片叶子漂向另一岸。切换画面保留进度，确认新时长才重新计时。练习结束时留下一句收尾，可以再来一次，或随时离开。
+
+**静坐**　可选静水、雨、远浪与风鸟。轻点收起或显示操作，拖动拨水。切到后台会停声并暂停，回到前台后手动继续。结束磬声单独开启。
+
+**我的**　按日看小时、按周看每天的停留，月历用深浅显示每天的时长。点按或横向滑过柱子查看细节。时段热力图每格四小时。点停留记录可以再来一次。首页、练习和静坐分别采用淡杏、晴空蓝和浅水青，「我的」采用奶油黄。
+
+**触感**　光影流动、轻触反馈与呼吸节奏触感默认开启，分别可关。画面触感有轻柔、适中和清晰三档。系统减少动态效果优先。按自己的节奏呼吸即可。
+
+**主屏幕与锁屏**　打开 App 后在前台请求「回到正念」实时活动。单次最长约 8 小时，具体显示由系统和用户授权决定。可以在「我的 → 设置」关闭。锁屏与主屏幕的固定小组件由用户另行添加。
+
+**隐私**　自然声在设备上合成。无需账号，没有广告、分析追踪或定时推送。应用只在本机保存收藏、偏好、最近打开和停留时间。可关闭新的停留记录，或删除已有记录。心情选择只用于当下推荐。没有排行榜、打卡或连续天数。
 
 ## 在 Mac 上运行
-当前构建与模拟器验证使用 Xcode27.2 和 iOS27.2 runtime。最低部署目标是 iOS17；较旧系统尚未做运行验证。工程已经生成，日常运行不需要安装第三方依赖。
 
-1. 打开 NowMindful.xcodeproj。
-2. 选择 NowMindful scheme 与 iPhone16Pro 模拟器。
-3. Run。也可以在项目目录运行：
+使用 Xcode 打开 `NowMindful.xcodeproj`，选择 `NowMindful` 方案与 iPhone 16 Pro 模拟器，点击 Run。也可以从仓库根目录执行下面的脚本。
 
 ```bash
 scripts/run-simulator.sh
 ```
 
-模拟器不需要登录 Apple ID 或连接 iPhone。下载 runtime 可用：
+构建主应用需要 Xcode 的 Metal 编译组件。本次使用 Xcode 27.2、iOS 27.2 的模拟器。最低部署目标为 iOS 17，较旧系统未实测。脚本会核对机型和运行时。只有修改工程结构时才需要 XcodeGen 2.46.0 及以上版本，运行 `scripts/generate-project.sh` 重新生成已纳入版本管理的工程。没有第三方运行时依赖。
 
-```bash
-xcodebuild -downloadPlatform iOS -buildVersion 24B8117 -architectureVariant arm64
-```
+已打包的模拟器版可解压后双击「在模拟器中打开.command」，会创建或复用单独的「此刻正念 · 2.0 体验」模拟器。安装到真实 iPhone 需要另行签名，步骤和实机检查见 [iPhone 安装与验证](docs/iphone-install.md)。
 
-这里固定的是支持iPhone16Pro的iOS27.2运行时。仅填写27.2可能选中同版本号的Duo专用运行时；启动脚本也会检查机型兼容性。
+## 三维图形与触感
 
-工程包含原生 Metal 光影。如果新环境提示缺少 Metal Toolchain，可运行 `xcodebuild -downloadComponent metalToolchain` 后再构建；本机已安装并完成实际编译。
+主图使用 Metal 实时绘制。`Shared/Core/Orbit.swift` 独立处理旋转与减速。`Shared/Core/PracticeJournal.swift` 以实际前台时间记录片段并按本地日历切分。几何、光照和折射效果在 `App/Shaders/Relief.metal`，渲染管线和视图在 `App/Rendering`。手势、形变和触感路径分别在 `Shared/Core/SurfaceGesture.swift`、`Shared/Core/SurfaceContact.swift` 和 `App/Services/SurfaceHaptics.swift`。轻触反馈与独立呼吸触感由各自的开关控制。
 
-## 回来后安装到 iPhone
-详见 [iPhone 安装与验证](docs/iphone-install.md)。使用现有 Apple ID 的 Personal Team 即可尝试本机签名；免费签名七天后需重新构建安装。手机端尚未验证的行为不会用模拟器结果代替。
+`Shared/Visuals/Forms.xcassets` 保存随应用和组件分发的静态模型图。改动几何、着色或光照后在支持 Metal 的 Mac 上运行 `scripts/render-form-stills.sh`，即可从同一份模型重新生成日夜两套图。正常安装和运行不需要重新生成。
 
-## 构建与测试
+场景页的十幅小图由 `scripts/render-occasions.py` 离线渲染。源码包包含成图与制作脚本，正常运行不需要 Blender。`App/Guides` 保存两套离线引导和文案索引，修改口播文字时同步更新两套对应的音频及索引。导出脚本会比对文字和资源。
+
+## 构建与验证
+
 ```bash
 scripts/build-simulator.sh
 scripts/test-core.sh
-scripts/test-simulator.sh SIMULATOR_UDID
+scripts/test-simulator.sh
 ```
 
-核心脚本包含内容、旧记录迁移、路由、无计时会话和动画时钟检查。最后一条运行真实 XCUITest；日志、xcresult 和截图在 artifacts/，构建产品在 build/。最新检查记录见 [验证记录](docs/verification.md)。
+核心脚本运行 Swift 核心、内容、脚本、会话、时钟及模拟音频边界检查。模拟器脚本可在末尾指定一台测试用 iPhone 模拟器的 UDID，原生截图和测试结果在 `artifacts/`。部分旧界面用例沿用早期菜单和无计时假设，当前关键路径见下方验证记录。系统界面测试会操作专用模拟器的桌面、锁屏与系统设置，位于 `NowMindfulSystemSurfaces`。长时性能与八小时陪伴观察分别使用独立方案和专用设备。
 
-普通 `NowMindful` 测试方案只运行常规界面回归。系统界面探针放在 `NowMindfulSystemSurfaces`；八小时观察和长时间性能探针分别使用独立的手动方案与明确启用条件，不会随普通测试启动。
+从仓库导出源码，或将当前 Release 模拟器构建与启动脚本一起打包，可执行以下命令。导出脚本会校验文件、资源、平台、应用标识和可执行权限。
 
-## 项目结构
-- App：SwiftUI页面、会话状态与ActivityKit服务。
-- Shared/Core：跨App/扩展共用的模型、内容校验、日历时段、路由与本地存储；可单独做Swift Package测试。
-- Shared/Resources：原创练习与可追溯来源。
-- Widgets：WidgetKit和实时活动的原生界面。
-- Tests：核心、内容、会话状态、动画时钟与原生界面测试。
+```bash
+python3 scripts/package-release.py --source --output 交付/2.0.0-10
+xcodebuild -project NowMindful.xcodeproj -scheme NowMindful -configuration Release \
+  -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' \
+  -derivedDataPath build/Release CODE_SIGNING_ALLOWED=NO ARCHS=arm64 build
+python3 scripts/package-release.py --output 交付/2.0.0-10 \
+  --simulator build/Release/Build/Products/Release-iphonesimulator/NowMindful.app
+```
 
-工程由 project.yml 生成。只有修改构建结构时才需 XcodeGen2.46.0及 scripts/generate-project.sh；生成后的Xcode工程已纳入版本管理。没有运行时第三方库。
+## 项目结构与依据
 
-## 内容与来源
-书目与研究核查边界、原始链接及开源借鉴记录见 [研究与内容说明](docs/research.md)。文案和几何动效为本项目原创；没有复制书籍长段落、第三方音频或其他App的素材。
+- `App` 包含 SwiftUI 页面、交互状态、朗读、自然声、触感和锁屏陪伴服务。
+- `Shared/Core` 提供练习目录、筛选、时段、路由、本地记录、前台计时与静坐状态。`Shared/Visuals` 和 `Shared/Activity` 供主应用与扩展共用。
+- `Shared/Resources` 包含原创中文练习和来源说明。`Widgets` 包含锁屏、主屏幕小组件与实时活动。
+- `Tests` 包含功能测试、原生交互、系统表面与长时观察。
 
-使用场景和设计取舍见 [产品设计说明](docs/产品设计说明.md)。
+[使用场景与产品设计](docs/产品设计说明.md) · [书目、研究与字体来源](docs/research.md) · [验证记录](docs/verification.md)

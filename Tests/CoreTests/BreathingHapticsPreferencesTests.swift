@@ -21,10 +21,11 @@ final class BreathingHapticsPreferencesTests: XCTestCase {
         XCTAssertFalse(preferences.motionEnabled)
     }
 
-    @MainActor func testBreathingFeedbackPersistsIndependentlyAndResetDefaultsOff() {
+    @MainActor func testBreathingFeedbackPersistsIndependentlyAndResetDefaultsOn() {
         let defaults = freshDefaults()
         let store = LocalStore(defaults: defaults)
-        XCTAssertFalse(store.preferences.breathingHapticsEnabled)
+        XCTAssertTrue(store.preferences.breathingHapticsEnabled)
+        store.preferences.hapticsEnabled = false
         store.preferences.breathingHapticsEnabled = true
         let restored = LocalStore(defaults: defaults)
         XCTAssertTrue(restored.preferences.breathingHapticsEnabled)
@@ -36,7 +37,7 @@ final class BreathingHapticsPreferencesTests: XCTestCase {
         XCTAssertFalse(independent.preferences.breathingHapticsEnabled)
         independent.preferences.breathingHapticsEnabled = true
         independent.reset()
-        XCTAssertFalse(LocalStore(defaults: defaults).preferences.breathingHapticsEnabled)
+        XCTAssertTrue(LocalStore(defaults: defaults).preferences.breathingHapticsEnabled)
     }
 
     private func freshDefaults() -> UserDefaults {

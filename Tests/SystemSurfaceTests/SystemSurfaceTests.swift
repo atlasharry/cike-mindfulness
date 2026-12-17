@@ -34,16 +34,68 @@ final class SystemSurfaceTests: XCTestCase {
         springboard = nil
     }
 
+    func testReplacingThePinnedInvitationFromPracticeKeepsTheOriginalDeadline() throws {
+        app.launch()
+        appElement("home.choose").tap()
+        appElement("home.feeling.tense").tap()
+        appElement("home.choose.done").tap()
+        appElement("home.companion").tap()
+        endRecoveredActivityIfPresent()
+        let start = appElement("companion.start")
+        try XCTSkipUnless(start.isEnabled, "Simulator does not authorize Live Activities.")
+        XCTAssertEqual(appElement("companion.invitation").label, "留意双手被托住的感觉")
+        start.tap()
+        let deadline = appElement("companion.endsAt")
+        XCTAssertTrue(deadline.waitForExistence(timeout: 8))
+        let originalEnd = deadline.label
+        appElement("sheet.done").tap()
+        app.tabBars.buttons["练习"].tap()
+        appElement("practice.hands-contact").tap()
+        appElement("session.next").tap()
+        let cue = appElement("session.anchor").label
+        appElement("session.more").tap()
+        appElement("session.companion").tap()
+        let change = appElement("companion.replace")
+        XCTAssertTrue(change.waitForExistence(timeout: 8))
+        change.tap()
+        app.alerts.buttons["取消"].tap()
+        XCTAssertEqual(appElement("companion.invitation").label, "留意双手被托住的感觉")
+        XCTAssertEqual(deadline.label, originalEnd)
+        change.tap()
+        app.alerts.buttons["更换"].tap()
+        let updated = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label == %@", "感受手与桌面的接触"),
+                                                object: appElement("companion.invitation"))
+        XCTAssertEqual(XCTWaiter.wait(for: [updated], timeout: 8), .completed)
+        XCTAssertFalse(change.exists)
+        XCTAssertFalse(appElement("companion.error").exists)
+        XCTAssertEqual(deadline.label, originalEnd)
+        capture("companion-updated-in-practice")
+        appElement("session.detail.close").tap()
+        XCTAssertEqual(appElement("session.anchor").label, cue)
+        app.terminate()
+        app.launchArguments.removeAll { $0 == "--reset-state" }
+        app.launch()
+        appElement("home.companion").tap()
+        XCTAssertTrue(deadline.waitForExistence(timeout: 8))
+        XCTAssertEqual(deadline.label, originalEnd)
+        XCTAssertEqual(appElement("companion.invitation").label, "感受手与桌面的接触")
+        appElement("companion.openPractice").tap()
+        XCTAssertTrue(appElement("session.anchor").waitForExistence(timeout: 8))
+        XCTAssertEqual(appElement("session.anchor").label, "把手放在方便的位置，留意一处接触的感觉。")
+    }
+
     func testCompanionKeepsItsPinnedInvitationAcrossFamilyChangesAndRelaunch() throws {
         app.launch()
+        appElement("home.choose").tap()
         let hands = appElement("home.family.hands")
-        XCTAssertTrue(hands.waitForExistence(timeout: 10))
+        XCTAssertTrue(revealInApp(hands))
         let pinHands = !hands.isSelected
         let pinnedFamily = pinHands ? hands : appElement("home.family.feet")
         let otherFamily = pinHands ? appElement("home.family.feet") : hands
         let pinned = pinHands ? "感受手与桌面的接触" : "感受脚下的一点支撑"
+        XCTAssertTrue(revealInApp(pinnedFamily))
         pinnedFamily.tap()
-        let originalAnchor = appElement("home.anchor").label
+        let originalAnchor = pinHands ? "把手放在方便的位置，留意一处接触的感觉。" : "让身体坐稳，感觉脚底或大腿下的支撑。"
         appElement("home.companion").tap()
         endRecoveredActivityIfPresent()
         XCTAssertTrue(app.staticTexts[pinned].waitForExistence(timeout: 5))
@@ -65,6 +117,8 @@ final class SystemSurfaceTests: XCTestCase {
         capture("companion-end-date-and-time")
         appElement("sheet.done").tap()
 
+        appElement("home.choose").tap()
+        XCTAssertTrue(revealInApp(otherFamily))
         otherFamily.tap()
         appElement("home.companion").tap()
         XCTAssertTrue(end.waitForExistence(timeout: 10))
@@ -82,7 +136,8 @@ final class SystemSurfaceTests: XCTestCase {
         app.terminate()
         app.launchArguments.removeAll { $0 == "--reset-state" }
         app.launch()
-        XCTAssertTrue(otherFamily.waitForExistence(timeout: 10))
+        appElement("home.choose").tap()
+        XCTAssertTrue(revealInApp(otherFamily))
         otherFamily.tap()
         appElement("home.companion").tap()
         XCTAssertTrue(end.waitForExistence(timeout: 10))
